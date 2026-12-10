@@ -34,7 +34,7 @@ jobs:
         run: |
           $archive = Join-Path $env:RUNNER_TEMP "vlc-3.0.24-win64.7z"
           $extract = Join-Path $env:RUNNER_TEMP "vlc"
-          Invoke-WebRequest "https://get.videolan.org/vlc/3.0.24/win64/vlc-3.0.24-win64.7z" -OutFile $archive
+          Invoke-WebRequest "https://ftp.osuosl.org/pub/videolan/vlc/3.0.24/win64/vlc-3.0.24-win64.7z" -OutFile $archive
           $actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
           $expected = "1ed59c09152e78aff84663fa76efab26057716576db74332858810e5ef54ae1f"
           if ($actual -ne $expected) { throw "VLC archive SHA-256 mismatch: $actual" }
