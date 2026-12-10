@@ -1,0 +1,35 @@
+[CmdletBinding()]
+param(
+ [string]$QtRoot = $env:QT_ROOT,
+ [string]$VlcSdk = $env:VLC_SDK,
+ [string]$VlcRuntime = $env:VLC_ROOT,
+ [string]$Configuration = "Release"
+)
+$ErrorActionPreference = "Stop"
+$ProjectRoot = Split-Path -Parent $PSScriptRoot
+$BuildDir = Join-Path $ProjectRoot "build"
+if (-not $QtRoot -or -not (Test-Path $QtRoot)) { throw "Set QT_ROOT to the Qt MSVC installation." }
+if (-not $VlcSdk -or -not (Test-Path (Join-Path $VlcSdk "include\vlc\vlc.h"))) { throw "Set VLC_SDK to a folder containing include\vlc\vlc.h." }
+if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) { throw "CMake is not installed or not on PATH." }
+cmake -S $ProjectRoot -B $BuildDir -A x64 "-DCMAKE_PREFIX_PATH=$QtRoot" "-DVLC_SDK_ROOT=$VlcSdk"
+if ($LASTEXITCODE -ne 0) { throw "CMake configure failed." }
+cmake --build $BuildDir --config $Configuration
+if ($LASTEXITCODE -ne 0) { throw "Native build failed." }
+$Exe = Join-Path $BuildDir "$Configuration\InfinityPlayer.exe"
+if (-not (Test-Path $Exe)) { throw "Executable not found: $Exe" }
+$WindeployQt = Join-Path $QtRoot "bin\windeployqt.exe"
+if (Test-Path $WindeployQt) {
+ & $WindeployQt --release --no-translations $Exe
+ if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
+}
+if ($VlcRuntime) {
+ foreach ($dll in @("libvlc.dll","libvlccore.dll")) {
+  $src = Join-Path $VlcRuntime $dll
+  if (-not (Test-Path $src)) { throw "Missing runtime DLL: $src" }
+  Copy-Item $src (Split-Path $Exe) -Force
+ }
+ $plugins = Join-Path $VlcRuntime "plugins"
+ if (-not (Test-Path $plugins)) { throw "Missing VLC plugins: $plugins" }
+ Copy-Item $plugins (Split-Path $Exe) -Recurse -Force
+} else { Write-Warning "VLC runtime not copied; set VLC_ROOT before packaging." }
+Write-Host "Build output: $Exe"
