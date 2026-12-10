@@ -1,41 +1,44 @@
 # Infinity Player — Native Windows Port
 
 ## Requirements
-- Preserve existing app design; do not redesign.
-- No WebView, Chromium, Electron or embedded browser in Windows app.
-- Native playback for local files and supported network streams, with H.265/HEVC when decoder modules and system support it.
-- Keep original web/PWA main branch unchanged.
-- Deliver a private TXT report only after final implementation and real tests.
+- Preserve the existing Infinity Player design; do not redesign.
+- No WebView, Chromium, Electron or embedded browser in the Windows app.
+- Native local and supported network playback; HEVC/H.265 only when packaged decoder modules and target hardware support it.
+- Keep the existing web/PWA main branch unchanged.
+- Provide a private TXT completion report only after real implementation and testing.
 
-## Audit
-The current application is a large HTML/CSS/JavaScript single-page app. The offline codec adapter uses browser media APIs; HEVC helper only probes browser support; IPTV audio uses browser/HLS.js track APIs; YouTube playlist helper creates iframe embed URLs. These are not native decoder implementations.
+## Audit findings
+The current app is a large HTML/CSS/JavaScript single-page application. Its offline codec adapter uses browser media APIs; the HEVC helper only probes browser support; IPTV audio uses browser/HLS.js track APIs; and the YouTube playlist helper creates iframe embed URLs. None is a native decoder. The YouTube iframe route conflicts with the no-WebView requirement.
 
-## Native stack
-Qt 6 Widgets + C++ for native UI; libVLC for media playback. Hardware decoding is conditional on libVLC modules, GPU and driver. Native HTTP/HLS support is conditional on libVLC build/protocol support. YouTube iframe is incompatible with the no-WebView requirement; only a compliant supported integration can replace it.
+## Native architecture
+Qt 6 Widgets + C++ provides native Windows windowing and controls. libVLC is the media engine. Codec and protocol support depends on the exact libVLC build and installed plugins. Hardware decoding is selected automatically where available, but must be verified on the target GPU/driver. YouTube needs a compliant non-iframe integration; direct stream extraction is not assumed stable or permitted.
 
-## Implemented scaffold
-- CMake native Windows project, Qt application entry point and native video surface.
-- libVLC controller: open local/network media, play, pause, stop, volume, seek/time.
-- Audio, subtitle and video track enumeration/selection.
+## Implemented on native-windows
+- CMake native project and Qt application entry point.
+- Native Windows main window and video output surface.
+- libVLC controller for local files and supported network media URLs.
+- Play, pause, stop, volume, seeking and elapsed/duration display.
+- Audio, video and subtitle track enumeration/selection.
 - External subtitle file loading.
 - Playback speed presets.
 - Fullscreen toggle.
-- Basic dark visual styling only.
+- URL input dialog for supported network stream URLs.
+- PowerShell Windows build/deployment helper that checks Qt/libVLC SDK inputs and deploys Qt/runtime files when supplied.
 
 ## Outstanding before release
-1. Port every original screen, panel, modal, setting, control and interaction; exact visual parity is not done.
-2. Port playlists, library, history, favourites, profiles and settings persistence.
-3. Implement full M3U/IPTV workflow, resilient HLS networking and test real user streams.
+1. Port every original screen, panel, modal, setting, control, animation and interaction; exact visual parity is not done.
+2. Port playlists, media library, history, favourites, profiles and persistent settings.
+3. Implement full M3U/IPTV management, playlist item navigation, resilient HLS handling and test the user's real streams.
 4. Implement native equalizer and visualiser.
-5. Implement aspect/zoom/crop controls and remaining player functions.
+5. Implement aspect ratio, zoom/crop and remaining player functions.
 6. Choose a compliant online-video integration; document service limitations.
-7. Bundle Qt, libVLC and all required plugins; create installer and portable build.
+7. Bundle Qt, libVLC and required plugins; create installer and portable build.
 8. Run Windows CI and real Windows 11 playback tests.
-9. Verify HEVC samples on software and hardware paths and report the actual decoder.
-10. Review Qt/libVLC/FFmpeg and codec licensing before redistribution.
+9. Verify HEVC test files on software and hardware decode paths; report actual decoder/GPU path.
+10. Review Qt, libVLC/FFmpeg and codec licensing before redistribution.
 
 ## Acceptance criteria
-No browser runtime; original main branch unchanged; UI and supported features visually/functionally matched; H.265 verified by real sample playback; IPTV audio, multi-track, subtitles, equalizer and fullscreen tested; installer and portable build run on clean Windows 11; licensing documented.
+No browser runtime; original main branch unchanged; original UI visually and functionally matched; supported features migrated without silent removal; HEVC verified by real sample playback; IPTV audio, multi-track, subtitles, equalizer and fullscreen tested; installer and portable build launch on clean Windows 11; licensing documented.
 
 ## Status
-Work in progress. Native scaffold includes basic playback, seeking, tracks, subtitles, speed and fullscreen. Full UI parity, several features, packaging and real hardware/codec tests remain outstanding. Not a finished release.
+Work in progress, not a finished conversion. The native scaffold has local/network open, transport, seek, volume, track controls, external subtitles, speed, fullscreen and a build helper. Full UI parity, complete feature migration, packaging and real Windows/HEVC testing remain outstanding.
