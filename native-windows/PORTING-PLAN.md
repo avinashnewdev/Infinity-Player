@@ -20,20 +20,20 @@ Qt 6 Widgets + C++ provides native Windows windowing and controls. libVLC is the
 - Play, pause, stop, volume, seeking and elapsed/duration display.
 - Audio, video and subtitle track enumeration/selection.
 - External subtitle file loading.
-- Playback speed presets.
-- Fullscreen toggle.
-- URL input dialog for supported network stream URLs.
-- PowerShell Windows build/deployment helper that checks Qt/libVLC SDK inputs and deploys Qt/runtime files when supplied.
+- Playback speed presets and fullscreen toggle.
+- Network URL input dialog.
+- PowerShell Windows build/deployment helper.
+- Windows GitHub Actions workflow using Qt 6 and an official VLC 3.0.24 SDK/runtime archive with SHA-256 verification.
 
 ## Outstanding before release
 1. Port every original screen, panel, modal, setting, control, animation and interaction; exact visual parity is not done.
 2. Port playlists, media library, history, favourites, profiles and persistent settings.
-3. Implement full M3U/IPTV management, playlist item navigation, resilient HLS handling and test the user's real streams.
+3. Implement full M3U/IPTV management, playlist item navigation, resilient HLS handling and test real user streams.
 4. Implement native equalizer and visualiser.
 5. Implement aspect ratio, zoom/crop and remaining player functions.
 6. Choose a compliant online-video integration; document service limitations.
 7. Bundle Qt, libVLC and required plugins; create installer and portable build.
-8. Run Windows CI and real Windows 11 playback tests.
+8. Confirm the Windows CI workflow runs and passes.
 9. Verify HEVC test files on software and hardware decode paths; report actual decoder/GPU path.
 10. Review Qt, libVLC/FFmpeg and codec licensing before redistribution.
 
@@ -41,4 +41,4 @@ Qt 6 Widgets + C++ provides native Windows windowing and controls. libVLC is the
 No browser runtime; original main branch unchanged; original UI visually and functionally matched; supported features migrated without silent removal; HEVC verified by real sample playback; IPTV audio, multi-track, subtitles, equalizer and fullscreen tested; installer and portable build launch on clean Windows 11; licensing documented.
 
 ## Status
-Work in progress, not a finished conversion. The native scaffold has local/network open, transport, seek, volume, track controls, external subtitles, speed, fullscreen and a build helper. Full UI parity, complete feature migration, packaging and real Windows/HEVC testing remain outstanding.
+Work in progress, not a finished conversion. The native scaffold has local/network open, transport, seek, volume, track controls, external subtitles, speed, fullscreen and build automation. Full UI parity, complete feature migration, packaging and real Windows/HEVC testing remain outstanding.
