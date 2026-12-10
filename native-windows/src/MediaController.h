@@ -1,7 +1,10 @@
 #pragma once
 #include <QObject>
+#include <QPair>
 #include <QString>
+#include <QVector>
 #include <vlc/vlc.h>
+
 class MediaController final : public QObject {
     Q_OBJECT
 public:
@@ -14,6 +17,14 @@ public:
     void pause();
     void stop();
     void setVolume(int volume);
+    void seek(qint64 milliseconds);
+    qint64 duration() const;
+    qint64 currentTime() const;
+    bool isPlaying() const;
+    QVector<QPair<int, QString>> audioTracks() const;
+    QVector<QPair<int, QString>> subtitleTracks() const;
+    void selectAudioTrack(int id);
+    void selectSubtitleTrack(int id);
 signals:
     void playbackError(const QString &message);
 private:
