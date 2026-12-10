@@ -23,13 +23,12 @@ if (Test-Path $WindeployQt) {
  if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
 }
 if ($VlcRuntime) {
- foreach ($dll in @("libvlc.dll","libvlccore.dll")) {
-  $src = Join-Path $VlcRuntime $dll
-  if (-not (Test-Path $src)) { throw "Missing runtime DLL: $src" }
-  Copy-Item $src (Split-Path $Exe) -Force
- }
+ $outputDir = Split-Path $Exe
+ $runtimeDlls = Get-ChildItem -Path $VlcRuntime -Filter "*.dll" -File
+ if (-not ($runtimeDlls | Where-Object Name -eq "libvlc.dll")) { throw "libvlc.dll missing in VLC runtime." }
+ foreach ($dll in $runtimeDlls) { Copy-Item $dll.FullName $outputDir -Force }
  $plugins = Join-Path $VlcRuntime "plugins"
  if (-not (Test-Path $plugins)) { throw "Missing VLC plugins: $plugins" }
- Copy-Item $plugins (Split-Path $Exe) -Recurse -Force
+ Copy-Item $plugins $outputDir -Recurse -Force
 } else { Write-Warning "VLC runtime not copied; set VLC_ROOT before packaging." }
 Write-Host "Build output: $Exe"

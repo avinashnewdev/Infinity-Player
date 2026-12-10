@@ -14,6 +14,8 @@ Set QT_ROOT to the Qt MSVC installation, VLC_SDK to the SDK root containing incl
 Run from repository root in PowerShell:
     .\native-windows\scripts\build-windows.ps1
 
+A Windows GitHub Actions workflow also builds this branch and uploads a CI artifact after a successful build.
+
 ## Scaffold functionality
 - Native window and video output surface
 - Local file picker and network URL input

@@ -1,0 +1,74 @@
+name: Native Windows build
+
+on:
+  push:
+    branches: [native-windows]
+    paths:
+      - "native-windows/**"
+      - ".github/workflows/native-windows.yml"
+  pull_request:
+    branches: [native-windows]
+    paths:
+      - "native-windows/**"
+      - ".github/workflows/native-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          arch: win64_msvc2022_64
+          modules: qtbase
+
+      - name: Download and verify official VLC SDK/runtime
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "vlc-3.0.24-win64.7z"
+          $extract = Join-Path $env:RUNNER_TEMP "vlc"
+          Invoke-WebRequest "https://get.videolan.org/vlc/3.0.24/win64/vlc-3.0.24-win64.7z" -OutFile $archive
+          $actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = "1ed59c09152e78aff84663fa76efab26057716576db74332858810e5ef54ae1f"
+          if ($actual -ne $expected) { throw "VLC archive SHA-256 mismatch: $actual" }
+          New-Item -ItemType Directory -Force -Path $extract | Out-Null
+          7z x $archive "-o$extract" -y | Out-Null
+          $runtime = Join-Path $extract "vlc-3.0.24"
+          $sdk = Join-Path $runtime "sdk"
+          if (!(Test-Path (Join-Path $sdk "include\vlc\vlc.h"))) { throw "VLC SDK headers not found." }
+          if (!(Test-Path (Join-Path $sdk "lib\libvlc.lib"))) { throw "VLC import library not found." }
+          "VLC_ROOT=$runtime" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "VLC_SDK=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Configure native app
+        shell: pwsh
+        run: |
+          cmake -S native-windows -B native-windows/build -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" "-DVLC_SDK_ROOT=$env:VLC_SDK"
+
+      - name: Build Release
+        shell: pwsh
+        run: cmake --build native-windows/build --config Release
+
+      - name: Deploy Qt and VLC runtime
+        shell: pwsh
+        run: |
+          $exe = "native-windows/build/Release/InfinityPlayer.exe"
+          & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations $exe
+          if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
+          Get-ChildItem $env:VLC_ROOT -Filter "*.dll" -File | Copy-Item -Destination "native-windows/build/Release" -Force
+          Copy-Item "$env:VLC_ROOT/plugins" "native-windows/build/Release/plugins" -Recurse -Force
+
+      - name: Upload Windows build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: InfinityPlayer-native-windows-x64
+          path: native-windows/build/Release/
+          if-no-files-found: error
