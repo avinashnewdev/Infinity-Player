@@ -3,6 +3,15 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
+#include <QDockWidget>
+#include <QListWidget>
+#include <QListWidgetItem>
+#include <QStandardPaths>
+#include <QDir>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonParseError>
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QInputDialog>
@@ -25,6 +34,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaCon
  auto *top=new QHBoxLayout;auto *brand=new QLabel(tr("INFINITY PLAYER"),root);brand->setObjectName(QStringLiteral("brand"));top->addWidget(brand);top->addStretch();
  auto *open=new QPushButton(tr("Open media"),root);connect(open,&QPushButton::clicked,this,&MainWindow::chooseFile);top->addWidget(open);
  auto *url=new QPushButton(tr("Open URL"),root);connect(url,&QPushButton::clicked,this,&MainWindow::openNetworkUrl);top->addWidget(url);
+ auto *playlistButton=new QPushButton(tr("Playlist"),root);connect(playlistButton,&QPushButton::clicked,this,[this]{m_playlistDock->setVisible(!m_playlistDock->isVisible());});top->addWidget(playlistButton);
  auto *eq=new QPushButton(tr("Equalizer"),root);connect(eq,&QPushButton::clicked,this,&MainWindow::openEqualizer);top->addWidget(eq);
  auto *full=new QPushButton(tr("Fullscreen"),root);connect(full,&QPushButton::clicked,this,[this]{isFullScreen()?showNormal():showFullScreen();});top->addWidget(full);layout->addLayout(top);
  m_videoSurface=new QWidget(root);m_videoSurface->setObjectName(QStringLiteral("videoSurface"));m_videoSurface->setAttribute(Qt::WA_NativeWindow);m_videoSurface->setMinimumHeight(300);layout->addWidget(m_videoSurface,1);
@@ -41,7 +51,14 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaCon
  connect(m_speed,qOverload<int>(&QComboBox::activated),this,[this](int i){m_media->setPlaybackRate(m_speed->itemData(i).toFloat());});controls->addWidget(m_speed);
  controls->addWidget(new QLabel(tr("Vol"),root));auto *volume=new QSlider(Qt::Horizontal,root);volume->setRange(0,100);volume->setValue(QSettings().value("audio/volume",80).toInt());volume->setMaximumWidth(90);connect(volume,&QSlider::valueChanged,m_media,&MediaController::setVolume);
  connect(volume,&QSlider::valueChanged,this,[](int v){QSettings().setValue("audio/volume",v);});m_media->setVolume(volume->value());controls->addWidget(volume);layout->addLayout(controls);
- m_status=new QLabel(tr("Native playback shell — awaiting media"),root);m_status->setObjectName(QStringLiteral("status"));layout->addWidget(m_status);setCentralWidget(root);applyNativeTheme();
+ m_status=new QLabel(tr("Native playback shell — awaiting media"),root);m_status->setObjectName(QStringLiteral("status"));layout->addWidget(m_status);setCentralWidget(root);
+ m_playlistDock=new QDockWidget(tr("Now Playing / Playlist"),this);m_playlistDock->setObjectName(QStringLiteral("playlistDock"));m_playlistDock->setAllowedAreas(Qt::LeftDockWidgetArea|Qt::RightDockWidgetArea);
+ auto *playlistPanel=new QWidget(m_playlistDock);auto *playlistLayout=new QVBoxLayout(playlistPanel);playlistLayout->setContentsMargins(8,8,8,8);
+ auto *playlistActions=new QHBoxLayout;auto *addTracks=new QPushButton(tr("Add files"),playlistPanel);auto *removeTrack=new QPushButton(tr("Remove"),playlistPanel);
+ connect(addTracks,&QPushButton::clicked,this,&MainWindow::addPlaylistFiles);connect(removeTrack,&QPushButton::clicked,this,&MainWindow::removePlaylistItem);
+ playlistActions->addWidget(addTracks);playlistActions->addWidget(removeTrack);playlistLayout->addLayout(playlistActions);
+ m_playlist=new QListWidget(playlistPanel);m_playlist->setAlternatingRowColors(true);connect(m_playlist,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)openFile(item->data(Qt::UserRole).toString());});playlistLayout->addWidget(m_playlist);
+ m_playlistDock->setWidget(playlistPanel);addDockWidget(Qt::RightDockWidgetArea,m_playlistDock);m_playlistDock->hide();loadPlaylist();applyNativeTheme();
  connect(m_media,&MediaController::playbackError,this,[this](const QString &msg){m_status->setText(msg);QMessageBox::warning(this,tr("Playback error"),msg);});
  m_refreshTimer=new QTimer(this);connect(m_refreshTimer,&QTimer::timeout,this,&MainWindow::refreshPlaybackUi);m_refreshTimer->start(400);
  QSettings saved;for(int i=0;i<m_media->equalizerBandCount();++i)m_media->setEqualizerBand(i,static_cast<float>(saved.value(QString("audio/eq/%1").arg(i),0).toInt()));m_media->setEqualizerEnabled(saved.value("audio/equalizerEnabled",false).toBool());
@@ -76,3 +93,26 @@ void MainWindow::openFile(const QString &p){if(m_media->open(p)){m_status->setTe
 void MainWindow::refreshTrackMenus(){m_videoTracks->clear();for(const auto&t:m_media->videoTracks())m_videoTracks->addItem(t.second,t.first);m_audioTracks->clear();for(const auto&t:m_media->audioTracks())m_audioTracks->addItem(t.second,t.first);m_subtitleTracks->clear();m_subtitleTracks->addItem(tr("Off"),-1);for(const auto&t:m_media->subtitleTracks())m_subtitleTracks->addItem(t.second,t.first);}
 void MainWindow::refreshPlaybackUi(){const qint64 len=m_media->duration(),pos=m_media->currentTime();if(!m_userSeeking&&len>0)m_seek->setValue(static_cast<int>(pos*1000/len));m_timeLabel->setText(timeText(pos)+QStringLiteral(" / ")+timeText(len));}
 void MainWindow::resizeEvent(QResizeEvent *e){QMainWindow::resizeEvent(e);if(m_videoSurface&&m_media)m_media->setVideoWindow(m_videoSurface->winId());}
+
+void MainWindow::addPlaylistFiles(){
+ const QStringList files=QFileDialog::getOpenFileNames(this,tr("Add media to playlist"),QString(),tr("Media files (*.*)"));
+ if(files.isEmpty())return;
+ for(const QString &path:files){if(m_playlistPaths.contains(path))continue;m_playlistPaths.append(path);auto *item=new QListWidgetItem(QFileInfo(path).fileName(),m_playlist);item->setToolTip(path);item->setData(Qt::UserRole,path);}
+ savePlaylist();
+}
+void MainWindow::removePlaylistItem(){
+ const int row=m_playlist->currentRow();if(row<0)return;
+ delete m_playlist->takeItem(row);if(row<m_playlistPaths.size())m_playlistPaths.removeAt(row);savePlaylist();
+}
+void MainWindow::loadPlaylist(){
+ const QString dir=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);if(dir.isEmpty())return;
+ QFile file(dir+QStringLiteral("/playlist.json"));if(!file.exists()||!file.open(QIODevice::ReadOnly))return;
+ QJsonParseError error;const QJsonDocument doc=QJsonDocument::fromJson(file.readAll(),&error);file.close();
+ if(error.error!=QJsonParseError::NoError||!doc.isArray())return;
+ for(const QJsonValue &value:doc.array()){if(!value.isString())continue;const QString path=value.toString();m_playlistPaths.append(path);auto *item=new QListWidgetItem(QFileInfo(path).fileName(),m_playlist);item->setToolTip(path);item->setData(Qt::UserRole,path);}
+}
+void MainWindow::savePlaylist(){
+ const QString dir=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);if(dir.isEmpty())return;
+ if(!QDir().mkpath(dir))return;QJsonArray entries;for(const QString &path:m_playlistPaths)entries.append(path);
+ QFile file(dir+QStringLiteral("/playlist.json"));if(file.open(QIODevice::WriteOnly|QIODevice::Truncate)){file.write(QJsonDocument(entries).toJson(QJsonDocument::Indented));file.close();}
+}
