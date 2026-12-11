@@ -9,6 +9,7 @@
 #include <QStandardPaths>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonParseError>
@@ -95,9 +96,31 @@ void MainWindow::refreshPlaybackUi(){const qint64 len=m_media->duration(),pos=m_
 void MainWindow::resizeEvent(QResizeEvent *e){QMainWindow::resizeEvent(e);if(m_videoSurface&&m_media)m_media->setVideoWindow(m_videoSurface->winId());}
 
 void MainWindow::addPlaylistFiles(){
- const QStringList files=QFileDialog::getOpenFileNames(this,tr("Add media to playlist"),QString(),tr("Media files (*.*)"));
+ const QStringList files=QFileDialog::getOpenFileNames(this,tr("Add media or M3U playlist"),QString(),tr("Media and playlists (*.mp4 *.mkv *.mov *.avi *.mp3 *.flac *.wav *.ts *.m3u *.m3u8);;All files (*)"));
  if(files.isEmpty())return;
- for(const QString &path:files){if(m_playlistPaths.contains(path))continue;m_playlistPaths.append(path);auto *item=new QListWidgetItem(QFileInfo(path).fileName(),m_playlist);item->setToolTip(path);item->setData(Qt::UserRole,path);}
+ auto appendEntry=[this](const QString &path,const QString &label){
+  if(path.isEmpty()||m_playlistPaths.contains(path))return;
+  m_playlistPaths.append(path);
+  const QString shown=label.isEmpty()?QFileInfo(QUrl(path).isLocalFile()?QUrl(path).toLocalFile():path).fileName():label;
+  auto *item=new QListWidgetItem(shown.isEmpty()?path:shown,m_playlist);item->setToolTip(path);item->setData(Qt::UserRole,path);
+ };
+ for(const QString &selected:files){
+  const QString suffix=QFileInfo(selected).suffix().toLower();
+  if(suffix!="m3u"&&suffix!="m3u8"){appendEntry(selected,QString());continue;}
+  QFile playlistFile(selected);
+  if(!playlistFile.open(QIODevice::ReadOnly|QIODevice::Text)){QMessageBox::warning(this,tr("Playlist"),tr("Could not read %1").arg(selected));continue;}
+  const QString base=QFileInfo(selected).absolutePath();
+  QString pendingTitle;
+  while(!playlistFile.atEnd()){
+   const QString line=QString::fromUtf8(playlistFile.readLine()).trimmed();
+   if(line.isEmpty())continue;
+   if(line.startsWith("#EXTINF:",Qt::CaseInsensitive)){const int comma=line.indexOf(',');pendingTitle=comma>=0?line.mid(comma+1).trimmed():QString();continue;}
+   if(line.startsWith('#'))continue;
+   const QUrl candidate(line);
+   const QString resolved=candidate.isValid()&&!candidate.scheme().isEmpty()?candidate.toString():QDir(base).absoluteFilePath(line);
+   appendEntry(resolved,pendingTitle);pendingTitle.clear();
+  }
+ }
  savePlaylist();
 }
 void MainWindow::removePlaylistItem(){
