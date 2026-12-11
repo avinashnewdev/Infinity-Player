@@ -1,12 +1,12 @@
 #pragma once
 #include <QMainWindow>
 #include <QStringList>
-class QLabel; class QWidget; class QResizeEvent; class QSlider; class QComboBox; class QTimer; class QListWidget; class QDockWidget;
+class QLabel; class QWidget; class QResizeEvent; class QCloseEvent; class QSlider; class QComboBox; class QTimer; class QListWidget; class QDockWidget;
 class MediaController;
 class MainWindow final:public QMainWindow{
  Q_OBJECT
 public: explicit MainWindow(QWidget *parent=nullptr);void openFile(const QString &path);
-protected:void resizeEvent(QResizeEvent *event)override;
+protected:void resizeEvent(QResizeEvent *event)override;void closeEvent(QCloseEvent *event)override;
 private:void chooseFile();void openNetworkUrl();void clearPlaylist();void chooseSubtitle();void openEqualizer();void applyNativeTheme();void refreshPlaybackUi();void refreshTrackMenus();void addPlaylistFiles();void removePlaylistItem();void loadPlaylist();void savePlaylist();void playPlaylistRow(int row);void playNextPlaylistItem();void playPreviousPlaylistItem();
  QWidget *m_videoSurface=nullptr;QLabel *m_status=nullptr;QLabel *m_timeLabel=nullptr;QSlider *m_seek=nullptr;
  QComboBox *m_audioTracks=nullptr;QComboBox *m_subtitleTracks=nullptr;QComboBox *m_videoTracks=nullptr;QComboBox *m_speed=nullptr;
