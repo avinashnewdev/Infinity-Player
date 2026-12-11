@@ -21,6 +21,8 @@ Qt 6 Widgets + C++ provides native Windows windowing and controls. libVLC is the
 - Audio, video and subtitle track enumeration/selection.
 - External subtitle file loading.
 - Playback speed presets and fullscreen toggle.
+- Native libVLC 10-band audio equalizer with enable/disable, flat reset and saved band settings.
+- Persistent audio preferences for volume and equalizer state/bands via QSettings.
 - Network URL input dialog.
 - PowerShell Windows build/deployment helper.
 - Windows GitHub Actions workflow using Qt 6 and an official VLC 3.0.24 SDK/runtime archive with SHA-256 verification.
@@ -29,7 +31,7 @@ Qt 6 Widgets + C++ provides native Windows windowing and controls. libVLC is the
 1. Port every original screen, panel, modal, setting, control, animation and interaction; exact visual parity is not done.
 2. Port playlists, media library, history, favourites, profiles and persistent settings.
 3. Implement full M3U/IPTV management, playlist item navigation, resilient HLS handling and test real user streams.
-4. Implement native equalizer and visualiser.
+4. Implement native visualiser; verify the new equalizer against real audio on Windows.
 5. Implement aspect ratio, zoom/crop and remaining player functions.
 6. Choose a compliant online-video integration; document service limitations.
 7. Bundle Qt, libVLC and required plugins; create installer and portable build.
@@ -41,4 +43,4 @@ Qt 6 Widgets + C++ provides native Windows windowing and controls. libVLC is the
 No browser runtime; original main branch unchanged; original UI visually and functionally matched; supported features migrated without silent removal; HEVC verified by real sample playback; IPTV audio, multi-track, subtitles, equalizer and fullscreen tested; installer and portable build launch on clean Windows 11; licensing documented.
 
 ## Status
-Work in progress, not a finished conversion. The native scaffold has local/network open, transport, seek, volume, track controls, external subtitles, speed, fullscreen and build automation. Full UI parity, complete feature migration, packaging and real Windows/HEVC testing remain outstanding.
+Work in progress, not a finished conversion. The native scaffold has local/network open, transport, seek, volume, track controls, external subtitles, speed, fullscreen, a native 10-band equalizer with saved settings, and build automation. Full UI parity, complete feature migration, packaging and real Windows/HEVC testing remain outstanding.
