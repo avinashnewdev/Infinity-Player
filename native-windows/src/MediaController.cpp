@@ -73,6 +73,8 @@ bool MediaController::setEqualizerBand(int index,float gainDb){
  return true;
 }
 void MediaController::resetEqualizer(){
- if(m_equalizer){libvlc_audio_equalizer_release(m_equalizer);m_equalizer=libvlc_audio_equalizer_new();}
+ if(!m_equalizer)return;
+ for(int i=0;i<equalizerBandCount();++i)
+  libvlc_audio_equalizer_set_amp_at_index(m_equalizer,0.0f,static_cast<unsigned>(i));
  if(m_player&&m_equalizerEnabled)libvlc_media_player_set_equalizer(m_player,m_equalizer);
 }
