@@ -24,7 +24,7 @@ Qt 6 Widgets + C++ provides native Windows windowing and controls. libVLC is the
 - Native libVLC 10-band audio equalizer with enable/disable, flat reset and saved band settings.
 - Persistent audio preferences for volume and equalizer state/bands via QSettings.
 - Network URL input dialog.
-- Persistent playlist dock with local media and M3U/M3U8 import, EXTINF labels, HLS manifest entries, previous/next navigation, automatic next-track advance on libVLC end-of-media event, repeat-playlist option, clear playlist action, JSON persistence, and saved native window/dock layout.
+- Persistent playlist dock with local media and M3U/M3U8 import, EXTINF labels, HLS manifest entries, previous/next navigation, automatic next-track advance on libVLC end-of-media event, repeat-playlist option, clear playlist action, JSON persistence, and saved native window/dock layout, and native keyboard shortcuts for open, URL, play/pause, fullscreen and playlist.
 - PowerShell Windows build/deployment helper.
 - Windows GitHub Actions workflow using Qt 6 and an official VLC 3.0.24 SDK/runtime archive with SHA-256 verification.
 
