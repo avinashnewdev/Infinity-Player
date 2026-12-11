@@ -56,15 +56,15 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaCon
  m_status=new QLabel(tr("Native playback shell — awaiting media"),root);m_status->setObjectName(QStringLiteral("status"));layout->addWidget(m_status);setCentralWidget(root);
  m_playlistDock=new QDockWidget(tr("Now Playing / Playlist"),this);m_playlistDock->setObjectName(QStringLiteral("playlistDock"));m_playlistDock->setAllowedAreas(Qt::LeftDockWidgetArea|Qt::RightDockWidgetArea);
  auto *playlistPanel=new QWidget(m_playlistDock);auto *playlistLayout=new QVBoxLayout(playlistPanel);playlistLayout->setContentsMargins(8,8,8,8);
- auto *playlistActions=new QHBoxLayout;auto *addTracks=new QPushButton(tr("Add files"),playlistPanel);auto *removeTrack=new QPushButton(tr("Remove"),playlistPanel);
- connect(addTracks,&QPushButton::clicked,this,&MainWindow::addPlaylistFiles);connect(removeTrack,&QPushButton::clicked,this,&MainWindow::removePlaylistItem);
- playlistActions->addWidget(addTracks);playlistActions->addWidget(removeTrack);playlistLayout->addLayout(playlistActions);
- m_playlist=new QListWidget(playlistPanel);m_playlist->setAlternatingRowColors(true);auto *playlistNav=new QHBoxLayout;auto *previousItem=new QPushButton(tr("Previous"),playlistPanel);auto *nextItem=new QPushButton(tr("Next"),playlistPanel);
- connect(previousItem,&QPushButton::clicked,this,&MainWindow::playPreviousPlaylistItem);connect(nextItem,&QPushButton::clicked,this,&MainWindow::playNextPlaylistItem);playlistNav->addWidget(previousItem);playlistNav->addWidget(nextItem);playlistLayout->addLayout(playlistNav);
+ auto *playlistActions=new QHBoxLayout;auto *addTracks=new QPushButton(tr("Add files"),playlistPanel);auto *removeTrack=new QPushButton(tr("Remove"),playlistPanel);auto *clearTracks=new QPushButton(tr("Clear"),playlistPanel);
+ connect(addTracks,&QPushButton::clicked,this,&MainWindow::addPlaylistFiles);connect(removeTrack,&QPushButton::clicked,this,&MainWindow::removePlaylistItem);connect(clearTracks,&QPushButton::clicked,this,&MainWindow::clearPlaylist);
+ playlistActions->addWidget(addTracks);playlistActions->addWidget(removeTrack);playlistActions->addWidget(clearTracks);playlistLayout->addLayout(playlistActions);
+ m_playlist=new QListWidget(playlistPanel);m_playlist->setAlternatingRowColors(true);auto *playlistNav=new QHBoxLayout;auto *previousItem=new QPushButton(tr("Previous"),playlistPanel);auto *nextItem=new QPushButton(tr("Next"),playlistPanel);auto *repeat=new QCheckBox(tr("Repeat playlist"),playlistPanel);repeat->setChecked(QSettings().value("playlist/repeat",false).toBool());m_repeatPlaylist=repeat->isChecked();connect(repeat,&QCheckBox::toggled,this,[this](bool enabled){m_repeatPlaylist=enabled;QSettings().setValue("playlist/repeat",enabled);});
+ connect(previousItem,&QPushButton::clicked,this,&MainWindow::playPreviousPlaylistItem);connect(nextItem,&QPushButton::clicked,this,&MainWindow::playNextPlaylistItem);playlistNav->addWidget(previousItem);playlistNav->addWidget(nextItem);playlistNav->addWidget(repeat);playlistLayout->addLayout(playlistNav);
  connect(m_playlist,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)playPlaylistRow(m_playlist->row(item));});playlistLayout->addWidget(m_playlist);
  m_playlistDock->setWidget(playlistPanel);addDockWidget(Qt::RightDockWidgetArea,m_playlistDock);m_playlistDock->hide();loadPlaylist();applyNativeTheme();
  connect(m_media,&MediaController::playbackError,this,[this](const QString &msg){m_status->setText(msg);QMessageBox::warning(this,tr("Playback error"),msg);});
- connect(m_media,&MediaController::playbackEnded,this,[this]{if(m_currentPlaylistRow>=0&&m_currentPlaylistRow+1<m_playlistPaths.size())playPlaylistRow(m_currentPlaylistRow+1);else m_status->setText(tr("Playback finished"));});
+ connect(m_media,&MediaController::playbackEnded,this,[this]{if(m_currentPlaylistRow>=0&&m_currentPlaylistRow+1<m_playlistPaths.size())playPlaylistRow(m_currentPlaylistRow+1);else if(m_repeatPlaylist&&!m_playlistPaths.isEmpty())playPlaylistRow(0);else m_status->setText(tr("Playback finished"));});
  m_refreshTimer=new QTimer(this);connect(m_refreshTimer,&QTimer::timeout,this,&MainWindow::refreshPlaybackUi);m_refreshTimer->start(400);
  QSettings saved;for(int i=0;i<m_media->equalizerBandCount();++i)m_media->setEqualizerBand(i,static_cast<float>(saved.value(QString("audio/eq/%1").arg(i),0).toInt()));m_media->setEqualizerEnabled(saved.value("audio/equalizerEnabled",false).toBool());
  if(!m_media->isReady())m_status->setText(tr("libVLC runtime not initialized. Install the matching runtime."));
@@ -136,6 +136,7 @@ void MainWindow::addPlaylistFiles(){
  }
  savePlaylist();
 }
+void MainWindow::clearPlaylist(){m_media->stop();m_currentPlaylistRow=-1;m_playlistPaths.clear();m_playlist->clear();savePlaylist();m_status->setText(tr("Playlist cleared"));}
 void MainWindow::removePlaylistItem(){
  const int row=m_playlist->currentRow();if(row<0)return;
  delete m_playlist->takeItem(row);if(row<m_playlistPaths.size())m_playlistPaths.removeAt(row);
