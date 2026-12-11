@@ -28,8 +28,10 @@ public:
     bool setEqualizerBand(int index, float gainDb);
     void resetEqualizer();
 signals:
+    void playbackEnded();
     void playbackError(const QString &message);
 private:
+    static void handlePlayerEvent(const libvlc_event_t *event, void *userData);
     libvlc_instance_t *m_instance = nullptr;
     libvlc_media_player_t *m_player = nullptr;
     libvlc_equalizer_t *m_equalizer = nullptr;
