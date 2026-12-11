@@ -21,6 +21,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QResizeEvent>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QSlider>
 #include <QTimer>
@@ -101,7 +102,9 @@ void MainWindow::addPlaylistFiles(){
  auto appendEntry=[this](const QString &path,const QString &label){
   if(path.isEmpty()||m_playlistPaths.contains(path))return;
   m_playlistPaths.append(path);
-  const QString shown=label.isEmpty()?QFileInfo(QUrl(path).isLocalFile()?QUrl(path).toLocalFile():path).fileName():label;
+  const QUrl url(path);
+  const QString local=url.isLocalFile()?url.toLocalFile():path;
+  const QString shown=label.isEmpty()?QFileInfo(local).fileName():label;
   auto *item=new QListWidgetItem(shown.isEmpty()?path:shown,m_playlist);item->setToolTip(path);item->setData(Qt::UserRole,path);
  };
  for(const QString &selected:files){
@@ -109,15 +112,22 @@ void MainWindow::addPlaylistFiles(){
   if(suffix!="m3u"&&suffix!="m3u8"){appendEntry(selected,QString());continue;}
   QFile playlistFile(selected);
   if(!playlistFile.open(QIODevice::ReadOnly|QIODevice::Text)){QMessageBox::warning(this,tr("Playlist"),tr("Could not read %1").arg(selected));continue;}
+  const QStringList lines=QString::fromUtf8(playlistFile.readAll()).split(QRegularExpression("[\\r\\n]+"),Qt::SkipEmptyParts);
+  playlistFile.close();
+  bool isHls=false;
+  for(const QString &raw:lines)if(raw.trimmed().startsWith("#EXT-X-",Qt::CaseInsensitive)){isHls=true;break;}
+  if(isHls){appendEntry(QUrl::fromLocalFile(selected).toString(),QFileInfo(selected).fileName());continue;}
   const QString base=QFileInfo(selected).absolutePath();
   QString pendingTitle;
-  while(!playlistFile.atEnd()){
-   const QString line=QString::fromUtf8(playlistFile.readLine()).trimmed();
-   if(line.isEmpty())continue;
+  for(const QString &raw:lines){
+   const QString line=raw.trimmed();if(line.isEmpty())continue;
    if(line.startsWith("#EXTINF:",Qt::CaseInsensitive)){const int comma=line.indexOf(',');pendingTitle=comma>=0?line.mid(comma+1).trimmed():QString();continue;}
    if(line.startsWith('#'))continue;
    const QUrl candidate(line);
-   const QString resolved=candidate.isValid()&&!candidate.scheme().isEmpty()?candidate.toString():QDir(base).absoluteFilePath(line);
+   const QString scheme=candidate.scheme().toLower();
+   const bool remote=scheme=="http"||scheme=="https"||scheme=="rtsp"||scheme=="rtmp"||scheme=="ftp"||scheme=="udp";
+   const bool drivePath=line.size()>2&&line.at(1)==QLatin1Char(':')&&(line.at(2)==QLatin1Char('\\\\')||line.at(2)==QLatin1Char('/'));
+   const QString resolved=remote?candidate.toString():(line.startsWith("file:",Qt::CaseInsensitive)?candidate.toLocalFile():(drivePath?line:QDir(base).absoluteFilePath(line)));
    appendEntry(resolved,pendingTitle);pendingTitle.clear();
   }
  }
