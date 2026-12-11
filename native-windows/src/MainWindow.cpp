@@ -25,6 +25,8 @@
 #include <QRegularExpression>
 #include <QSettings>
 #include <QSlider>
+#include <QShortcut>
+#include <QKeySequence>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -33,6 +35,11 @@
 static QString timeText(qint64 ms){const qint64 s=qMax<qint64>(0,ms/1000);return QStringLiteral("%1:%2").arg(s/60,2,10,QLatin1Char('0')).arg(s%60,2,10,QLatin1Char('0'));}
 MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaController(this)){
  setWindowTitle(tr("Infinity Player"));resize(1280,800);setMinimumSize(900,600);QSettings windowSettings;const QByteArray geometry=windowSettings.value("window/geometry").toByteArray();if(!geometry.isEmpty())restoreGeometry(geometry);
+ auto *openShortcut=new QShortcut(QKeySequence::Open,this);connect(openShortcut,&QShortcut::activated,this,&MainWindow::chooseFile);
+ auto *urlShortcut=new QShortcut(QKeySequence(QStringLiteral("Ctrl+L")),this);connect(urlShortcut,&QShortcut::activated,this,&MainWindow::openNetworkUrl);
+ auto *playShortcut=new QShortcut(QKeySequence(Qt::Key_Space),this);connect(playShortcut,&QShortcut::activated,this,[this]{if(m_media->isPlaying())m_media->pause();else m_media->play();});
+ auto *fullscreenShortcut=new QShortcut(QKeySequence(Qt::Key_F),this);connect(fullscreenShortcut,&QShortcut::activated,this,[this]{isFullScreen()?showNormal():showFullScreen();});
+ auto *playlistShortcut=new QShortcut(QKeySequence(QStringLiteral("Ctrl+P")),this);connect(playlistShortcut,&QShortcut::activated,this,[this]{m_playlistDock->setVisible(!m_playlistDock->isVisible());});
  auto *root=new QWidget(this);auto *layout=new QVBoxLayout(root);layout->setContentsMargins(16,16,16,16);layout->setSpacing(10);
  auto *top=new QHBoxLayout;auto *brand=new QLabel(tr("INFINITY PLAYER"),root);brand->setObjectName(QStringLiteral("brand"));top->addWidget(brand);top->addStretch();
  auto *open=new QPushButton(tr("Open media"),root);connect(open,&QPushButton::clicked,this,&MainWindow::chooseFile);top->addWidget(open);
