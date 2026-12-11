@@ -59,7 +59,9 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaCon
  auto *playlistActions=new QHBoxLayout;auto *addTracks=new QPushButton(tr("Add files"),playlistPanel);auto *removeTrack=new QPushButton(tr("Remove"),playlistPanel);
  connect(addTracks,&QPushButton::clicked,this,&MainWindow::addPlaylistFiles);connect(removeTrack,&QPushButton::clicked,this,&MainWindow::removePlaylistItem);
  playlistActions->addWidget(addTracks);playlistActions->addWidget(removeTrack);playlistLayout->addLayout(playlistActions);
- m_playlist=new QListWidget(playlistPanel);m_playlist->setAlternatingRowColors(true);connect(m_playlist,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)openFile(item->data(Qt::UserRole).toString());});playlistLayout->addWidget(m_playlist);
+ m_playlist=new QListWidget(playlistPanel);m_playlist->setAlternatingRowColors(true);auto *playlistNav=new QHBoxLayout;auto *previousItem=new QPushButton(tr("Previous"),playlistPanel);auto *nextItem=new QPushButton(tr("Next"),playlistPanel);
+ connect(previousItem,&QPushButton::clicked,this,&MainWindow::playPreviousPlaylistItem);connect(nextItem,&QPushButton::clicked,this,&MainWindow::playNextPlaylistItem);playlistNav->addWidget(previousItem);playlistNav->addWidget(nextItem);playlistLayout->addLayout(playlistNav);
+ connect(m_playlist,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)playPlaylistRow(m_playlist->row(item));});playlistLayout->addWidget(m_playlist);
  m_playlistDock->setWidget(playlistPanel);addDockWidget(Qt::RightDockWidgetArea,m_playlistDock);m_playlistDock->hide();loadPlaylist();applyNativeTheme();
  connect(m_media,&MediaController::playbackError,this,[this](const QString &msg){m_status->setText(msg);QMessageBox::warning(this,tr("Playback error"),msg);});
  m_refreshTimer=new QTimer(this);connect(m_refreshTimer,&QTimer::timeout,this,&MainWindow::refreshPlaybackUi);m_refreshTimer->start(400);
@@ -135,8 +137,16 @@ void MainWindow::addPlaylistFiles(){
 }
 void MainWindow::removePlaylistItem(){
  const int row=m_playlist->currentRow();if(row<0)return;
- delete m_playlist->takeItem(row);if(row<m_playlistPaths.size())m_playlistPaths.removeAt(row);savePlaylist();
+ delete m_playlist->takeItem(row);if(row<m_playlistPaths.size())m_playlistPaths.removeAt(row);
+ if(m_currentPlaylistRow==row)m_currentPlaylistRow=-1;else if(m_currentPlaylistRow>row)--m_currentPlaylistRow;
+ savePlaylist();
 }
+void MainWindow::playPlaylistRow(int row){
+ if(row<0||row>=m_playlistPaths.size())return;
+ m_currentPlaylistRow=row;m_playlist->setCurrentRow(row);openFile(m_playlistPaths.at(row));
+}
+void MainWindow::playNextPlaylistItem(){if(m_playlistPaths.isEmpty())return;playPlaylistRow((m_currentPlaylistRow+1)%m_playlistPaths.size());}
+void MainWindow::playPreviousPlaylistItem(){if(m_playlistPaths.isEmpty())return;const int row=m_currentPlaylistRow<0?0:(m_currentPlaylistRow-1+m_playlistPaths.size())%m_playlistPaths.size();playPlaylistRow(row);}
 void MainWindow::loadPlaylist(){
  const QString dir=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);if(dir.isEmpty())return;
  QFile file(dir+QStringLiteral("/playlist.json"));if(!file.exists()||!file.open(QIODevice::ReadOnly))return;
