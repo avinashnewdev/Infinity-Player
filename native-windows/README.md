@@ -24,7 +24,7 @@ A Windows GitHub Actions workflow also builds this branch and uploads a CI artif
 - External subtitle loading
 - Playback speed presets and fullscreen
 - Native 10-band audio equalizer with persistent band/enable settings
-- Persistent playlist dock with local media and M3U/M3U8 import, EXTINF titles, HLS manifest entries, add/remove, double-click playback, previous/next navigation, automatic next-track advance, repeat-playlist option, clear playlist action and JSON persistence
+- Persistent playlist dock with local media and M3U/M3U8 import, EXTINF titles, HLS manifest entries, add/remove, double-click playback, previous/next navigation, automatic next-track advance, repeat-playlist option, clear playlist action, JSON persistence and saved window/dock layout
 
 Codec/protocol availability depends on the exact VLC runtime and plugins. Automatic hardware decode is requested; HEVC support and the actual GPU decoder have not yet been verified.
 
