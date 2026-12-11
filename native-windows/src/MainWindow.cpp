@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 #include "MediaController.h"
 #include <QCheckBox>
+#include <QCloseEvent>
 #include <QComboBox>
 #include <QDialog>
 #include <QDockWidget>
@@ -31,7 +32,7 @@
 
 static QString timeText(qint64 ms){const qint64 s=qMax<qint64>(0,ms/1000);return QStringLiteral("%1:%2").arg(s/60,2,10,QLatin1Char('0')).arg(s%60,2,10,QLatin1Char('0'));}
 MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaController(this)){
- setWindowTitle(tr("Infinity Player"));resize(1280,800);setMinimumSize(900,600);
+ setWindowTitle(tr("Infinity Player"));resize(1280,800);setMinimumSize(900,600);QSettings windowSettings;const QByteArray geometry=windowSettings.value("window/geometry").toByteArray();if(!geometry.isEmpty())restoreGeometry(geometry);
  auto *root=new QWidget(this);auto *layout=new QVBoxLayout(root);layout->setContentsMargins(16,16,16,16);layout->setSpacing(10);
  auto *top=new QHBoxLayout;auto *brand=new QLabel(tr("INFINITY PLAYER"),root);brand->setObjectName(QStringLiteral("brand"));top->addWidget(brand);top->addStretch();
  auto *open=new QPushButton(tr("Open media"),root);connect(open,&QPushButton::clicked,this,&MainWindow::chooseFile);top->addWidget(open);
@@ -62,7 +63,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaCon
  m_playlist=new QListWidget(playlistPanel);m_playlist->setAlternatingRowColors(true);auto *playlistNav=new QHBoxLayout;auto *previousItem=new QPushButton(tr("Previous"),playlistPanel);auto *nextItem=new QPushButton(tr("Next"),playlistPanel);auto *repeat=new QCheckBox(tr("Repeat playlist"),playlistPanel);repeat->setChecked(QSettings().value("playlist/repeat",false).toBool());m_repeatPlaylist=repeat->isChecked();connect(repeat,&QCheckBox::toggled,this,[this](bool enabled){m_repeatPlaylist=enabled;QSettings().setValue("playlist/repeat",enabled);});
  connect(previousItem,&QPushButton::clicked,this,&MainWindow::playPreviousPlaylistItem);connect(nextItem,&QPushButton::clicked,this,&MainWindow::playNextPlaylistItem);playlistNav->addWidget(previousItem);playlistNav->addWidget(nextItem);playlistNav->addWidget(repeat);playlistLayout->addLayout(playlistNav);
  connect(m_playlist,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)playPlaylistRow(m_playlist->row(item));});playlistLayout->addWidget(m_playlist);
- m_playlistDock->setWidget(playlistPanel);addDockWidget(Qt::RightDockWidgetArea,m_playlistDock);m_playlistDock->hide();loadPlaylist();applyNativeTheme();
+ m_playlistDock->setWidget(playlistPanel);addDockWidget(Qt::RightDockWidgetArea,m_playlistDock);const QByteArray dockState=windowSettings.value("window/dockState").toByteArray();if(!dockState.isEmpty())restoreState(dockState);else m_playlistDock->hide();loadPlaylist();applyNativeTheme();
  connect(m_media,&MediaController::playbackError,this,[this](const QString &msg){m_status->setText(msg);QMessageBox::warning(this,tr("Playback error"),msg);});
  connect(m_media,&MediaController::playbackEnded,this,[this]{if(m_currentPlaylistRow>=0&&m_currentPlaylistRow+1<m_playlistPaths.size())playPlaylistRow(m_currentPlaylistRow+1);else if(m_repeatPlaylist&&!m_playlistPaths.isEmpty())playPlaylistRow(0);else m_status->setText(tr("Playback finished"));});
  m_refreshTimer=new QTimer(this);connect(m_refreshTimer,&QTimer::timeout,this,&MainWindow::refreshPlaybackUi);m_refreshTimer->start(400);
@@ -98,6 +99,7 @@ void MainWindow::openFile(const QString &p){if(m_media->open(p)){m_status->setTe
 void MainWindow::refreshTrackMenus(){m_videoTracks->clear();for(const auto&t:m_media->videoTracks())m_videoTracks->addItem(t.second,t.first);m_audioTracks->clear();for(const auto&t:m_media->audioTracks())m_audioTracks->addItem(t.second,t.first);m_subtitleTracks->clear();m_subtitleTracks->addItem(tr("Off"),-1);for(const auto&t:m_media->subtitleTracks())m_subtitleTracks->addItem(t.second,t.first);}
 void MainWindow::refreshPlaybackUi(){const qint64 len=m_media->duration(),pos=m_media->currentTime();if(!m_userSeeking&&len>0)m_seek->setValue(static_cast<int>(pos*1000/len));m_timeLabel->setText(timeText(pos)+QStringLiteral(" / ")+timeText(len));}
 void MainWindow::resizeEvent(QResizeEvent *e){QMainWindow::resizeEvent(e);if(m_videoSurface&&m_media)m_media->setVideoWindow(m_videoSurface->winId());}
+void MainWindow::closeEvent(QCloseEvent *e){QSettings settings;settings.setValue("window/geometry",saveGeometry());settings.setValue("window/dockState",saveState());savePlaylist();QMainWindow::closeEvent(e);}
 
 void MainWindow::addPlaylistFiles(){
  const QStringList files=QFileDialog::getOpenFileNames(this,tr("Add media or M3U playlist"),QString(),tr("Media and playlists (*.mp4 *.mkv *.mov *.avi *.mp3 *.flac *.wav *.ts *.m3u *.m3u8);;All files (*)"));
