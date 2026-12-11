@@ -1,12 +1,19 @@
 #include "MediaController.h"
 #include <QFileInfo>
 #include <QUrl>
+
 MediaController::MediaController(QObject *parent) : QObject(parent) {
  const char * const args[]={"--no-video-title-show","--quiet","--avcodec-hw=any"};
- m_instance=libvlc_new(3,args);if(m_instance)m_player=libvlc_media_player_new(m_instance);
+ m_instance=libvlc_new(3,args);
+ if(m_instance)m_player=libvlc_media_player_new(m_instance);
  if(!m_player&&m_instance){libvlc_release(m_instance);m_instance=nullptr;}
+ m_equalizer=libvlc_audio_equalizer_new();
 }
-MediaController::~MediaController(){if(m_player){libvlc_media_player_stop(m_player);libvlc_media_player_release(m_player);}if(m_instance)libvlc_release(m_instance);}
+MediaController::~MediaController(){
+ if(m_player){libvlc_media_player_stop(m_player);libvlc_media_player_release(m_player);}
+ if(m_equalizer)libvlc_audio_equalizer_release(m_equalizer);
+ if(m_instance)libvlc_release(m_instance);
+}
 void MediaController::setVideoWindow(quintptr id){
 #ifdef Q_OS_WIN
  if(m_player)libvlc_media_player_set_hwnd(m_player,reinterpret_cast<void*>(id));
@@ -27,6 +34,7 @@ bool MediaController::open(const QString &location){
  }
  if(!media){emit playbackError(tr("Selected media could not be opened."));return false;}
  libvlc_media_player_set_media(m_player,media);libvlc_media_release(media);
+ if(m_equalizerEnabled&&m_equalizer)libvlc_media_player_set_equalizer(m_player,m_equalizer);
  if(libvlc_media_player_play(m_player)<0){emit playbackError(tr("libVLC failed to start playback."));return false;}return true;
 }
 void MediaController::play(){if(m_player)libvlc_media_player_play(m_player);}
@@ -49,3 +57,22 @@ void MediaController::selectSubtitleTrack(int id){if(m_player)libvlc_video_set_s
 void MediaController::selectVideoTrack(int id){if(m_player)libvlc_video_set_track(m_player,id);}
 bool MediaController::loadExternalSubtitle(const QString &path){if(!m_player)return false;const QByteArray p=QFileInfo(path).absoluteFilePath().toUtf8();return libvlc_video_set_subtitle_file(m_player,p.constData())!=0;}
 void MediaController::setPlaybackRate(float rate){if(m_player)libvlc_media_player_set_rate(m_player,rate);}
+int MediaController::equalizerBandCount()const{return m_equalizer?static_cast<int>(libvlc_audio_equalizer_get_band_count()):0;}
+QString MediaController::equalizerBandName(int index){
+ static const char *names[]={"60 Hz","170 Hz","310 Hz","600 Hz","1 kHz","3 kHz","6 kHz","12 kHz","14 kHz","16 kHz"};
+ return index>=0&&index<10?QString::fromLatin1(names[index]):QString();
+}
+void MediaController::setEqualizerEnabled(bool enabled){
+ m_equalizerEnabled=enabled;
+ if(m_player)libvlc_media_player_set_equalizer(m_player,enabled?m_equalizer:nullptr);
+}
+bool MediaController::setEqualizerBand(int index,float gainDb){
+ if(!m_equalizer||index<0||index>=equalizerBandCount())return false;
+ if(libvlc_audio_equalizer_set_amp_at_index(m_equalizer,qBound(-20.0f,gainDb,20.0f),static_cast<unsigned>(index))!=0)return false;
+ if(m_player&&m_equalizerEnabled)libvlc_media_player_set_equalizer(m_player,m_equalizer);
+ return true;
+}
+void MediaController::resetEqualizer(){
+ if(m_equalizer){libvlc_audio_equalizer_release(m_equalizer);m_equalizer=libvlc_audio_equalizer_new();}
+ if(m_player&&m_equalizerEnabled)libvlc_media_player_set_equalizer(m_player,m_equalizer);
+}
