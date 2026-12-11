@@ -23,10 +23,12 @@ A Windows GitHub Actions workflow also builds this branch and uploads a CI artif
 - Audio/video/subtitle track selection
 - External subtitle loading
 - Playback speed presets and fullscreen
+- Native 10-band audio equalizer with persistent band/enable settings
+- Local-file playlist dock with add/remove, double-click playback and JSON persistence
 
 Codec/protocol availability depends on the exact VLC runtime and plugins. Automatic hardware decode is requested; HEVC support and the actual GPU decoder have not yet been verified.
 
 ## Not release-complete
-The original Infinity Player UI has not yet been fully ported or visually matched. Complete playlists, library, IPTV management, settings, equalizer and visualiser are not implemented. YouTube iframe is incompatible with no-WebView; no unsupported extractor is bundled. HEVC tests, installer/portable packaging, signing, clean-machine testing and licensing review remain outstanding.
+The original Infinity Player UI has not yet been fully ported or visually matched. The playlist dock is an initial local-file implementation; full playlist formats/import/export, library indexing, profiles and the complete settings UI are not implemented. IPTV management and visualiser are also outstanding. Equalizer UI is implemented but still needs real-device audio validation. YouTube iframe is incompatible with no-WebView; no unsupported extractor is bundled. HEVC tests, installer/portable packaging, signing, clean-machine testing and licensing review remain outstanding.
 
 Do not represent this scaffold as a completed native conversion.
