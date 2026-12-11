@@ -40,10 +40,11 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaCon
  m_speed=new QComboBox(root);for(const auto &rate:{0.5,0.75,1.0,1.25,1.5,2.0})m_speed->addItem(QString::number(rate,'g',3)+QStringLiteral("x"),rate);m_speed->setCurrentIndex(2);
  connect(m_speed,qOverload<int>(&QComboBox::activated),this,[this](int i){m_media->setPlaybackRate(m_speed->itemData(i).toFloat());});controls->addWidget(m_speed);
  controls->addWidget(new QLabel(tr("Vol"),root));auto *volume=new QSlider(Qt::Horizontal,root);volume->setRange(0,100);volume->setValue(QSettings().value("audio/volume",80).toInt());volume->setMaximumWidth(90);connect(volume,&QSlider::valueChanged,m_media,&MediaController::setVolume);
- connect(volume,&QSlider::valueChanged,this,[](int v){QSettings().setValue("audio/volume",v);});controls->addWidget(volume);layout->addLayout(controls);
+ connect(volume,&QSlider::valueChanged,this,[](int v){QSettings().setValue("audio/volume",v);});m_media->setVolume(volume->value());controls->addWidget(volume);layout->addLayout(controls);
  m_status=new QLabel(tr("Native playback shell — awaiting media"),root);m_status->setObjectName(QStringLiteral("status"));layout->addWidget(m_status);setCentralWidget(root);applyNativeTheme();
  connect(m_media,&MediaController::playbackError,this,[this](const QString &msg){m_status->setText(msg);QMessageBox::warning(this,tr("Playback error"),msg);});
  m_refreshTimer=new QTimer(this);connect(m_refreshTimer,&QTimer::timeout,this,&MainWindow::refreshPlaybackUi);m_refreshTimer->start(400);
+ QSettings saved;for(int i=0;i<m_media->equalizerBandCount();++i)m_media->setEqualizerBand(i,static_cast<float>(saved.value(QString("audio/eq/%1").arg(i),0).toInt()));m_media->setEqualizerEnabled(saved.value("audio/equalizerEnabled",false).toBool());
  if(!m_media->isReady())m_status->setText(tr("libVLC runtime not initialized. Install the matching runtime."));
 }
 void MainWindow::applyNativeTheme(){setStyleSheet(QStringLiteral(R"(
