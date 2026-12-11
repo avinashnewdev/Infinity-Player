@@ -1,6 +1,8 @@
 #include "MainWindow.h"
 #include "MediaController.h"
+#include <QCheckBox>
 #include <QComboBox>
+#include <QDialog>
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QInputDialog>
@@ -9,11 +11,13 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QResizeEvent>
+#include <QSettings>
 #include <QSlider>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QWidget>
 #include <QUrl>
+
 static QString timeText(qint64 ms){const qint64 s=qMax<qint64>(0,ms/1000);return QStringLiteral("%1:%2").arg(s/60,2,10,QLatin1Char('0')).arg(s%60,2,10,QLatin1Char('0'));}
 MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaController(this)){
  setWindowTitle(tr("Infinity Player"));resize(1280,800);setMinimumSize(900,600);
@@ -21,6 +25,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaCon
  auto *top=new QHBoxLayout;auto *brand=new QLabel(tr("INFINITY PLAYER"),root);brand->setObjectName(QStringLiteral("brand"));top->addWidget(brand);top->addStretch();
  auto *open=new QPushButton(tr("Open media"),root);connect(open,&QPushButton::clicked,this,&MainWindow::chooseFile);top->addWidget(open);
  auto *url=new QPushButton(tr("Open URL"),root);connect(url,&QPushButton::clicked,this,&MainWindow::openNetworkUrl);top->addWidget(url);
+ auto *eq=new QPushButton(tr("Equalizer"),root);connect(eq,&QPushButton::clicked,this,&MainWindow::openEqualizer);top->addWidget(eq);
  auto *full=new QPushButton(tr("Fullscreen"),root);connect(full,&QPushButton::clicked,this,[this]{isFullScreen()?showNormal():showFullScreen();});top->addWidget(full);layout->addLayout(top);
  m_videoSurface=new QWidget(root);m_videoSurface->setObjectName(QStringLiteral("videoSurface"));m_videoSurface->setAttribute(Qt::WA_NativeWindow);m_videoSurface->setMinimumHeight(300);layout->addWidget(m_videoSurface,1);
  m_seek=new QSlider(Qt::Horizontal,root);m_seek->setRange(0,1000);connect(m_seek,&QSlider::sliderPressed,this,[this]{m_userSeeking=true;});
@@ -34,7 +39,8 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaCon
  auto *loadSubs=new QPushButton(tr("Load subtitle"),root);connect(loadSubs,&QPushButton::clicked,this,&MainWindow::chooseSubtitle);controls->addWidget(loadSubs);
  m_speed=new QComboBox(root);for(const auto &rate:{0.5,0.75,1.0,1.25,1.5,2.0})m_speed->addItem(QString::number(rate,'g',3)+QStringLiteral("x"),rate);m_speed->setCurrentIndex(2);
  connect(m_speed,qOverload<int>(&QComboBox::activated),this,[this](int i){m_media->setPlaybackRate(m_speed->itemData(i).toFloat());});controls->addWidget(m_speed);
- controls->addWidget(new QLabel(tr("Vol"),root));auto *volume=new QSlider(Qt::Horizontal,root);volume->setRange(0,100);volume->setValue(80);volume->setMaximumWidth(90);connect(volume,&QSlider::valueChanged,m_media,&MediaController::setVolume);controls->addWidget(volume);layout->addLayout(controls);
+ controls->addWidget(new QLabel(tr("Vol"),root));auto *volume=new QSlider(Qt::Horizontal,root);volume->setRange(0,100);volume->setValue(QSettings().value("audio/volume",80).toInt());volume->setMaximumWidth(90);connect(volume,&QSlider::valueChanged,m_media,&MediaController::setVolume);
+ connect(volume,&QSlider::valueChanged,this,[](int v){QSettings().setValue("audio/volume",v);});controls->addWidget(volume);layout->addLayout(controls);
  m_status=new QLabel(tr("Native playback shell — awaiting media"),root);m_status->setObjectName(QStringLiteral("status"));layout->addWidget(m_status);setCentralWidget(root);applyNativeTheme();
  connect(m_media,&MediaController::playbackError,this,[this](const QString &msg){m_status->setText(msg);QMessageBox::warning(this,tr("Playback error"),msg);});
  m_refreshTimer=new QTimer(this);connect(m_refreshTimer,&QTimer::timeout,this,&MainWindow::refreshPlaybackUi);m_refreshTimer->start(400);
@@ -53,6 +59,18 @@ QSlider::handle:horizontal{background:#8d7cff;width:14px;margin:-5px 0;border-ra
 void MainWindow::chooseFile(){const QString p=QFileDialog::getOpenFileName(this,tr("Open media"),QString(),tr("Media (*.mp4 *.mkv *.mov *.avi *.mp3 *.flac *.wav *.m3u *.m3u8 *.ts);;All files (*)"));if(!p.isEmpty())openFile(p);}
 void MainWindow::openNetworkUrl(){bool ok=false;const QString u=QInputDialog::getText(this,tr("Open network stream"),tr("Enter a full HTTP(S), HLS/M3U8, RTSP or libVLC-supported URL:"),QLineEdit::Normal,QString(),&ok).trimmed();if(!ok||u.isEmpty())return;const QUrl parsed(u);if(!parsed.isValid()||parsed.scheme().isEmpty()){QMessageBox::warning(this,tr("Invalid URL"),tr("Enter a complete URL including its protocol."));return;}openFile(u);}
 void MainWindow::chooseSubtitle(){const QString p=QFileDialog::getOpenFileName(this,tr("Load subtitle"),QString(),tr("Subtitles (*.srt *.ass *.ssa *.sub *.vtt);;All files (*)"));if(!p.isEmpty()&&!m_media->loadExternalSubtitle(p))QMessageBox::warning(this,tr("Subtitle"),tr("Could not load selected subtitle."));}
+void MainWindow::openEqualizer(){
+ QDialog dialog(this);dialog.setWindowTitle(tr("Audio Equalizer"));dialog.setMinimumWidth(430);
+ auto *layout=new QVBoxLayout(&dialog);auto *enabled=new QCheckBox(tr("Enable equalizer"),&dialog);enabled->setChecked(QSettings().value("audio/equalizerEnabled",false).toBool());layout->addWidget(enabled);
+ const int count=m_media->equalizerBandCount();QVector<QSlider*> sliders;
+ for(int i=0;i<count;++i){auto *row=new QHBoxLayout;auto *name=new QLabel(MediaController::equalizerBandName(i),&dialog);name->setMinimumWidth(62);auto *slider=new QSlider(Qt::Horizontal,&dialog);slider->setRange(-20,20);slider->setValue(QSettings().value(QString("audio/eq/%1").arg(i),0).toInt());auto *value=new QLabel(QString("%1 dB").arg(slider->value()),&dialog);value->setMinimumWidth(52);
+  m_media->setEqualizerBand(i,static_cast<float>(slider->value()));connect(slider,&QSlider::valueChanged,&dialog,[this,i,value](int v){value->setText(QString("%1 dB").arg(v));m_media->setEqualizerBand(i,static_cast<float>(v));QSettings().setValue(QString("audio/eq/%1").arg(i),v);});
+  row->addWidget(name);row->addWidget(slider,1);row->addWidget(value);layout->addLayout(row);sliders.append(slider);
+ }
+ m_media->setEqualizerEnabled(enabled->isChecked());connect(enabled,&QCheckBox::toggled,&dialog,[this](bool on){m_media->setEqualizerEnabled(on);QSettings().setValue("audio/equalizerEnabled",on);});
+ auto *buttons=new QHBoxLayout;auto *reset=new QPushButton(tr("Reset flat"),&dialog);connect(reset,&QPushButton::clicked,&dialog,[this,&sliders]{m_media->resetEqualizer();for(int i=0;i<sliders.size();++i){sliders[i]->setValue(0);QSettings().setValue(QString("audio/eq/%1").arg(i),0);}});buttons->addWidget(reset);buttons->addStretch();auto *close=new QPushButton(tr("Close"),&dialog);connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);buttons->addWidget(close);layout->addLayout(buttons);
+ dialog.exec();
+}
 void MainWindow::openFile(const QString &p){if(m_media->open(p)){m_status->setText(tr("Opening: %1").arg(p));QTimer::singleShot(1200,this,&MainWindow::refreshTrackMenus);}}
 void MainWindow::refreshTrackMenus(){m_videoTracks->clear();for(const auto&t:m_media->videoTracks())m_videoTracks->addItem(t.second,t.first);m_audioTracks->clear();for(const auto&t:m_media->audioTracks())m_audioTracks->addItem(t.second,t.first);m_subtitleTracks->clear();m_subtitleTracks->addItem(tr("Off"),-1);for(const auto&t:m_media->subtitleTracks())m_subtitleTracks->addItem(t.second,t.first);}
 void MainWindow::refreshPlaybackUi(){const qint64 len=m_media->duration(),pos=m_media->currentTime();if(!m_userSeeking&&len>0)m_seek->setValue(static_cast<int>(pos*1000/len));m_timeLabel->setText(timeText(pos)+QStringLiteral(" / ")+timeText(len));}
