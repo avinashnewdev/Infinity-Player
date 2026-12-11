@@ -4,6 +4,7 @@
 #include <QString>
 #include <QVector>
 #include <vlc/vlc.h>
+
 class MediaController final : public QObject {
     Q_OBJECT
 public:
@@ -21,9 +22,16 @@ public:
     void selectAudioTrack(int id); void selectSubtitleTrack(int id); void selectVideoTrack(int id);
     bool loadExternalSubtitle(const QString &path);
     void setPlaybackRate(float rate);
+    int equalizerBandCount() const;
+    static QString equalizerBandName(int index);
+    void setEqualizerEnabled(bool enabled);
+    bool setEqualizerBand(int index, float gainDb);
+    void resetEqualizer();
 signals:
     void playbackError(const QString &message);
 private:
     libvlc_instance_t *m_instance = nullptr;
     libvlc_media_player_t *m_player = nullptr;
+    libvlc_equalizer_t *m_equalizer = nullptr;
+    bool m_equalizerEnabled = false;
 };
