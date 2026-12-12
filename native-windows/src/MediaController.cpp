@@ -37,7 +37,8 @@ bool MediaController::open(const QString &location){
   const QByteArray encoded=QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded).toUtf8();media=libvlc_media_new_location(m_instance,encoded.constData());
  }
  if(!media){emit playbackError(tr("Selected media could not be opened."));return false;}
- if(m_visualizerEnabled){libvlc_media_add_option(media,":audio-visual=visual");libvlc_media_add_option(media,":effect-list=spectrum");}\n libvlc_media_player_set_media(m_player,media);libvlc_media_release(media);
+ if(m_visualizerEnabled){libvlc_media_add_option(media,":audio-visual=visual");libvlc_media_add_option(media,":effect-list=spectrum");}
+ libvlc_media_player_set_media(m_player,media);libvlc_media_release(media);
  if(m_equalizerEnabled&&m_equalizer)libvlc_media_player_set_equalizer(m_player,m_equalizer);
  if(libvlc_media_player_play(m_player)<0){emit playbackError(tr("libVLC failed to start playback."));return false;}return true;
 }
@@ -60,7 +61,8 @@ void MediaController::selectAudioTrack(int id){if(m_player)libvlc_audio_set_trac
 void MediaController::selectSubtitleTrack(int id){if(m_player)libvlc_video_set_spu(m_player,id);}
 void MediaController::selectVideoTrack(int id){if(m_player)libvlc_video_set_track(m_player,id);}
 bool MediaController::loadExternalSubtitle(const QString &path){if(!m_player)return false;const QByteArray p=QFileInfo(path).absoluteFilePath().toUtf8();return libvlc_video_set_subtitle_file(m_player,p.constData())==0;}
-void MediaController::setPlaybackRate(float rate){if(m_player)libvlc_media_player_set_rate(m_player,rate);}\nvoid MediaController::setVisualizerEnabled(bool enabled){m_visualizerEnabled=enabled;}
+void MediaController::setPlaybackRate(float rate){if(m_player)libvlc_media_player_set_rate(m_player,rate);}
+void MediaController::setVisualizerEnabled(bool enabled){m_visualizerEnabled=enabled;}
 void MediaController::setVideoScale(float scale){if(m_player)libvlc_video_set_scale(m_player,qBound(0.0f,scale,4.0f));}
 void MediaController::setAspectRatio(const QString &ratio){if(!m_player)return;const QByteArray value=ratio.toUtf8();libvlc_video_set_aspect_ratio(m_player,value.isEmpty()?nullptr:value.constData());}
 void MediaController::setCropGeometry(const QString &geometry){if(!m_player)return;const QByteArray value=geometry.toUtf8();libvlc_video_set_crop_geometry(m_player,value.isEmpty()?nullptr:value.constData());}
