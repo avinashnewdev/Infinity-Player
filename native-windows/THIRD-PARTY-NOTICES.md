@@ -57,3 +57,8 @@ The current GitHub Actions workflow downloads VLC 3.0.24, verifies its archive S
 ## Additional separately launched YouTube resolver
 
 The Windows package now includes `yt-dlp.exe` release 2026.12.06 as a separate process, pinned by SHA-256 and accompanied by upstream `LICENSE` and `THIRD_PARTY_LICENSES.txt` files. The upstream project identifies the PyInstaller binary as containing third-party components under multiple licences, including GPLv3+ components. The resolver is not linked into the Qt/libVLC application; this is not a legal determination that the aggregate installer is cleared for proprietary redistribution. Review the exact upstream binary, notices, corresponding source availability and distribution obligations before any public release. See `YT-DLP-NOTICE.md` in the source tree and package.
+
+
+## Deno JavaScript runtime
+
+The package also includes the standalone Deno 2.9.9 x64 Windows runtime as a separate executable to satisfy yt-dlp's JavaScript runtime requirement for current YouTube extraction. The workflow downloads the official Deno release archive and its SHA-256 sidecar, verifies the archive, and includes the upstream MIT `LICENSE.md` as `deno-LICENSE.md`. Source: https://github.com/denoland/deno/tree/v2.9.9. See `DENO-NOTICE.md` in the source and package. Deno is not linked into Infinity Player; the overall package remains test-only until the full dependency audit is cleared.
