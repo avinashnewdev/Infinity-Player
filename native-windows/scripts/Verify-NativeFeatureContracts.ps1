@@ -23,7 +23,10 @@ $checks = @(
   @{ Name="Video zoom uses 0.1x steps"; Pattern='setSingleStep\(10\)'; Text=$main },
   @{ Name="Video zoom preference persistence"; Pattern='video/zoom'; Text=$main },
   @{ Name="Aspect ratio preference persistence"; Pattern='video/aspectRatio'; Text=$main },
-  @{ Name="Crop geometry preference persistence"; Pattern='video/cropGeometry'; Text=$main }
+  @{ Name="Crop geometry preference persistence"; Pattern='video/cropGeometry'; Text=$main },
+  @{ Name="Profile selector"; Pattern='profileBox->addItems\(m_library\.profiles\(\)\)'; Text=$main },
+  @{ Name="Create profile action"; Pattern='setActiveProfile\(name\)'; Text=$main },
+  @{ Name="Delete profile action"; Pattern='removeProfile\(name\)'; Text=$main }
 )
 $failed = @()
 foreach ($check in $checks) {
