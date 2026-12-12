@@ -8,6 +8,7 @@
 #include <QStandardPaths>
 #include <QSettings>
 #include <QRegularExpression>
+#include <QCryptographicHash>
 
 LibraryStore::LibraryStore() {
     if (profiles().isEmpty()) {
@@ -23,12 +24,16 @@ LibraryStore::LibraryStore() {
         QFile::copy(legacy, profileFile);
     }
 }
+static QString profileDirectoryKey(const QString &name) {
+    QString safe = name.trimmed();
+    if (safe.isEmpty()) safe = QStringLiteral("Default");
+    safe.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_-]")), QStringLiteral("_"));
+    const QByteArray digest = QCryptographicHash::hash(name.trimmed().toUtf8(), QCryptographicHash::Sha256).toHex().left(10);
+    return safe + QLatin1Char('-') + QString::fromLatin1(digest);
+}
 QString LibraryStore::dataFile() const {
     const QString root = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QString profile = activeProfile().trimmed();
-    if (profile.isEmpty()) profile = QStringLiteral("Default");
-    profile.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_-]")), QStringLiteral("_"));
-    const QString dir = root + QStringLiteral("/profiles/") + profile;
+    const QString dir = root + QStringLiteral("/profiles/") + profileDirectoryKey(activeProfile());
     QDir().mkpath(dir);
     return dir + QStringLiteral("/library.json");
 }
@@ -78,9 +83,7 @@ bool LibraryStore::removeProfile(const QString &name) {
     names.removeAll(clean);
     settings.setValue("profiles/names", names);
     if (activeProfile() == clean) settings.setValue("profiles/active", QStringLiteral("Default"));
-    QString safe = clean;
-    safe.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_-]")), QStringLiteral("_"));
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/profiles/") + safe;
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/profiles/") + profileDirectoryKey(clean);
     QDir(dir).removeRecursively();
     return true;
 }
