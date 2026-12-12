@@ -34,7 +34,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 - IPTV EXTINF title/group-title/tvg-logo metadata is preserved in profile playlist storage, with bounded logo downloads and backward compatibility for earlier URL-only playlist JSON.
 - YouTube single-video URLs and flat playlist URLs are resolved through a separate yt-dlp process with a pinned binary and bundled Deno JavaScript runtime; no WebView/Electron is embedded.
 - Configurable network/live buffering presets (2/4/8 seconds) are persisted and applied to subsequently opened network streams.
-- The native shell uses the original Infinity Player SVG logo, rounded translucent glass-inspired Qt theme and five-second fullscreen control/cursor auto-hide; the Windows executable is built with the GUI subsystem and CI verifies the PE subsystem value.
+- The native shell uses the original Infinity Player SVG logo, rounded translucent glass-inspired Qt theme, persistent playback bar, and five-second fullscreen control/cursor auto-hide; the Windows executable is built with the GUI subsystem and CI verifies the PE subsystem value.
 - Network/live stream caching and generic libVLC stream error reporting.
 - Windows GitHub Actions build, Qt/libVLC deployment, portable ZIP, Inno Setup installer and runtime dependency SHA-256 manifest; public artifact upload is gated until the dependency licensing audit is cleared.
 - Third-party notices and a manual test matrix are included in the package.
