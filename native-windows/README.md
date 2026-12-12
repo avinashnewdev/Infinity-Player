@@ -46,3 +46,6 @@ Do not represent this scaffold as a completed native conversion.
 
 
 Playback diagnostics: libVLC warnings/errors are written to a private local log, available from Settings → Open playback diagnostics log. The app retries audio/video/subtitle track discovery for several seconds after opening streams to accommodate delayed HLS renditions.
+
+
+Portable launch: use `Launch-InfinityPlayer.cmd` from the extracted folder. It checks the Microsoft Visual C++ x64 runtime and installs the signed bundled prerequisite if missing, then launches `InfinityPlayer.exe`.
