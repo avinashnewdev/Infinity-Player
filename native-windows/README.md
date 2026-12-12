@@ -33,7 +33,7 @@ A Windows GitHub Actions workflow builds this branch, deploys Qt/libVLC runtime 
 - Remote M3U/M3U8 URL import with EXTINF channel names, group-title, tvg-logo, relative URL resolution, bounded logo thumbnails and backward-compatible playlist persistence; imported channels are shown in the Now Playing playlist dock
 - Native YouTube single-video URL resolution and flat playlist import through the separately launched, checksum-pinned yt-dlp helper with bundled Deno JavaScript runtime; selected video streams are handed to libVLC without WebView/Electron
 - IPTV/Online Video navigation returns to the visible playback surface when a stream is opened, with explicit Show Channels / Show Playlist actions
-- Persistent Dark/Light appearance selection
+- Persistent Dark/Light appearance selection, Full/Reduced/Solid glass surfaces and Aurora Purple/Mint/Rose accent colors
 - Configurable network/HLS buffering presets: low-latency 2 s, balanced 4 s, stable 8 s
 - Persistent playlist dock with local media and M3U/M3U8 file or URL import, EXTINF titles, relative URL resolution, HLS manifest entries, add/remove, double-click playback, previous/next navigation, automatic next-track advance, repeat-playlist option, clear playlist action, M3U export, profile-specific JSON persistence and saved window/dock layout and keyboard shortcuts (Ctrl+O, Ctrl+L, Space, F, Ctrl+P)
 
