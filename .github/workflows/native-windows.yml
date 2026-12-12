@@ -164,6 +164,31 @@ jobs:
           & $iscc "native-windows/installer/InfinityPlayer.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
 
+      - name: Install, launch and uninstall Windows package
+        shell: pwsh
+        run: |
+          $installer = "native-windows/build/InfinityPlayer-Setup-x64.exe"
+          $installDir = Join-Path $env:RUNNER_TEMP "InfinityPlayer-Install-Test"
+          if (!(Test-Path $installer)) { throw "Installer output missing." }
+          $install = Start-Process -FilePath $installer -ArgumentList @("/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$installDir") -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Silent installer failed with exit code $($install.ExitCode)." }
+          $app = Join-Path $installDir "InfinityPlayer.exe"
+          foreach ($required in @("libvlc.dll","yt-dlp.exe","deno.exe","plugins")) {
+            if (!(Test-Path (Join-Path $installDir $required))) { throw "Installed runtime component missing: $required" }
+          }
+          if (!(Test-Path $app)) { throw "Installed application executable missing." }
+          $process = Start-Process -FilePath $app -PassThru
+          Start-Sleep -Seconds 5
+          $process.Refresh()
+          if ($process.HasExited) { throw "Installed application exited during startup smoke test." }
+          Stop-Process -Id $process.Id -Force
+          $uninstaller = Join-Path $installDir "unins000.exe"
+          if (!(Test-Path $uninstaller)) { throw "Uninstaller missing." }
+          $uninstall = Start-Process -FilePath $uninstaller -ArgumentList @("/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART") -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0) { throw "Silent uninstaller failed with exit code $($uninstall.ExitCode)." }
+          if (Test-Path $app) { throw "Application files remain after uninstall." }
+          Write-Host "Installer, GUI startup, runtime files and uninstall smoke test passed."
+
       - name: Upload Windows installer (smallest download)
         if: vars.ALLOW_NATIVE_TEST_ARTIFACTS == 'true'
         uses: actions/upload-artifact@v4
