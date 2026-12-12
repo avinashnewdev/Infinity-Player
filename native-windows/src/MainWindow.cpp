@@ -46,6 +46,7 @@
 #include <QNetworkReply>
 #include <QProcess>
 #include <QIcon>
+#include <QPixmap>
 #include <QUrlQuery>
 #include <QJsonObject>
 #include <QCoreApplication>
@@ -66,7 +67,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  auto *playlistButton=new QPushButton(tr("Playlist"),root);connect(playlistButton,&QPushButton::clicked,this,[this]{m_playlistDock->setVisible(!m_playlistDock->isVisible());});top->addWidget(playlistButton);
  auto *libraryButton=new QPushButton(tr("Library"),root);connect(libraryButton,&QPushButton::clicked,this,&MainWindow::showLibraryManager);top->addWidget(libraryButton);
  auto *favouriteButton=new QPushButton(tr("☆ Favourite"),root);m_favouriteButton=favouriteButton;connect(favouriteButton,&QPushButton::clicked,this,[this,favouriteButton]{if(m_currentMediaLocation.isEmpty())return;const bool added=m_library.toggleFavourite(m_currentMediaLocation);favouriteButton->setText(added?tr("★ Favourited"):tr("☆ Favourite"));});top->addWidget(favouriteButton);
- auto *profileBox=new QComboBox(root);profileBox->addItems(m_library.profiles());profileBox->setCurrentText(m_library.activeProfile());profileBox->setToolTip(tr("Active profile"));connect(profileBox,&QComboBox::currentTextChanged,this,[this](const QString &name){if(name==m_library.activeProfile())return;savePlaylist();m_library.setActiveProfile(name);m_playlistPaths.clear();m_playlist->clear();m_currentPlaylistRow=-1;loadPlaylist();});top->addWidget(profileBox);
+ auto *profileBox=new QComboBox(root);profileBox->addItems(m_library.profiles());profileBox->setCurrentText(m_library.activeProfile());profileBox->setToolTip(tr("Active profile"));connect(profileBox,&QComboBox::currentTextChanged,this,[this](const QString &name){if(name==m_library.activeProfile())return;savePlaylist();m_library.setActiveProfile(name);m_playlistPaths.clear();m_playlistTitles.clear();m_playlistGroups.clear();m_playlistLogos.clear();m_playlist->clear();m_currentPlaylistRow=-1;loadPlaylist();});top->addWidget(profileBox);
  auto *newProfile=new QPushButton(tr("Profiles…"),root);connect(newProfile,&QPushButton::clicked,this,[this,profileBox]{QDialog dialog(this);dialog.setWindowTitle(tr("Manage profiles"));dialog.resize(420,360);auto *v=new QVBoxLayout(&dialog);auto *list=new QListWidget(&dialog);list->addItems(m_library.profiles());list->setCurrentRow(list->row(list->findItems(m_library.activeProfile(),Qt::MatchExactly).value(0)));v->addWidget(list);auto *buttons=new QHBoxLayout;auto *create=new QPushButton(tr("Create"),&dialog);auto *use=new QPushButton(tr("Use selected"),&dialog);auto *remove=new QPushButton(tr("Delete selected"),&dialog);buttons->addWidget(create);buttons->addWidget(use);buttons->addWidget(remove);v->addLayout(buttons);auto refresh=[this,list]{list->clear();list->addItems(m_library.profiles());auto found=list->findItems(m_library.activeProfile(),Qt::MatchExactly);if(!found.isEmpty())list->setCurrentItem(found.first());};connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=false;const QString name=QInputDialog::getText(this,tr("Create profile"),tr("Profile name:"),QLineEdit::Normal,QString(),&ok).trimmed();if(ok&&!name.isEmpty()){savePlaylist();if(m_library.setActiveProfile(name)){m_playlistPaths.clear();m_playlist->clear();m_currentPlaylistRow=-1;loadPlaylist();{QSignalBlocker blocker(profileBox);profileBox->clear();profileBox->addItems(m_library.profiles());profileBox->setCurrentText(name);}}refresh();}});connect(use,&QPushButton::clicked,&dialog,[this,list,profileBox,&dialog]{if(!list->currentItem())return;const QString name=list->currentItem()->text();if(name==m_library.activeProfile()){dialog.accept();return;}savePlaylist();m_library.setActiveProfile(name);m_playlistPaths.clear();m_playlist->clear();m_currentPlaylistRow=-1;loadPlaylist();{QSignalBlocker blocker(profileBox);profileBox->clear();profileBox->addItems(m_library.profiles());profileBox->setCurrentText(name);}dialog.accept();});connect(remove,&QPushButton::clicked,&dialog,[this,list,profileBox,&refresh]{if(!list->currentItem())return;const QString name=list->currentItem()->text();if(name==QStringLiteral("Default")){QMessageBox::information(this,tr("Profiles"),tr("The Default profile cannot be deleted."));return;}if(QMessageBox::question(this,tr("Delete profile"),tr("Delete profile %1 and its saved library, history, favourites and playlist?").arg(name))!=QMessageBox::Yes)return;const bool wasActive=name==m_library.activeProfile();if(wasActive)savePlaylist();if(m_library.removeProfile(name)&&wasActive){m_playlistPaths.clear();m_playlist->clear();m_currentPlaylistRow=-1;loadPlaylist();{QSignalBlocker blocker(profileBox);profileBox->clear();profileBox->addItems(m_library.profiles());profileBox->setCurrentText(m_library.activeProfile());}}refresh();});auto *close=new QPushButton(tr("Close"),&dialog);connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);v->addWidget(close);dialog.exec();});top->addWidget(newProfile);
  auto *eq=new QPushButton(tr("Equalizer"),root);connect(eq,&QPushButton::clicked,this,&MainWindow::openEqualizer);top->addWidget(eq);
  auto *visualizer=new QCheckBox(tr("Visualizer"),root);visualizer->setToolTip(tr("Enable spectrum visualization for the next audio track"));visualizer->setChecked(QSettings().value("audio/visualizerEnabled",false).toBool());m_media->setVisualizerEnabled(visualizer->isChecked());connect(visualizer,&QCheckBox::toggled,this,[this](bool on){m_media->setVisualizerEnabled(on);QSettings().setValue("audio/visualizerEnabled",on);});top->addWidget(visualizer);
@@ -213,7 +214,7 @@ void MainWindow::resolveYouTubePlaylist(const QString &url){
    QMessageBox::warning(this,tr("YouTube playlist"),tr("Could not read this YouTube playlist. It may be private, unavailable or region-restricted.\n\nDetails: %1").arg(errors.left(1600)));return;
   }
   const QJsonArray entries=doc.object().value(QStringLiteral("entries")).toArray();int added=0;
-  for(const QJsonValue &value:entries){if(!value.isObject()||m_playlistPaths.size()>=500)continue;const QJsonObject entry=value.toObject();QString videoUrl=entry.value(QStringLiteral("webpage_url")).toString();const QString id=entry.value(QStringLiteral("id")).toString();if(videoUrl.isEmpty()&&!id.isEmpty())videoUrl=QStringLiteral("https://www.youtube.com/watch?v=")+id;if(videoUrl.isEmpty()||m_playlistPaths.contains(videoUrl))continue;const QUrl video(videoUrl);if(video.host().isEmpty())continue;const QString title=entry.value(QStringLiteral("title")).toString();m_playlistPaths.append(videoUrl);auto *item=new QListWidgetItem(title.isEmpty()?videoUrl:title,m_playlist);item->setToolTip(videoUrl);item->setData(Qt::UserRole,videoUrl);++added;}
+  for(const QJsonValue &value:entries){if(!value.isObject()||m_playlistPaths.size()>=500)continue;const QJsonObject entry=value.toObject();QString videoUrl=entry.value(QStringLiteral("webpage_url")).toString();const QString id=entry.value(QStringLiteral("id")).toString();if(videoUrl.isEmpty()&&!id.isEmpty())videoUrl=QStringLiteral("https://www.youtube.com/watch?v=")+id;if(videoUrl.isEmpty()||m_playlistPaths.contains(videoUrl))continue;const QUrl video(videoUrl);if(video.host().isEmpty())continue;const QString title=entry.value(QStringLiteral("title")).toString();addPlaylistEntry(videoUrl,title);++added;}
   savePlaylist();showNowPlaying();if(m_playlistDock)m_playlistDock->show();m_status->setText(tr("%1 YouTube playlist entries imported (maximum 500).").arg(added));
  });
  connect(process,&QProcess::errorOccurred,this,[this,process](QProcess::ProcessError error){if(error==QProcess::FailedToStart&&m_ytdlpProcess==process){m_ytdlpProcess=nullptr;QMessageBox::warning(this,tr("YouTube playlist"),tr("The bundled yt-dlp helper could not be started."));process->deleteLater();}});
@@ -229,17 +230,24 @@ void MainWindow::refreshPlaybackUi(){const qint64 len=m_media->duration(),pos=m_
 void MainWindow::resizeEvent(QResizeEvent *e){QMainWindow::resizeEvent(e);if(m_videoSurface&&m_media)m_media->setVideoWindow(m_videoSurface->winId());}
 void MainWindow::closeEvent(QCloseEvent *e){QSettings settings;settings.setValue("window/geometry",saveGeometry());settings.setValue("window/dockState",saveState());savePlaylist();QMainWindow::closeEvent(e);}
 
+void MainWindow::addPlaylistEntry(const QString &path,const QString &title,const QString &group,const QString &logo){
+ if(path.trimmed().isEmpty()||m_playlistPaths.contains(path))return;
+ m_playlistPaths.append(path);m_playlistTitles.append(title);m_playlistGroups.append(group);m_playlistLogos.append(logo);
+ const QUrl mediaUrl(path);const QString local=mediaUrl.isLocalFile()?mediaUrl.toLocalFile():path;
+ const QString name=title.isEmpty()?(QFileInfo(local).fileName().isEmpty()?path:QFileInfo(local).fileName()):title;
+ const QString shown=group.isEmpty()?name:group+QStringLiteral("  ·  ")+name;
+ auto *item=new QListWidgetItem(shown,m_playlist);item->setToolTip(path);item->setData(Qt::UserRole,path);item->setData(Qt::UserRole+1,logo);
+ if(logo.isEmpty())return;
+ const QUrl logoUrl(logo);
+ if(logoUrl.isLocalFile()||QFileInfo::exists(logo)){QPixmap pixmap(logoUrl.isLocalFile()?logoUrl.toLocalFile():logo);if(!pixmap.isNull())item->setIcon(QIcon(pixmap.scaled(64,44,Qt::KeepAspectRatio,Qt::SmoothTransformation)));return;}
+ if((logoUrl.scheme()!=QStringLiteral("http")&&logoUrl.scheme()!=QStringLiteral("https"))||m_logoRequestsStarted>=200||!m_network)return;
+ ++m_logoRequestsStarted;QNetworkRequest request(logoUrl);request.setTransferTimeout(8000);request.setHeader(QNetworkRequest::UserAgentHeader,QStringLiteral("InfinityPlayer/0.1"));
+ auto *reply=m_network->get(request);connect(reply,&QNetworkReply::finished,this,[this,reply,path,logo]{const auto error=reply->error();const QByteArray bytes=reply->read(1024*1024+1);reply->deleteLater();if(error!=QNetworkReply::NoError||bytes.isEmpty()||bytes.size()>1024*1024)return;QPixmap pixmap;if(!pixmap.loadFromData(bytes))return;const QIcon icon(pixmap.scaled(64,44,Qt::KeepAspectRatio,Qt::SmoothTransformation));for(int row=0;row<m_playlist->count();++row){auto *entry=m_playlist->item(row);if(entry->data(Qt::UserRole).toString()==path&&entry->data(Qt::UserRole+1).toString()==logo){entry->setIcon(icon);break;}}});
+}
 void MainWindow::addPlaylistFiles(){
  const QStringList files=QFileDialog::getOpenFileNames(this,tr("Add media or M3U playlist"),QString(),tr("Media and playlists (*.mp4 *.mkv *.mov *.avi *.mp3 *.flac *.wav *.ts *.m3u *.m3u8);;All files (*)"));
  if(files.isEmpty())return;
- auto appendEntry=[this](const QString &path,const QString &label){
-  if(path.isEmpty()||m_playlistPaths.contains(path))return;
-  m_playlistPaths.append(path);
-  const QUrl url(path);
-  const QString local=url.isLocalFile()?url.toLocalFile():path;
-  const QString shown=label.isEmpty()?QFileInfo(local).fileName():label;
-  auto *item=new QListWidgetItem(shown.isEmpty()?path:shown,m_playlist);item->setToolTip(path);item->setData(Qt::UserRole,path);
- };
+ auto appendEntry=[this](const QString &path,const QString &label){addPlaylistEntry(path,label);};
  for(const QString &selected:files){
   const QString suffix=QFileInfo(selected).suffix().toLower();
   if(suffix!="m3u"&&suffix!="m3u8"){appendEntry(selected,QString());continue;}
@@ -254,10 +262,10 @@ void MainWindow::addPlaylistFiles(){
 void MainWindow::importM3uText(const QByteArray &data,const QUrl &baseUrl,const QString &sourceLabel){
  const QStringList lines=QString::fromUtf8(data).split(QLatin1Char('\n'),Qt::SkipEmptyParts);
  bool isHls=false;for(const QString &raw:lines)if(raw.trimmed().startsWith(QStringLiteral("#EXT-X-"),Qt::CaseInsensitive)){isHls=true;break;}
- auto append=[this](const QString &path,const QString &title){if(path.isEmpty()||m_playlistPaths.contains(path))return;m_playlistPaths.append(path);const QString local=QUrl(path).isLocalFile()?QUrl(path).toLocalFile():path;const QString shown=title.isEmpty()?QFileInfo(local).fileName():title;auto *item=new QListWidgetItem(shown.isEmpty()?path:shown,m_playlist);item->setToolTip(path);item->setData(Qt::UserRole,path);};
- if(isHls){append(baseUrl.toString(),sourceLabel);savePlaylist();showNowPlaying();if(m_playlistDock)m_playlistDock->show();m_status->setText(tr("HLS manifest added: %1").arg(sourceLabel));return;}
- QString pendingTitle;int added=0;
- for(const QString &raw:lines){const QString line=raw.trimmed();if(line.isEmpty())continue;if(line.startsWith(QStringLiteral("#EXTINF:"),Qt::CaseInsensitive)){const int comma=line.indexOf(',');pendingTitle=comma>=0?line.mid(comma+1).trimmed():QString();continue;}if(line.startsWith('#'))continue;
+ auto append=[this](const QString &path,const QString &title,const QString &group,const QString &logo){addPlaylistEntry(path,title,group,logo);};
+ if(isHls){append(baseUrl.toString(),sourceLabel,QString(),QString());savePlaylist();showNowPlaying();if(m_playlistDock)m_playlistDock->show();m_status->setText(tr("HLS manifest added: %1").arg(sourceLabel));return;}
+ QString pendingTitle,pendingGroup,pendingLogo;int added=0;
+ for(const QString &raw:lines){const QString line=raw.trimmed();if(line.isEmpty())continue;if(line.startsWith(QStringLiteral("#EXTINF:"),Qt::CaseInsensitive)){const int comma=line.indexOf(',');const QString attributes=comma>=0?line.mid(8,comma-8):line.mid(8);pendingTitle=comma>=0?line.mid(comma+1).trimmed():QString();const QRegularExpression groupMatch(QStringLiteral("group-title=\"([^\"]*)\""),QRegularExpression::CaseInsensitiveOption);const QRegularExpression logoMatch(QStringLiteral("tvg-logo=\"([^\"]*)\""),QRegularExpression::CaseInsensitiveOption);const auto gm=groupMatch.match(attributes);const auto lm=logoMatch.match(attributes);pendingGroup=gm.hasMatch()?gm.captured(1).trimmed():QString();pendingLogo=lm.hasMatch()?lm.captured(1).trimmed():QString();continue;}if(line.startsWith(QStringLiteral("#EXTGRP:"),Qt::CaseInsensitive)){pendingGroup=line.mid(8).trimmed();continue;}if(line.startsWith('#'))continue;
   const QUrl candidate(line);const QString scheme=candidate.scheme().toLower();const bool drivePath=line.size()>2&&line.at(1)==QLatin1Char(':')&&(line.at(2)==QLatin1Char('\\')||line.at(2)==QLatin1Char('/'));
   QString resolved;
   if(scheme==QStringLiteral("http")||scheme==QStringLiteral("https")||scheme==QStringLiteral("rtsp")||scheme==QStringLiteral("rtmp")||scheme==QStringLiteral("ftp")||scheme==QStringLiteral("udp"))resolved=candidate.toString();
@@ -265,7 +273,7 @@ void MainWindow::importM3uText(const QByteArray &data,const QUrl &baseUrl,const 
   else if(drivePath)resolved=line;
   else if(baseUrl.isLocalFile())resolved=QDir(QFileInfo(baseUrl.toLocalFile()).absolutePath()).absoluteFilePath(line);
   else resolved=baseUrl.resolved(QUrl(line)).toString();
-  if(!m_playlistPaths.contains(resolved)){append(resolved,pendingTitle);++added;}pendingTitle.clear();
+  if(!m_playlistPaths.contains(resolved)){QString logo=pendingLogo;if(!logo.isEmpty()){const QUrl logoCandidate(logo);if(logoCandidate.scheme().isEmpty()){logo=baseUrl.isLocalFile()?QDir(QFileInfo(baseUrl.toLocalFile()).absolutePath()).absoluteFilePath(logo):baseUrl.resolved(QUrl(logo)).toString();}}append(resolved,pendingTitle,pendingGroup,logo);++added;}pendingTitle.clear();pendingGroup.clear();pendingLogo.clear();
  }
  savePlaylist();showNowPlaying();if(m_playlistDock)m_playlistDock->show();m_status->setText(tr("%1 channel/media entries imported from %2").arg(added).arg(sourceLabel));
 }
@@ -275,10 +283,10 @@ void MainWindow::importM3uUrl(const QString &url){
  auto *reply=m_network->get(request);m_status->setText(tr("Downloading playlist…"));
  connect(reply,&QNetworkReply::finished,this,[this,reply,parsed]{const auto error=reply->error();const QByteArray body=reply->read(20*1024*1024+1);const QString errorText=reply->errorString();reply->deleteLater();if(body.size()>20*1024*1024){QMessageBox::warning(this,tr("IPTV playlist"),tr("The playlist is larger than the 20 MB import limit."));return;}if(error!=QNetworkReply::NoError){QMessageBox::warning(this,tr("IPTV playlist"),tr("Playlist download failed: %1").arg(errorText));return;}if(body.isEmpty()){QMessageBox::warning(this,tr("IPTV playlist"),tr("The playlist response was empty."));return;}importM3uText(body,parsed,parsed.fileName().isEmpty()?parsed.host():parsed.fileName());});
 }
-void MainWindow::clearPlaylist(){m_media->stop();m_currentPlaylistRow=-1;m_playlistPaths.clear();m_playlist->clear();savePlaylist();m_status->setText(tr("Playlist cleared"));}
+void MainWindow::clearPlaylist(){m_media->stop();m_currentPlaylistRow=-1;m_playlistPaths.clear();m_playlistTitles.clear();m_playlistGroups.clear();m_playlistLogos.clear();m_playlist->clear();savePlaylist();m_status->setText(tr("Playlist cleared"));}
 void MainWindow::removePlaylistItem(){
  const int row=m_playlist->currentRow();if(row<0)return;
- delete m_playlist->takeItem(row);if(row<m_playlistPaths.size())m_playlistPaths.removeAt(row);
+ delete m_playlist->takeItem(row);if(row<m_playlistPaths.size())m_playlistPaths.removeAt(row);if(row<m_playlistTitles.size())m_playlistTitles.removeAt(row);if(row<m_playlistGroups.size())m_playlistGroups.removeAt(row);if(row<m_playlistLogos.size())m_playlistLogos.removeAt(row);
  if(m_currentPlaylistRow==row)m_currentPlaylistRow=-1;else if(m_currentPlaylistRow>row)--m_currentPlaylistRow;
  savePlaylist();
 }
@@ -293,11 +301,11 @@ void MainWindow::loadPlaylist(){
  QFile file(dir+QStringLiteral("/playlist.json"));if(!file.exists()||!file.open(QIODevice::ReadOnly))return;
  QJsonParseError error;const QJsonDocument doc=QJsonDocument::fromJson(file.readAll(),&error);file.close();
  if(error.error!=QJsonParseError::NoError||!doc.isArray())return;
- for(const QJsonValue &value:doc.array()){if(!value.isString())continue;const QString path=value.toString();m_playlistPaths.append(path);auto *item=new QListWidgetItem(QFileInfo(path).fileName(),m_playlist);item->setToolTip(path);item->setData(Qt::UserRole,path);}
+ for(const QJsonValue &value:doc.array()){if(value.isString()){const QString path=value.toString();addPlaylistEntry(path,QFileInfo(path).fileName());continue;}if(value.isObject()){const QJsonObject entry=value.toObject();const QString path=entry.value(QStringLiteral("url")).toString();addPlaylistEntry(path,entry.value(QStringLiteral("title")).toString(),entry.value(QStringLiteral("group")).toString(),entry.value(QStringLiteral("logo")).toString());}}
 }
 void MainWindow::savePlaylist(){
  const QString dir=profileDataDirectory();if(dir.isEmpty())return;
- QJsonArray entries;for(const QString &path:m_playlistPaths)entries.append(path);
+ QJsonArray entries;for(int i=0;i<m_playlistPaths.size();++i){QJsonObject entry;entry.insert(QStringLiteral("url"),m_playlistPaths.at(i));entry.insert(QStringLiteral("title"),i<m_playlistTitles.size()?m_playlistTitles.at(i):QString());entry.insert(QStringLiteral("group"),i<m_playlistGroups.size()?m_playlistGroups.at(i):QString());entry.insert(QStringLiteral("logo"),i<m_playlistLogos.size()?m_playlistLogos.at(i):QString());entries.append(entry);}
  QSaveFile file(dir+QStringLiteral("/playlist.json"));if(file.open(QIODevice::WriteOnly)){file.write(QJsonDocument(entries).toJson(QJsonDocument::Indented));file.commit();}
 }
 
