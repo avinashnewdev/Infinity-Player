@@ -195,7 +195,7 @@ void MainWindow::importM3uText(const QByteArray &data,const QUrl &baseUrl,const 
   const QUrl candidate(line);const QString scheme=candidate.scheme().toLower();const bool drivePath=line.size()>2&&line.at(1)==QLatin1Char(':')&&(line.at(2)==QLatin1Char('\\')||line.at(2)==QLatin1Char('/'));
   QString resolved;
   if(scheme==QStringLiteral("http")||scheme==QStringLiteral("https")||scheme==QStringLiteral("rtsp")||scheme==QStringLiteral("rtmp")||scheme==QStringLiteral("ftp")||scheme==QStringLiteral("udp"))resolved=candidate.toString();
-  else if(line.startsWith(QStringLiteral("file:"),Qt::CaseInsensitive))resolved=candidate.toLocalFile();
+  else if(line.startsWith(QStringLiteral("file:"),Qt::CaseInsensitive)){if(!baseUrl.isLocalFile()){pendingTitle.clear();continue;}resolved=candidate.toLocalFile();}
   else if(drivePath)resolved=line;
   else if(baseUrl.isLocalFile())resolved=QDir(QFileInfo(baseUrl.toLocalFile()).absolutePath()).absoluteFilePath(line);
   else resolved=baseUrl.resolved(QUrl(line)).toString();
@@ -205,9 +205,9 @@ void MainWindow::importM3uText(const QByteArray &data,const QUrl &baseUrl,const 
 }
 void MainWindow::importM3uUrl(const QString &url){
  const QUrl parsed(url.trimmed());if(!parsed.isValid()||(parsed.scheme()!=QStringLiteral("http")&&parsed.scheme()!=QStringLiteral("https"))){QMessageBox::warning(this,tr("IPTV playlist"),tr("Enter a valid HTTP or HTTPS playlist URL."));return;}
- QNetworkRequest request(parsed);request.setHeader(QNetworkRequest::UserAgentHeader,QStringLiteral("InfinityPlayer/0.1"));
+ QNetworkRequest request(parsed);request.setHeader(QNetworkRequest::UserAgentHeader,QStringLiteral("InfinityPlayer/0.1"));request.setTransferTimeout(15000);
  auto *reply=m_network->get(request);m_status->setText(tr("Downloading playlist…"));
- connect(reply,&QNetworkReply::finished,this,[this,reply,parsed]{const auto error=reply->error();const QByteArray body=reply->readAll();const QString errorText=reply->errorString();reply->deleteLater();if(error!=QNetworkReply::NoError){QMessageBox::warning(this,tr("IPTV playlist"),tr("Playlist download failed: %1").arg(errorText));return;}if(body.isEmpty()){QMessageBox::warning(this,tr("IPTV playlist"),tr("The playlist response was empty."));return;}importM3uText(body,parsed,parsed.fileName().isEmpty()?parsed.host():parsed.fileName());});
+ connect(reply,&QNetworkReply::finished,this,[this,reply,parsed]{const auto error=reply->error();const QByteArray body=reply->readAll();const QString errorText=reply->errorString();reply->deleteLater();if(body.size()>20*1024*1024){QMessageBox::warning(this,tr("IPTV playlist"),tr("The playlist is larger than the 20 MB import limit."));return;}if(error!=QNetworkReply::NoError){QMessageBox::warning(this,tr("IPTV playlist"),tr("Playlist download failed: %1").arg(errorText));return;}if(body.isEmpty()){QMessageBox::warning(this,tr("IPTV playlist"),tr("The playlist response was empty."));return;}importM3uText(body,parsed,parsed.fileName().isEmpty()?parsed.host():parsed.fileName());});
 }
 void MainWindow::clearPlaylist(){m_media->stop();m_currentPlaylistRow=-1;m_playlistPaths.clear();m_playlist->clear();savePlaylist();m_status->setText(tr("Playlist cleared"));}
 void MainWindow::removePlaylistItem(){
