@@ -39,6 +39,7 @@
 #include <QStackedWidget>
 #include <QAbstractItemView>
 #include <QApplication>
+#include <QEvent>
 #include <QSignalBlocker>
 #include <functional>
 #include <QVBoxLayout>
@@ -64,6 +65,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  auto *urlShortcut=new QShortcut(QKeySequence(QStringLiteral("Ctrl+L")),this);connect(urlShortcut,&QShortcut::activated,this,&MainWindow::openNetworkUrl);
  auto *playShortcut=new QShortcut(QKeySequence(Qt::Key_Space),this);connect(playShortcut,&QShortcut::activated,this,[this]{if(m_media->isPlaying())m_media->pause();else m_media->play();});
  auto *fullscreenShortcut=new QShortcut(QKeySequence(Qt::Key_F),this);connect(fullscreenShortcut,&QShortcut::activated,this,&MainWindow::toggleFullscreen);
+ auto *escapeFullscreenShortcut=new QShortcut(QKeySequence(Qt::Key_Escape),this);connect(escapeFullscreenShortcut,&QShortcut::activated,this,[this]{if(isFullScreen())toggleFullscreen();});
  auto *playlistShortcut=new QShortcut(QKeySequence(QStringLiteral("Ctrl+P")),this);connect(playlistShortcut,&QShortcut::activated,this,[this]{m_playlistDock->setVisible(!m_playlistDock->isVisible());});
  auto *root=new QWidget(this);auto *layout=new QVBoxLayout(root);layout->setContentsMargins(16,16,16,16);layout->setSpacing(10);
  auto *top=new QHBoxLayout;auto *brandIcon=new QLabel(root);brandIcon->setPixmap(QIcon(QStringLiteral(":/icons/infinity-player-logo.svg")).pixmap(30,30));top->addWidget(brandIcon);auto *brand=new QLabel(tr("INFINITY PLAYER"),root);brand->setObjectName(QStringLiteral("brand"));top->addWidget(brand);top->addStretch();
