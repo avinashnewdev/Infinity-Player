@@ -112,6 +112,21 @@ jobs:
           Installed only when the supported x64 runtime is not already present.
           Microsoft redistribution guidance: https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
           "@ | Set-Content "native-windows/build/Release/MICROSOFT-VISUAL-CPP-RUNTIME-NOTICE.txt" -Encoding UTF8
+          @'
+          @echo off
+          setlocal
+          reg query "HKLM\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" /v Installed >nul 2>&1
+          if errorlevel 1 (
+            echo Installing Microsoft Visual C++ Runtime prerequisite...
+            start /wait "" "%~dp0vc_redist.x64.exe" /install /quiet /norestart
+            if errorlevel 1 (
+              echo Visual C++ Runtime installation failed. Run vc_redist.x64.exe manually as Administrator.
+              pause
+              exit /b 1
+            )
+          )
+          start "" "%~dp0InfinityPlayer.exe"
+          '@ | Set-Content "native-windows/build/Release/Launch-InfinityPlayer.cmd" -Encoding ASCII
 
       - name: Install verified native YouTube resolver
         shell: pwsh
