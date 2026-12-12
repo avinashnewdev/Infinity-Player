@@ -50,7 +50,7 @@ void MediaController::setVideoWindow(quintptr id){
  Q_UNUSED(id);
 #endif
 }
-bool MediaController::open(const QString &location,const QString &httpReferer){
+bool MediaController::open(const QString &location,const QString &httpReferer,const QString &audioSlave){
  if(!m_player){emit playbackError(tr("libVLC could not be initialized. Check SDK/runtime installation."));return false;}
  libvlc_media_t *media=nullptr;const QFileInfo localInfo(location);
  const bool windowsDrivePath=location.size()>=3&&location.at(1)==QLatin1Char(':')&&(location.at(2)==QLatin1Char('/')||location.at(2)==QLatin1Char('\\'));
@@ -64,6 +64,7 @@ bool MediaController::open(const QString &location,const QString &httpReferer){
  if(!media){emit playbackError(tr("Selected media could not be opened."));return false;}
  if(!localInfo.exists()&&!url.isLocalFile()){const QByteArray networkCache=QStringLiteral(":network-caching=%1").arg(m_networkCachingMs).toUtf8();const QByteArray liveCache=QStringLiteral(":live-caching=%1").arg(m_networkCachingMs).toUtf8();libvlc_media_add_option(media,networkCache.constData());libvlc_media_add_option(media,liveCache.constData());}
  if(!httpReferer.isEmpty()){const QByteArray referer=httpReferer.toUtf8();libvlc_media_add_option(media,QStringLiteral(":http-referrer=%1").arg(QString::fromUtf8(referer)).toUtf8().constData());libvlc_media_add_option(media,":http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36");}
+ if(!audioSlave.isEmpty()){const QUrl slaveUrl(audioSlave);if(slaveUrl.isValid()&&(slaveUrl.scheme()==QStringLiteral("https")||slaveUrl.scheme()==QStringLiteral("http"))){const QByteArray slaveOption=QStringLiteral(":input-slave=%1").arg(slaveUrl.toString(QUrl::FullyEncoded)).toUtf8();libvlc_media_add_option(media,slaveOption.constData());}}
  if(!m_hardwareDecodingEnabled)libvlc_media_add_option(media,":avcodec-hw=none");
  if(m_visualizerEnabled){libvlc_media_add_option(media,":audio-visual=visual");libvlc_media_add_option(media,":effect-list=spectrum");}
  libvlc_media_player_set_media(m_player,media);libvlc_media_release(media);
