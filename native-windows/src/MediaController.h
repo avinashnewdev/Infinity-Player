@@ -4,6 +4,7 @@
 #include <QString>
 #include <QVector>
 #include <QMutex>
+#include <cstdarg>
 #include <vlc/vlc.h>
 
 class MediaController final : public QObject {
