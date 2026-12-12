@@ -61,6 +61,9 @@ void MediaController::selectSubtitleTrack(int id){if(m_player)libvlc_video_set_s
 void MediaController::selectVideoTrack(int id){if(m_player)libvlc_video_set_track(m_player,id);}
 bool MediaController::loadExternalSubtitle(const QString &path){if(!m_player)return false;const QByteArray p=QFileInfo(path).absoluteFilePath().toUtf8();return libvlc_video_set_subtitle_file(m_player,p.constData())!=0;}
 void MediaController::setPlaybackRate(float rate){if(m_player)libvlc_media_player_set_rate(m_player,rate);}
+void MediaController::setVideoScale(float scale){if(m_player)libvlc_video_set_scale(m_player,qBound(0.0f,scale,4.0f));}
+void MediaController::setAspectRatio(const QString &ratio){if(!m_player)return;const QByteArray value=ratio.toUtf8();libvlc_video_set_aspect_ratio(m_player,value.isEmpty()?nullptr:value.constData());}
+void MediaController::setCropGeometry(const QString &geometry){if(!m_player)return;const QByteArray value=geometry.toUtf8();libvlc_video_set_crop_geometry(m_player,value.isEmpty()?nullptr:value.constData());}
 int MediaController::equalizerBandCount()const{return m_equalizer?static_cast<int>(libvlc_audio_equalizer_get_band_count()):0;}
 QString MediaController::equalizerBandName(int index){
  static const char *names[]={"60 Hz","170 Hz","310 Hz","600 Hz","1 kHz","3 kHz","6 kHz","12 kHz","14 kHz","16 kHz"};
