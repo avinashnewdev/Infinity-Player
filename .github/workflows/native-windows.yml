@@ -91,12 +91,35 @@ jobs:
           $version = & $helper --version
           if ($LASTEXITCODE -ne 0 -or $version -ne "2026.12.06") { throw "yt-dlp version smoke test failed: $version" }
 
+      - name: Install verified Deno JavaScript runtime
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "deno-x86_64-pc-windows-msvc.zip"
+          $checksumFile = "$archive.sha256sum"
+          $extract = Join-Path $env:RUNNER_TEMP "deno-runtime"
+          Invoke-WebRequest "https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-pc-windows-msvc.zip" -OutFile $archive
+          Invoke-WebRequest "https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-pc-windows-msvc.zip.sha256sum" -OutFile $checksumFile
+          $expected = [regex]::Match((Get-Content $checksumFile -Raw), "(?i)\b[0-9a-f]{64}\b").Value.ToLowerInvariant()
+          if (!$expected) { throw "Deno checksum sidecar did not contain a SHA-256 digest." }
+          $actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Deno archive SHA-256 mismatch: $actual" }
+          New-Item -ItemType Directory -Force -Path $extract | Out-Null
+          7z x $archive "-o$extract" -y | Out-Null
+          $deno = Join-Path $extract "deno.exe"
+          if (!(Test-Path $deno)) { throw "Deno executable missing from verified archive." }
+          Copy-Item $deno "native-windows/build/Release/deno.exe" -Force
+          Invoke-WebRequest "https://raw.githubusercontent.com/denoland/deno/v2.9.9/LICENSE.md" -OutFile "native-windows/build/Release/deno-LICENSE.md"
+          Copy-Item "native-windows/DENO-NOTICE.md" "native-windows/build/Release/DENO-NOTICE.md"
+          $version = & "native-windows/build/Release/deno.exe" --version
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch "deno 2\.9\.9") { throw "Deno version smoke test failed: $version" }
+
       - name: Generate dependency inventory and package notices
         shell: pwsh
         run: |
           pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Generate-Dependency-Manifest.ps1 -RuntimeDirectory "native-windows/build/Release" -OutputFile "native-windows/build/Release/DEPENDENCY-MANIFEST.json"
           Copy-Item "native-windows/THIRD-PARTY-NOTICES.md" "native-windows/build/Release/THIRD-PARTY-NOTICES.md"
           Copy-Item "native-windows/TEST-MATRIX.md" "native-windows/build/Release/TEST-MATRIX.md"
+          Copy-Item "native-windows/DENO-NOTICE.md" "native-windows/build/Release/DENO-NOTICE.md"
 
       - name: Create portable ZIP
         shell: pwsh
