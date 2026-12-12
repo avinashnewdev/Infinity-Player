@@ -7,7 +7,7 @@
 #include <functional>
 #include "LibraryStore.h"
 class QLabel; class QWidget; class QResizeEvent; class QCloseEvent; class QSlider; class QComboBox; class QTimer; class QListWidget; class QDockWidget;
-class MediaController; class QStackedWidget; class QNetworkAccessManager;
+class MediaController; class QStackedWidget; class QNetworkAccessManager; class QPushButton;
 class MainWindow final:public QMainWindow{
  Q_OBJECT
 public: explicit MainWindow(QWidget *parent=nullptr);void openFile(const QString &path);
