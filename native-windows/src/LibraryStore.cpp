@@ -2,11 +2,13 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QSettings>
+#include <QRegularExpression>
 
 LibraryStore::LibraryStore() {
     if (profiles().isEmpty()) {
@@ -14,9 +16,20 @@ LibraryStore::LibraryStore() {
         settings.setValue("profiles/names", QStringList{QStringLiteral("Default")});
         settings.setValue("profiles/active", QStringLiteral("Default"));
     }
+    // One-time migration from the earlier shared store into the Default profile.
+    const QString legacy = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/library.json");
+    const QString profileFile = dataFile();
+    if (activeProfile() == QStringLiteral("Default") && !QFileInfo::exists(profileFile) && QFileInfo::exists(legacy)) {
+        QDir().mkpath(QFileInfo(profileFile).absolutePath());
+        QFile::copy(legacy, profileFile);
+    }
 }
 QString LibraryStore::dataFile() const {
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString root = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QString profile = activeProfile().trimmed();
+    if (profile.isEmpty()) profile = QStringLiteral("Default");
+    profile.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_-]")), QStringLiteral("_"));
+    const QString dir = root + QStringLiteral("/profiles/") + profile;
     QDir().mkpath(dir);
     return dir + QStringLiteral("/library.json");
 }
