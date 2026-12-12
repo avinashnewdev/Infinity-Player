@@ -14,7 +14,7 @@ Set QT_ROOT to the Qt MSVC installation, VLC_SDK to the SDK root containing incl
 Run from repository root in PowerShell:
     .\native-windows\scripts\build-windows.ps1
 
-A Windows GitHub Actions workflow also builds this branch and uploads a CI artifact after a successful build.
+A Windows GitHub Actions workflow builds this branch, deploys Qt/libVLC runtime files, creates `InfinityPlayer-portable-x64.zip`, builds `InfinityPlayer-Setup-x64.exe` with Inno Setup, and uploads the output as a CI artifact. These packages are only considered usable after the workflow succeeds and a Windows 11 install/playback test is completed.
 
 ## Scaffold functionality
 - Native window and video output surface
