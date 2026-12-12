@@ -14,7 +14,7 @@ Set QT_ROOT to the Qt MSVC installation, VLC_SDK to the SDK root containing incl
 Run from repository root in PowerShell:
     .\native-windows\scripts\build-windows.ps1
 
-A Windows GitHub Actions workflow builds this branch, deploys Qt/libVLC runtime files, creates a portable ZIP and an Inno Setup installer. Artifact uploads are deliberately gated by the repository variable `ALLOW_NATIVE_TEST_ARTIFACTS=true` and remain disabled until the third-party licensing audit is cleared. A green build alone does not prove Windows 11 playback.
+A Windows GitHub Actions workflow builds this branch, runs CodeQL C++ security analysis, deploys Qt/libVLC runtime files, creates a portable ZIP and an Inno Setup installer. Artifact uploads are deliberately gated by the repository variable `ALLOW_NATIVE_TEST_ARTIFACTS=true` and remain disabled until the third-party licensing audit is cleared. A green build alone does not prove Windows 11 playback.
 
 ## Scaffold functionality
 - Native window and video output surface
