@@ -41,7 +41,8 @@ bool MediaController::open(const QString &location){
   const QByteArray encoded=QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded).toUtf8();media=libvlc_media_new_location(m_instance,encoded.constData());
  }
  if(!media){emit playbackError(tr("Selected media could not be opened."));return false;}
- if(!localInfo.exists()&&!url.isLocalFile()){libvlc_media_add_option(media,":network-caching=2000");libvlc_media_add_option(media,":live-caching=2000");}\n if(m_visualizerEnabled){libvlc_media_add_option(media,":audio-visual=visual");libvlc_media_add_option(media,":effect-list=spectrum");}
+ if(!localInfo.exists()&&!url.isLocalFile()){libvlc_media_add_option(media,":network-caching=2000");libvlc_media_add_option(media,":live-caching=2000");}
+ if(m_visualizerEnabled){libvlc_media_add_option(media,":audio-visual=visual");libvlc_media_add_option(media,":effect-list=spectrum");}
  libvlc_media_player_set_media(m_player,media);libvlc_media_release(media);
  if(m_equalizerEnabled&&m_equalizer)libvlc_media_player_set_equalizer(m_player,m_equalizer);
  if(libvlc_media_player_play(m_player)<0){emit playbackError(tr("libVLC failed to start playback."));return false;}return true;
