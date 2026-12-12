@@ -109,7 +109,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaCon
  Q_UNUSED(libraryPage);
  auto *eqPage=new QWidget(m_pages);auto *eqLayout=new QVBoxLayout(eqPage);auto *eqTitle=new QLabel(tr("Equalizer & Audio Effects"),eqPage);eqTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));eqLayout->addWidget(eqTitle);auto *openEq=new QPushButton(tr("Open 10-band Equalizer"),eqPage);eqLayout->addWidget(openEq);connect(openEq,&QPushButton::clicked,this,&MainWindow::openEqualizer);auto *viz=new QCheckBox(tr("Enable VLC Spectrum Visualizer for next track"),eqPage);viz->setChecked(QSettings().value("audio/visualizerEnabled",false).toBool());m_media->setVisualizerEnabled(viz->isChecked());connect(viz,&QCheckBox::toggled,this,[this](bool on){m_media->setVisualizerEnabled(on);QSettings().setValue("audio/visualizerEnabled",on);});eqLayout->addWidget(viz);eqLayout->addStretch();m_pages->addWidget(eqPage);
  auto *settingsPage=new QWidget(m_pages);auto *settingsLayout=new QVBoxLayout(settingsPage);auto *settingsTitle=new QLabel(tr("Settings"),settingsPage);settingsTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));settingsLayout->addWidget(settingsTitle);settingsLayout->addWidget(new QLabel(tr("Appearance"),settingsPage));auto *themeBox=new QComboBox(settingsPage);themeBox->addItem(tr("Dark"),"dark");themeBox->addItem(tr("Light"),"light");themeBox->setCurrentIndex(themeBox->findData(QSettings().value("appearance/theme","dark").toString()));settingsLayout->addWidget(themeBox);connect(themeBox,qOverload<int>(&QComboBox::activated),this,[this,themeBox](int i){QSettings().setValue("appearance/theme",themeBox->itemData(i).toString());applyNativeTheme();});settingsLayout->addWidget(new QLabel(tr("Player settings such as volume, equalizer, playlist and window layout are saved automatically."),settingsPage));settingsLayout->addStretch();m_pages->addWidget(settingsPage);
- auto *iptvPage=new QWidget(m_pages);auto *iptvLayout=new QVBoxLayout(iptvPage);auto *iptvTitle=new QLabel(tr("IPTV / M3U / HLS"),iptvPage);iptvTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));iptvLayout->addWidget(iptvTitle);iptvLayout->addWidget(new QLabel(tr("Import an M3U/M3U8 file into the playlist, or open an HLS stream URL. HLS playback and audio depend on the stream's codecs and server configuration."),iptvPage));auto *iptvActions=new QHBoxLayout;auto *iptvImport=new QPushButton(tr("Import M3U file"),iptvPage);auto *iptvUrl=new QLineEdit(iptvPage);iptvUrl->setPlaceholderText(tr("https://server.example/live/index.m3u8"));auto *iptvOpen=new QPushButton(tr("Play HLS URL"),iptvPage);iptvActions->addWidget(iptvImport);iptvActions->addWidget(iptvUrl,1);iptvActions->addWidget(iptvOpen);iptvLayout->addLayout(iptvActions);connect(iptvImport,&QPushButton::clicked,this,&MainWindow::addPlaylistFiles);connect(iptvOpen,&QPushButton::clicked,this,[this,iptvUrl]{if(!iptvUrl->text().trimmed().isEmpty())openFile(iptvUrl->text().trimmed());});iptvLayout->addStretch();m_pages->addWidget(iptvPage);
+ auto *iptvPage=new QWidget(m_pages);auto *iptvLayout=new QVBoxLayout(iptvPage);auto *iptvTitle=new QLabel(tr("IPTV / M3U / HLS"),iptvPage);iptvTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));iptvLayout->addWidget(iptvTitle);iptvLayout->addWidget(new QLabel(tr("Import an M3U/M3U8 file into the playlist, or open an HLS stream URL. HLS playback and audio depend on the stream's codecs and server configuration."),iptvPage));auto *iptvActions=new QHBoxLayout;auto *iptvImport=new QPushButton(tr("Import M3U file"),iptvPage);auto *iptvUrl=new QLineEdit(iptvPage);iptvUrl->setPlaceholderText(tr("https://server.example/live/index.m3u8"));auto *iptvFetch=new QPushButton(tr("Import URL"),iptvPage);auto *iptvOpen=new QPushButton(tr("Play URL"),iptvPage);iptvActions->addWidget(iptvImport);iptvActions->addWidget(iptvUrl,1);iptvActions->addWidget(iptvFetch);iptvActions->addWidget(iptvOpen);iptvLayout->addLayout(iptvActions);connect(iptvImport,&QPushButton::clicked,this,&MainWindow::addPlaylistFiles);connect(iptvFetch,&QPushButton::clicked,this,[this,iptvUrl]{importM3uUrl(iptvUrl->text());});connect(iptvOpen,&QPushButton::clicked,this,[this,iptvUrl]{if(!iptvUrl->text().trimmed().isEmpty())openFile(iptvUrl->text().trimmed());});iptvLayout->addStretch();m_pages->addWidget(iptvPage);
  auto *onlinePage=new QWidget(m_pages);auto *onlineLayout=new QVBoxLayout(onlinePage);auto *onlineTitle=new QLabel(tr("Online Video"),onlinePage);onlineTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));onlineLayout->addWidget(onlineTitle);onlineLayout->addWidget(new QLabel(tr("Paste a direct media stream URL supported by libVLC. YouTube iframe playback is intentionally not embedded because this native build has no browser engine."),onlinePage));auto *onlineRow=new QHBoxLayout;auto *onlineUrl=new QLineEdit(onlinePage);onlineUrl->setPlaceholderText(tr("Direct HTTP(S), HLS or RTSP media URL"));auto *onlinePlay=new QPushButton(tr("Open stream"),onlinePage);onlineRow->addWidget(onlineUrl,1);onlineRow->addWidget(onlinePlay);onlineLayout->addLayout(onlineRow);connect(onlinePlay,&QPushButton::clicked,this,[this,onlineUrl]{if(!onlineUrl->text().trimmed().isEmpty())openFile(onlineUrl->text().trimmed());});onlineLayout->addStretch();m_pages->addWidget(onlinePage);
  setCentralWidget(m_pages);
  auto *navigationDock=new QDockWidget(tr("Infinity Player"),this);navigationDock->setObjectName(QStringLiteral("navigationDock"));navigationDock->setAllowedAreas(Qt::LeftDockWidgetArea|Qt::RightDockWidgetArea);auto *navigation=new QListWidget(navigationDock);navigation->addItem(tr("Home"));navigation->addItem(tr("Search"));navigation->addItem(tr("Audio"));navigation->addItem(tr("Video"));navigation->addItem(tr("Now Playing"));navigation->addItem(tr("Library"));navigation->addItem(tr("Equalizer"));navigation->addItem(tr("Settings"));navigation->addItem(tr("IPTV"));navigation->addItem(tr("Online Video"));
@@ -177,26 +177,35 @@ void MainWindow::addPlaylistFiles(){
   if(suffix!="m3u"&&suffix!="m3u8"){appendEntry(selected,QString());continue;}
   QFile playlistFile(selected);
   if(!playlistFile.open(QIODevice::ReadOnly|QIODevice::Text)){QMessageBox::warning(this,tr("Playlist"),tr("Could not read %1").arg(selected));continue;}
-  const QStringList lines=QString::fromUtf8(playlistFile.readAll()).split(QRegularExpression("[\\r\\n]+"),Qt::SkipEmptyParts);
-  playlistFile.close();
-  bool isHls=false;
-  for(const QString &raw:lines)if(raw.trimmed().startsWith("#EXT-X-",Qt::CaseInsensitive)){isHls=true;break;}
-  if(isHls){appendEntry(QUrl::fromLocalFile(selected).toString(),QFileInfo(selected).fileName());continue;}
-  const QString base=QFileInfo(selected).absolutePath();
-  QString pendingTitle;
-  for(const QString &raw:lines){
-   const QString line=raw.trimmed();if(line.isEmpty())continue;
-   if(line.startsWith("#EXTINF:",Qt::CaseInsensitive)){const int comma=line.indexOf(',');pendingTitle=comma>=0?line.mid(comma+1).trimmed():QString();continue;}
-   if(line.startsWith('#'))continue;
-   const QUrl candidate(line);
-   const QString scheme=candidate.scheme().toLower();
-   const bool remote=scheme=="http"||scheme=="https"||scheme=="rtsp"||scheme=="rtmp"||scheme=="ftp"||scheme=="udp";
-   const bool drivePath=line.size()>2&&line.at(1)==QLatin1Char(':')&&(line.at(2)==QLatin1Char('\\\\')||line.at(2)==QLatin1Char('/'));
-   const QString resolved=remote?candidate.toString():(line.startsWith("file:",Qt::CaseInsensitive)?candidate.toLocalFile():(drivePath?line:QDir(base).absoluteFilePath(line)));
-   appendEntry(resolved,pendingTitle);pendingTitle.clear();
-  }
+  const QByteArray contents=playlistFile.readAll();playlistFile.close();
+  importM3uText(contents,QUrl::fromLocalFile(selected),QFileInfo(selected).fileName());
  }
  savePlaylist();
+}
+
+void MainWindow::importM3uText(const QByteArray &data,const QUrl &baseUrl,const QString &sourceLabel){
+ const QStringList lines=QString::fromUtf8(data).split(QLatin1Char('\n'),Qt::SkipEmptyParts);
+ bool isHls=false;for(const QString &raw:lines)if(raw.trimmed().startsWith(QStringLiteral("#EXT-X-"),Qt::CaseInsensitive)){isHls=true;break;}
+ auto append=[this](const QString &path,const QString &title){if(path.isEmpty()||m_playlistPaths.contains(path))return;m_playlistPaths.append(path);const QString local=QUrl(path).isLocalFile()?QUrl(path).toLocalFile():path;const QString shown=title.isEmpty()?QFileInfo(local).fileName():title;auto *item=new QListWidgetItem(shown.isEmpty()?path:shown,m_playlist);item->setToolTip(path);item->setData(Qt::UserRole,path);};
+ if(isHls){append(baseUrl.toString(),sourceLabel);savePlaylist();m_status->setText(tr("HLS manifest added: %1").arg(sourceLabel));return;}
+ QString pendingTitle;int added=0;
+ for(const QString &raw:lines){const QString line=raw.trimmed();if(line.isEmpty())continue;if(line.startsWith(QStringLiteral("#EXTINF:"),Qt::CaseInsensitive)){const int comma=line.indexOf(',');pendingTitle=comma>=0?line.mid(comma+1).trimmed():QString();continue;}if(line.startsWith('#'))continue;
+  const QUrl candidate(line);const QString scheme=candidate.scheme().toLower();const bool drivePath=line.size()>2&&line.at(1)==QLatin1Char(':')&&(line.at(2)==QLatin1Char('\\')||line.at(2)==QLatin1Char('/'));
+  QString resolved;
+  if(scheme==QStringLiteral("http")||scheme==QStringLiteral("https")||scheme==QStringLiteral("rtsp")||scheme==QStringLiteral("rtmp")||scheme==QStringLiteral("ftp")||scheme==QStringLiteral("udp"))resolved=candidate.toString();
+  else if(line.startsWith(QStringLiteral("file:"),Qt::CaseInsensitive))resolved=candidate.toLocalFile();
+  else if(drivePath)resolved=line;
+  else if(baseUrl.isLocalFile())resolved=QDir(QFileInfo(baseUrl.toLocalFile()).absolutePath()).absoluteFilePath(line);
+  else resolved=baseUrl.resolved(QUrl(line)).toString();
+  if(!m_playlistPaths.contains(resolved)){append(resolved,pendingTitle);++added;}pendingTitle.clear();
+ }
+ savePlaylist();m_status->setText(tr("%1 channel/media entries imported from %2").arg(added).arg(sourceLabel));
+}
+void MainWindow::importM3uUrl(const QString &url){
+ const QUrl parsed(url.trimmed());if(!parsed.isValid()||(parsed.scheme()!=QStringLiteral("http")&&parsed.scheme()!=QStringLiteral("https"))){QMessageBox::warning(this,tr("IPTV playlist"),tr("Enter a valid HTTP or HTTPS playlist URL."));return;}
+ QNetworkRequest request(parsed);request.setHeader(QNetworkRequest::UserAgentHeader,QStringLiteral("InfinityPlayer/0.1"));
+ auto *reply=m_network->get(request);m_status->setText(tr("Downloading playlist…"));
+ connect(reply,&QNetworkReply::finished,this,[this,reply,parsed]{const auto error=reply->error();const QByteArray body=reply->readAll();const QString errorText=reply->errorString();reply->deleteLater();if(error!=QNetworkReply::NoError){QMessageBox::warning(this,tr("IPTV playlist"),tr("Playlist download failed: %1").arg(errorText));return;}if(body.isEmpty()){QMessageBox::warning(this,tr("IPTV playlist"),tr("The playlist response was empty."));return;}importM3uText(body,parsed,parsed.fileName().isEmpty()?parsed.host():parsed.fileName());});
 }
 void MainWindow::clearPlaylist(){m_media->stop();m_currentPlaylistRow=-1;m_playlistPaths.clear();m_playlist->clear();savePlaylist();m_status->setText(tr("Playlist cleared"));}
 void MainWindow::removePlaylistItem(){
