@@ -22,6 +22,7 @@ public:
     void selectAudioTrack(int id); void selectSubtitleTrack(int id); void selectVideoTrack(int id);
     bool loadExternalSubtitle(const QString &path);
     void setPlaybackRate(float rate);
+    void setVisualizerEnabled(bool enabled);
     void setVideoScale(float scale);
     void setAspectRatio(const QString &ratio);
     void setCropGeometry(const QString &geometry);
@@ -39,4 +40,5 @@ private:
     libvlc_media_player_t *m_player = nullptr;
     libvlc_equalizer_t *m_equalizer = nullptr;
     bool m_equalizerEnabled = false;
+    bool m_visualizerEnabled = false;
 };
