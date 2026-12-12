@@ -20,7 +20,7 @@ MediaController::MediaController(QObject *parent) : QObject(parent) {
   libvlc_log_set(m_instance,&MediaController::handleLibVlcLog,this);
  }
  if(m_instance)m_player=libvlc_media_player_new(m_instance);
- if(!m_player&&m_instance){libvlc_release(m_instance);m_instance=nullptr;}
+ if(!m_player&&m_instance){libvlc_log_unset(m_instance);libvlc_release(m_instance);m_instance=nullptr;}
  if(m_player){auto *events=libvlc_media_player_event_manager(m_player);libvlc_event_attach(events,libvlc_MediaPlayerEndReached,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerESAdded,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerESDeleted,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerEncounteredError,&MediaController::handlePlayerEvent,this);}
  m_equalizer=libvlc_audio_equalizer_new();
 }
