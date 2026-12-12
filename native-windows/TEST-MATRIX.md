@@ -12,7 +12,7 @@ This matrix separates automated build checks from real playback checks. A green 
 | VLC runtime deployment | libVLC DLLs and VLC plugins copied | Workflow step |
 | YouTube resolver | yt-dlp SHA-256/version and Deno SHA-256/version verified; helper starts with Deno runtime | Workflow step |
 | Windows GUI subsystem | Application launches without a console window | CMake target property; verify on Windows 11 |
-| Portable package | ZIP created | Compress-Archive step |
+| Portable package | ZIP contains `Launch-InfinityPlayer.cmd` and signed VC++ prerequisite | Compress-Archive step |
 | Installer package | Inno Setup EXE created with Microsoft-signed VC++ prerequisite | ISCC.exe step |
 | VC++ runtime prerequisite | Authenticode signature verified; installer installs it when absent; registry confirms x64 runtime | Download/signature validation and silent installer smoke test |
 
