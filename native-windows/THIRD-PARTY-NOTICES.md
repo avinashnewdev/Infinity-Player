@@ -62,3 +62,8 @@ The Windows package now includes `yt-dlp.exe` release 2026.12.06 as a separate p
 ## Deno JavaScript runtime
 
 The package also includes the standalone Deno 2.9.9 x64 Windows runtime as a separate executable to satisfy yt-dlp's JavaScript runtime requirement for current YouTube extraction. The workflow downloads the official Deno release archive and its SHA-256 sidecar, verifies the archive, and includes the upstream MIT `LICENSE.md` as `deno-LICENSE.md`. Source: https://github.com/denoland/deno/tree/v2.9.9. See `DENO-NOTICE.md` in the source and package. Deno is not linked into Infinity Player; the overall package remains test-only until the full dependency audit is cleared.
+
+
+## Microsoft Visual C++ runtime
+
+The Windows workflow invokes `windeployqt --compiler-runtime` to deploy the MSVC runtime DLLs required by the native executable. Microsoft states that redistribution of Visual C++ runtime packages and individual binaries is limited to licensed Visual Studio users and is subject to the applicable Microsoft Software License Terms and REDIST list. Verify the exact runtime files against the Visual Studio 2022 license terms before public distribution. Official guidance: https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
