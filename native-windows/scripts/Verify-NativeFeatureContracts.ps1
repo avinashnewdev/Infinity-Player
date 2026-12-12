@@ -14,7 +14,7 @@ $checks = @(
   @{ Name="libVLC external audio slave"; Pattern=':input-slave='; Text=$media },
   @{ Name="LRC sidecar loading"; Pattern='\.lrc'; Text=$main },
   @{ Name="Synchronized lyric timeline"; Pattern='refreshSynchronizedLyrics'; Text=$main },
-  @{ Name="Local album artwork candidates"; Pattern='cover\.jpg'; Text=$main }
+  @{ Name="Local album artwork candidates"; Pattern='cover\.jpg'; Text=$main },
   @{ Name="Dedicated Recently Played page"; Pattern='makeMediaListPage\(tr\("Recently Played"\)'; Text=$main },
   @{ Name="Dedicated Favourites page"; Pattern='makeMediaListPage\(tr\("Favourites"\)'; Text=$main },
   @{ Name="History and Favourites navigation entries"; Pattern='navigation->addItem\(tr\("History"\)\).*navigation->addItem\(tr\("Favourites"\)\)'; Text=$main },
