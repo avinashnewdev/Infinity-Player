@@ -188,9 +188,9 @@ void MainWindow::loadPlaylist(){
  for(const QJsonValue &value:doc.array()){if(!value.isString())continue;const QString path=value.toString();m_playlistPaths.append(path);auto *item=new QListWidgetItem(QFileInfo(path).fileName(),m_playlist);item->setToolTip(path);item->setData(Qt::UserRole,path);}
 }
 void MainWindow::savePlaylist(){
- const QString dir=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);if(dir.isEmpty())return;
- if(!QDir().mkpath(dir))return;QJsonArray entries;for(const QString &path:m_playlistPaths)entries.append(path);
- QFile file(dir+QStringLiteral("/playlist.json"));if(file.open(QIODevice::WriteOnly|QIODevice::Truncate)){file.write(QJsonDocument(entries).toJson(QJsonDocument::Indented));file.close();}
+ const QString dir=profileDataDirectory();if(dir.isEmpty())return;
+ QJsonArray entries;for(const QString &path:m_playlistPaths)entries.append(path);
+ QSaveFile file(dir+QStringLiteral("/playlist.json"));if(file.open(QIODevice::WriteOnly)){file.write(QJsonDocument(entries).toJson(QJsonDocument::Indented));file.commit();}
 }
 
 void MainWindow::applyVideoZoom(int value){m_media->setVideoScale(value<=0?0.0f:static_cast<float>(value)/100.0f);}
