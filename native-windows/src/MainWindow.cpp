@@ -25,6 +25,7 @@
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QRegularExpression>
+#include <QCryptographicHash>
 #include <QSaveFile>
 #include <QTextStream>
 #include <QSettings>
@@ -41,7 +42,7 @@
 #include <QWidget>
 #include <QUrl>
 
-static QString profileDataDirectory(){QString profile=QSettings().value("profiles/active",QStringLiteral("Default")).toString().trimmed();if(profile.isEmpty())profile=QStringLiteral("Default");profile.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_-]")),QStringLiteral("_"));const QString dir=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+QStringLiteral("/profiles/")+profile;QDir().mkpath(dir);return dir;}
+static QString profileDataDirectory(){QString profile=QSettings().value("profiles/active",QStringLiteral("Default")).toString().trimmed();if(profile.isEmpty())profile=QStringLiteral("Default");QString safe=profile;safe.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_-]")),QStringLiteral("_"));const QByteArray digest=QCryptographicHash::hash(profile.toUtf8(),QCryptographicHash::Sha256).toHex().left(10);const QString dir=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+QStringLiteral("/profiles/")+safe+QLatin1Char('-')+QString::fromLatin1(digest);QDir().mkpath(dir);return dir;}
 static QString timeText(qint64 ms){const qint64 s=qMax<qint64>(0,ms/1000);return QStringLiteral("%1:%2").arg(s/60,2,10,QLatin1Char('0')).arg(s%60,2,10,QLatin1Char('0'));}
 MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaController(this)){
  setWindowTitle(tr("Infinity Player"));resize(1280,800);setMinimumSize(900,600);QSettings windowSettings;const QByteArray geometry=windowSettings.value("window/geometry").toByteArray();if(!geometry.isEmpty())restoreGeometry(geometry);
