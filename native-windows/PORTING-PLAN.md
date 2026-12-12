@@ -29,26 +29,24 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 - Searchable Media Library, Recently Played and Favourites management with add/remove/clear actions, plus recursive folder indexing capped at 10,000 media files per scan.
 - Profile manager: create, switch and delete profiles; Default is protected. Library, history, favourites and playlists are isolated by profile. Profile directory keys include a hash to avoid sanitized-name collisions.
 - Migration of the earlier shared library JSON into the Default profile.
-- Persistent playlist dock, local M3U/M3U8 import, remote HTTP(S) M3U/M3U8 import, EXTINF channel names, relative URL resolution, HLS manifest entries, add/remove, previous/next, repeat, automatic next-track and M3U export.
+- Persistent playlist dock, local M3U/M3U8 import, remote HTTP(S) M3U/M3U8 import, EXTINF channel names, relative URL resolution, HLS manifest entries, add/remove, drag-and-drop reorder, previous/next, repeat, automatic next-track and M3U export.
 - Remote playlist import has a transfer timeout, response-size limit and rejects remote playlist references to local file URLs; the Network Manager is initialized and imported entries are shown in the visible Now Playing playlist dock.
 - IPTV EXTINF title/group-title/tvg-logo metadata is preserved in profile playlist storage, with bounded logo downloads and backward compatibility for earlier URL-only playlist JSON.
 - YouTube single-video URLs and flat playlist URLs are resolved through a separate yt-dlp process with a pinned binary and bundled Deno JavaScript runtime; no WebView/Electron is embedded.
 - Configurable network/live buffering presets (2/4/8 seconds) are persisted and applied to subsequently opened network streams.
 - The native shell uses the original Infinity Player SVG logo, rounded translucent glass-inspired Qt theme and five-second fullscreen control/cursor auto-hide; the Windows executable is built with the GUI subsystem and CI verifies the PE subsystem value.
-- YouTube single-video URL resolution via a separately launched, checksum-pinned yt-dlp helper; the stream is played through libVLC with no WebView/Electron.
-- Native Windows executable is explicitly configured for the GUI subsystem, so it does not require a Command Prompt to remain open.
 - Network/live stream caching and generic libVLC stream error reporting.
-- Windows GitHub Actions build, Qt/libVLC deployment, portable ZIP, Inno Setup installer and runtime dependency SHA-256 manifest.
+- Windows GitHub Actions build, Qt/libVLC deployment, portable ZIP, Inno Setup installer and runtime dependency SHA-256 manifest; public artifact upload is gated until the dependency licensing audit is cleared.
 - Third-party notices and a manual test matrix are included in the package.
 
 ## Remaining implementation work
 
-1. **Visual parity:** the native navigation and main screens are an initial port, not a pixel-perfect conversion. Finish all original panels, modals, settings, animations, artwork, folder scanning, lyrics, playlists and profile avatar/bio features.
-2. **Library/Profiles:** finish background folder indexing with progress/cancellation, advanced playlist editing/grouping, export/import of profile data, profile-specific preferences and complete metadata management.
-3. **IPTV/HLS:** finish playlist grouping and management, then test real HLS VOD/live streams, alternate audio renditions, reconnects, audio sync and subtitle tracks on Windows 11.
+1. **Visual parity:** the native navigation and main screens are an initial port, not a pixel-perfect conversion. Finish all original panels, modals, settings, animations, artwork, lyrics, mini-player and profile avatar/bio features.
+2. **Library/Profiles:** move cancellable folder indexing off the UI thread, add playlist metadata editing, profile data export/import, profile-specific preferences and complete artwork/metadata management.
+3. **IPTV/HLS:** add XMLTV EPG import/guide and reconnect handling, then test real HLS VOD/live streams, alternate audio renditions, audio sync and subtitle tracks on Windows 11.
 4. **Audio/visualizer:** verify equalizer, spectrum module and audio output against real local and network audio.
 5. **Video controls:** verify zoom, crop, aspect ratio, fullscreen and remaining original player functions on target hardware.
-6. **Online video:** add separate DASH audio/video merging and robust handling of upstream extractor changes. Basic English/Hindi subtitle fetching is now implemented as an optional separate subtitle-only download. The current quality selector is limited to muxed formats. The current resolver is an external yt-dlp helper, not an official YouTube API integration; complete terms/licensing review before public distribution.
+6. **Online video:** add separate DASH audio/video merging and robust handling of upstream extractor changes. Optional English/Hindi subtitle-only download and muxed-format quality selection are implemented. The resolver is an external yt-dlp helper, not an official YouTube API integration; complete terms/licensing review before public distribution.
 7. **HEVC:** test known-good HEVC Main/Main10 files in software-only and automatic hardware modes. Record GPU, driver, bit depth, chroma format and actual decoder path.
 8. **Windows 11:** install the final installer on a clean Windows 11 x64 machine, launch it, play local and network media, verify uninstall and test the portable ZIP from a non-admin folder.
 9. **Licensing:** complete the exact Qt module, libVLC, VLC plugin, FFmpeg and codec inventory. Exclude GPL-only plugins if the app is to remain proprietary, or choose a compatible licensing route. Review H.264/HEVC patent obligations by distribution territory.
@@ -65,7 +63,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 
 ## Current status
 
-The native project now has a broader working UI shell, profile-aware library/playlist storage, remote M3U import, HLS track event handling, software/hardware decode selection and package automation. A Windows CI run has already compiled and reached package creation on the earlier expanded source snapshot; the newest source/package run is still being validated. This is not yet a completed native conversion or a cleared public release.
+The native project now has a broader working UI shell, profile-aware library/playlist storage, remote M3U import, HLS track event handling, software/hardware decode selection and package automation. Earlier expanded source snapshots compiled and reached package creation; newer source changes are being revalidated. CI includes CodeQL C++ analysis, but no current Windows 11 hardware acceptance run has been completed. Artifact upload remains gated until licensing clearance. This is not yet a completed native conversion or a cleared public release.
 
 See:
 - README.md — implemented feature overview and current limitations.
