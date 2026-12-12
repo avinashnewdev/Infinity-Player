@@ -26,7 +26,7 @@ A Windows GitHub Actions workflow also builds this branch and uploads a CI artif
 - Native 10-band audio equalizer with persistent band/enable settings
 - Native video zoom (automatic/1x–4x), aspect-ratio presets and crop-geometry presets
 - Basic profile selector/creation with profile-isolated library, history and favourites JSON stores; one-time migration of the earlier shared store into Default
-- Persistent playlist dock with local media and M3U/M3U8 import, EXTINF titles, HLS manifest entries, add/remove, double-click playback, previous/next navigation, automatic next-track advance, repeat-playlist option, clear playlist action, JSON persistence and saved window/dock layout and keyboard shortcuts (Ctrl+O, Ctrl+L, Space, F, Ctrl+P)
+- Persistent playlist dock with local media and M3U/M3U8 import, EXTINF titles, HLS manifest entries, add/remove, double-click playback, previous/next navigation, automatic next-track advance, repeat-playlist option, clear playlist action, M3U export, profile-specific JSON persistence and saved window/dock layout and keyboard shortcuts (Ctrl+O, Ctrl+L, Space, F, Ctrl+P)
 
 Codec/protocol availability depends on the exact VLC runtime and plugins. Automatic hardware decode is requested; HEVC support and the actual GPU decoder have not yet been verified.
 
