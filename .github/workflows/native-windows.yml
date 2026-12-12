@@ -151,6 +151,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
 
       - name: Upload Windows installer (smallest download)
+        if: vars.ALLOW_NATIVE_TEST_ARTIFACTS == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: InfinityPlayer-Windows-Installer-x64
@@ -159,6 +160,7 @@ jobs:
           retention-days: 14
 
       - name: Upload portable package
+        if: vars.ALLOW_NATIVE_TEST_ARTIFACTS == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: InfinityPlayer-Windows-Portable-x64
