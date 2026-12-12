@@ -22,7 +22,7 @@ Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL
 |---|---|---|---|---|
 | HLS-01 | HLS VOD with AAC audio | HTTP(S) M3U8 | Stable video and audible audio, no repeated buffering | Not run on target PC |
 | HLS-02 | HLS live with alternate audio renditions | HTTP(S) M3U8 | Track list refreshes when ES tracks appear; each selectable track produces audio | Not run on target PC |
-| IPTV-03 | M3U playlist with EXTINF and relative URLs | Local and hosted M3U | Channel names retained; relative URLs resolve; double-click plays | Not run on target PC |
+| IPTV-03 | M3U playlist with EXTINF and relative URLs | Local and hosted M3U | Channel names/groups/logos retained; relative URLs resolve; double-click plays | Not run on target PC |
 | IPTV-04 | HLS master playlist | HTTP(S) M3U8 | Master manifest is treated as one stream; playback selects a rendition | Not run on target PC |
 | IPTV-05 | Remote M3U URL import | HTTP(S) M3U | Network request completes, channels appear in visible playlist dock, selected channel plays in Now Playing | Not run on target PC |
 | YT-06 | Public YouTube video | Standard watch URL and youtu.be URL | Resolver returns a direct muxed stream and libVLC displays video with audio; extraction failures are visible | Not run on target PC |
