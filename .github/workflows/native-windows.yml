@@ -74,6 +74,32 @@ jobs:
         with:
           category: "/language:cpp"
 
+      - name: Review CodeQL findings
+        shell: pwsh
+        run: |
+          $sarifPath = Join-Path $env:GITHUB_WORKSPACE "results/cpp.sarif"
+          if (!(Test-Path $sarifPath)) { throw "CodeQL SARIF report was not produced." }
+          $sarif = Get-Content $sarifPath -Raw | ConvertFrom-Json
+          $findings = @()
+          foreach ($run in $sarif.runs) {
+            $rules = @{}
+            foreach ($rule in $run.tool.driver.rules) {
+              $rules[$rule.id] = $rule.properties.'security-severity'
+            }
+            foreach ($result in $run.results) {
+              $severity = 0.0
+              if ($rules.ContainsKey($result.ruleId)) { [double]::TryParse([string]$rules[$result.ruleId], [ref]$severity) | Out-Null }
+              $location = $result.locations | Select-Object -First 1
+              $file = if ($location) { $location.physicalLocation.artifactLocation.uri } else { "unknown" }
+              $line = if ($location) { $location.physicalLocation.region.startLine } else { 0 }
+              $findings += [pscustomobject]@{ Rule=$result.ruleId; Severity=$severity; File=$file; Line=$line; Level=$result.level }
+            }
+          }
+          $findings | Sort-Object Severity -Descending | Format-Table -AutoSize
+          $blocking = @($findings | Where-Object { $_.Severity -ge 7.0 })
+          Write-Host "CodeQL findings: $($findings.Count); high/critical findings (>=7.0): $($blocking.Count)"
+          if ($blocking.Count -gt 0) { throw "Resolve high/critical CodeQL findings before release." }
+
       - name: Verify Windows GUI subsystem (no console window)
         shell: pwsh
         run: |
