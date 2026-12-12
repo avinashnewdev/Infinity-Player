@@ -182,8 +182,8 @@ void MainWindow::playPlaylistRow(int row){
 void MainWindow::playNextPlaylistItem(){if(m_playlistPaths.isEmpty())return;playPlaylistRow((m_currentPlaylistRow+1)%m_playlistPaths.size());}
 void MainWindow::playPreviousPlaylistItem(){if(m_playlistPaths.isEmpty())return;const int row=m_currentPlaylistRow<0?0:(m_currentPlaylistRow-1+m_playlistPaths.size())%m_playlistPaths.size();playPlaylistRow(row);}
 void MainWindow::loadPlaylist(){
- const QString dir=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);if(dir.isEmpty())return;
- QFile file(profileDataDirectory()+QStringLiteral("/playlist.json"));if(!file.exists()||!file.open(QIODevice::ReadOnly))return;
+ const QString dir=profileDataDirectory();if(dir.isEmpty())return;
+ QFile file(dir+QStringLiteral("/playlist.json"));if(!file.exists()||!file.open(QIODevice::ReadOnly))return;
  QJsonParseError error;const QJsonDocument doc=QJsonDocument::fromJson(file.readAll(),&error);file.close();
  if(error.error!=QJsonParseError::NoError||!doc.isArray())return;
  for(const QJsonValue &value:doc.array()){if(!value.isString())continue;const QString path=value.toString();m_playlistPaths.append(path);auto *item=new QListWidgetItem(QFileInfo(path).fileName(),m_playlist);item->setToolTip(path);item->setData(Qt::UserRole,path);}
