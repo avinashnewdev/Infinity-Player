@@ -201,7 +201,7 @@ void MainWindow::openMiniPlayer(){
  auto *heading=new QLabel(m_currentMediaLocation.isEmpty()?tr("Infinity Player"):QFileInfo(m_currentMediaLocation).fileName(),dialog);heading->setObjectName(QStringLiteral("brand"));layout->addWidget(heading);
  auto *surface=new QWidget(dialog);surface->setObjectName(QStringLiteral("videoSurface"));surface->setAttribute(Qt::WA_NativeWindow);surface->setMinimumHeight(160);layout->addWidget(surface,1);m_miniVideoSurface=surface;
  auto *controls=new QHBoxLayout;auto *play=new QPushButton(tr("Play"),dialog);auto *pause=new QPushButton(tr("Pause"),dialog);auto *stop=new QPushButton(tr("Stop"),dialog);auto *returnButton=new QPushButton(tr("Return to main"),dialog);
- connect(play,&QPushButton::clicked,m_media,&MediaController::play);connect(pause,&QPushButton::clicked,m_media,&MediaController::pause);connect(stop,&QPushButton::clicked,m_media,&MediaController::stop);connect(returnButton,&QPushButton::clicked,dialog,&QDialog::close);
+ connect(play,&QPushButton::clicked,m_media,&MediaController::play);connect(pause,&QPushButton::clicked,m_media,&MediaController::pause);connect(stop,&QPushButton::clicked,m_media,&MediaController::stop);connect(returnButton,&QPushButton::clicked,dialog,[dialog]{dialog->close();});
  controls->addWidget(play);controls->addWidget(pause);controls->addWidget(stop);controls->addStretch();controls->addWidget(returnButton);layout->addLayout(controls);
  connect(dialog,&QDialog::finished,this,[this,dialog]{if(m_miniPlayer==dialog){m_miniPlayer=nullptr;m_miniVideoSurface=nullptr;}if(m_videoSurface&&m_media)m_media->setVideoWindow(m_videoSurface->winId());dialog->deleteLater();});
  dialog->show();surface->winId();m_media->setVideoWindow(surface->winId());
@@ -305,7 +305,7 @@ void MainWindow::openFile(const QString &p){
 }
 void MainWindow::refreshTrackMenus(){m_videoTracks->clear();for(const auto&t:m_media->videoTracks())m_videoTracks->addItem(t.second,t.first);m_audioTracks->clear();for(const auto&t:m_media->audioTracks())m_audioTracks->addItem(t.second,t.first);m_subtitleTracks->clear();m_subtitleTracks->addItem(tr("Off"),-1);for(const auto&t:m_media->subtitleTracks())m_subtitleTracks->addItem(t.second,t.first);}
 void MainWindow::refreshPlaybackUi(){const qint64 len=m_media->duration(),pos=m_media->currentTime();if(!m_userSeeking&&len>0)m_seek->setValue(static_cast<int>(pos*1000/len));m_timeLabel->setText(timeText(pos)+QStringLiteral(" / ")+timeText(len));}
-void MainWindow::resizeEvent(QResizeEvent *e){QMainWindow::resizeEvent(e);if(m_videoSurface&&m_media)m_media->setVideoWindow(m_videoSurface->winId());}
+void MainWindow::resizeEvent(QResizeEvent *e){QMainWindow::resizeEvent(e);if(m_videoSurface&&m_media&&!m_miniPlayer)m_media->setVideoWindow(m_videoSurface->winId());}
 void MainWindow::closeEvent(QCloseEvent *e){if(m_miniPlayer)m_miniPlayer->close();QSettings settings;settings.setValue("window/geometry",saveGeometry());settings.setValue("window/dockState",saveState());savePlaylist();QMainWindow::closeEvent(e);}
 
 void MainWindow::addPlaylistEntry(const QString &path,const QString &title,const QString &group,const QString &logo){
