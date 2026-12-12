@@ -274,7 +274,7 @@ void MainWindow::importM3uText(const QByteArray &data,const QUrl &baseUrl,const 
   else if(drivePath)resolved=line;
   else if(baseUrl.isLocalFile())resolved=QDir(QFileInfo(baseUrl.toLocalFile()).absolutePath()).absoluteFilePath(line);
   else resolved=baseUrl.resolved(QUrl(line)).toString();
-  if(!m_playlistPaths.contains(resolved)){QString logo=pendingLogo;if(!logo.isEmpty()){const QUrl logoCandidate(logo);if(logoCandidate.scheme().isEmpty()){logo=baseUrl.isLocalFile()?QDir(QFileInfo(baseUrl.toLocalFile()).absolutePath()).absoluteFilePath(logo):baseUrl.resolved(QUrl(logo)).toString();}}append(resolved,pendingTitle,pendingGroup,logo);++added;}pendingTitle.clear();pendingGroup.clear();pendingLogo.clear();
+  if(!m_playlistPaths.contains(resolved)){QString logo=pendingLogo;if(!logo.isEmpty()){const QUrl logoCandidate(logo);if(logoCandidate.scheme().isEmpty()){logo=baseUrl.isLocalFile()?QDir(QFileInfo(baseUrl.toLocalFile()).absolutePath()).absoluteFilePath(logo):baseUrl.resolved(QUrl(logo)).toString();}else if((logoCandidate.isLocalFile()&&!baseUrl.isLocalFile())||(logoCandidate.scheme()!=QStringLiteral("http")&&logoCandidate.scheme()!=QStringLiteral("https")&&!logoCandidate.isLocalFile())){logo.clear();}}append(resolved,pendingTitle,pendingGroup,logo);++added;}pendingTitle.clear();pendingGroup.clear();pendingLogo.clear();
  }
  savePlaylist();showNowPlaying();if(m_playlistDock)m_playlistDock->show();m_status->setText(tr("%1 channel/media entries imported from %2").arg(added).arg(sourceLabel));
 }
