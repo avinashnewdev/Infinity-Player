@@ -1,14 +1,35 @@
 #include "MediaController.h"
 #include <QFileInfo>
 #include <QUrl>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QMutexLocker>
+#include <QStandardPaths>
+#include <QTextStream>
+#include <cstdarg>
+#include <cstdio>
 
 MediaController::MediaController(QObject *parent) : QObject(parent) {
  const char * const args[]={"--no-video-title-show","--quiet","--avcodec-hw=any"};
  m_instance=libvlc_new(3,args);
+ if(m_instance){
+  const QString logDirectory=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)+QStringLiteral("/logs");
+  QDir().mkpath(logDirectory);m_logPath=logDirectory+QStringLiteral("/libvlc.log");
+  QFile logFile(m_logPath);if(!logFile.exists()&&logFile.open(QIODevice::WriteOnly|QIODevice::Text)){logFile.write("Infinity Player private libVLC diagnostics log\\n");logFile.close();}
+  libvlc_log_set(m_instance,&MediaController::handleLibVlcLog,this);
+ }
  if(m_instance)m_player=libvlc_media_player_new(m_instance);
  if(!m_player&&m_instance){libvlc_release(m_instance);m_instance=nullptr;}
  if(m_player){auto *events=libvlc_media_player_event_manager(m_player);libvlc_event_attach(events,libvlc_MediaPlayerEndReached,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerESAdded,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerESDeleted,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerEncounteredError,&MediaController::handlePlayerEvent,this);}
  m_equalizer=libvlc_audio_equalizer_new();
+}
+void MediaController::handleLibVlcLog(void *userData,int level,const libvlc_log_t *context,const char *format,va_list args){
+ Q_UNUSED(context);if(!userData||level<LIBVLC_WARNING||!format)return;
+ auto *self=static_cast<MediaController*>(userData);char buffer[4096]{};va_list copy;va_copy(copy,args);std::vsnprintf(buffer,sizeof(buffer),format,copy);va_end(copy);
+ QMutexLocker lock(&self->m_logMutex);QFile file(self->m_logPath);if(!file.open(QIODevice::WriteOnly|QIODevice::Append|QIODevice::Text))return;
+ if(file.size()>2*1024*1024){file.close();QFile::remove(self->m_logPath+QStringLiteral(".1"));QFile::rename(self->m_logPath,self->m_logPath+QStringLiteral(".1"));if(!file.open(QIODevice::WriteOnly|QIODevice::Append|QIODevice::Text))return;}
+ QTextStream stream(&file);stream<<QDateTime::currentDateTime().toString(Qt::ISODateWithMs)<<QStringLiteral(" [")<<level<<QStringLiteral("] ")<<QString::fromLocal8Bit(buffer).replace(QLatin1Char('\\r'),QLatin1Char(' ')).replace(QLatin1Char('\\n'),QLatin1Char(' '))<<Qt::endl;
 }
 void MediaController::handlePlayerEvent(const libvlc_event_t *event,void *userData){
  if(!event||!userData)return;
@@ -20,7 +41,7 @@ void MediaController::handlePlayerEvent(const libvlc_event_t *event,void *userDa
 MediaController::~MediaController(){
  if(m_player){auto *events=libvlc_media_player_event_manager(m_player);libvlc_event_detach(events,libvlc_MediaPlayerEndReached,&MediaController::handlePlayerEvent,this);libvlc_event_detach(events,libvlc_MediaPlayerESAdded,&MediaController::handlePlayerEvent,this);libvlc_event_detach(events,libvlc_MediaPlayerESDeleted,&MediaController::handlePlayerEvent,this);libvlc_event_detach(events,libvlc_MediaPlayerEncounteredError,&MediaController::handlePlayerEvent,this);libvlc_media_player_stop(m_player);libvlc_media_player_release(m_player);}
  if(m_equalizer)libvlc_audio_equalizer_release(m_equalizer);
- if(m_instance)libvlc_release(m_instance);
+ if(m_instance){libvlc_log_unset(m_instance);libvlc_release(m_instance);}
 }
 void MediaController::setVideoWindow(quintptr id){
 #ifdef Q_OS_WIN
