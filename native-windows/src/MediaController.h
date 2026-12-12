@@ -33,6 +33,7 @@ public:
     void resetEqualizer();
 signals:
     void playbackEnded();
+    void tracksChanged();
     void playbackError(const QString &message);
 private:
     static void handlePlayerEvent(const libvlc_event_t *event, void *userData);
