@@ -32,6 +32,7 @@
 #include <QShortcut>
 #include <QKeySequence>
 #include <QTimer>
+#include <QTabWidget>
 #include <QVBoxLayout>
 #include <QWidget>
 #include <QUrl>
@@ -50,9 +51,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaCon
  auto *open=new QPushButton(tr("Open media"),root);connect(open,&QPushButton::clicked,this,&MainWindow::chooseFile);top->addWidget(open);
  auto *url=new QPushButton(tr("Open URL"),root);connect(url,&QPushButton::clicked,this,&MainWindow::openNetworkUrl);top->addWidget(url);
  auto *playlistButton=new QPushButton(tr("Playlist"),root);connect(playlistButton,&QPushButton::clicked,this,[this]{m_playlistDock->setVisible(!m_playlistDock->isVisible());});top->addWidget(playlistButton);
- auto *libraryButton=new QPushButton(tr("Library"),root);auto *libraryMenu=new QMenu(libraryButton);
- auto addSavedMenu=[this,libraryMenu](const QString &title,const QStringList &items){auto *submenu=libraryMenu->addMenu(title);if(items.isEmpty()){auto *empty=submenu->addAction(tr("No items yet"));empty->setEnabled(false);}for(const QString &path:items){auto *action=submenu->addAction(QFileInfo(path).fileName().isEmpty()?path:QFileInfo(path).fileName());action->setToolTip(path);connect(action,&QAction::triggered,this,[this,path]{openFile(path);});}};
- connect(libraryButton,&QPushButton::clicked,this,[this,libraryMenu,addSavedMenu,libraryButton]{libraryMenu->clear();addSavedMenu(tr("Media Library"),m_library.libraryItems());addSavedMenu(tr("Recently Played"),m_library.historyItems());addSavedMenu(tr("Favourites"),m_library.favouriteItems());libraryMenu->exec(libraryButton->mapToGlobal(QPoint(0,libraryButton->height())));});top->addWidget(libraryButton);
+ auto *libraryButton=new QPushButton(tr("Library"),root);connect(libraryButton,&QPushButton::clicked,this,&MainWindow::showLibraryManager);top->addWidget(libraryButton);
  auto *favouriteButton=new QPushButton(tr("☆ Favourite"),root);connect(favouriteButton,&QPushButton::clicked,this,[this,favouriteButton]{if(m_currentMediaLocation.isEmpty())return;const bool added=m_library.toggleFavourite(m_currentMediaLocation);favouriteButton->setText(added?tr("★ Favourited"):tr("☆ Favourite"));});top->addWidget(favouriteButton);
  auto *profileBox=new QComboBox(root);profileBox->addItems(m_library.profiles());profileBox->setCurrentText(m_library.activeProfile());profileBox->setToolTip(tr("Active profile"));connect(profileBox,&QComboBox::currentTextChanged,this,[this](const QString &name){if(name==m_library.activeProfile())return;savePlaylist();m_library.setActiveProfile(name);m_playlistPaths.clear();m_playlist->clear();m_currentPlaylistRow=-1;loadPlaylist();});top->addWidget(profileBox);
  auto *newProfile=new QPushButton(tr("+ Profile"),root);connect(newProfile,&QPushButton::clicked,this,[this,profileBox]{bool ok=false;const QString name=QInputDialog::getText(this,tr("New profile"),tr("Profile name:"),QLineEdit::Normal,QString(),&ok).trimmed();if(ok&&!name.isEmpty()){savePlaylist();if(m_library.setActiveProfile(name)){m_playlistPaths.clear();m_playlist->clear();m_currentPlaylistRow=-1;loadPlaylist();profileBox->clear();profileBox->addItems(m_library.profiles());profileBox->setCurrentText(name);}}});top->addWidget(newProfile);
@@ -205,4 +204,29 @@ void MainWindow::exportPlaylist(){
  for(int i=0;i<m_playlistPaths.size();++i){const QString title=i<m_playlist->count()?m_playlist->item(i)->text():QFileInfo(m_playlistPaths.at(i)).fileName();stream<<"#EXTINF:-1,"<<title<<"\\n"<<m_playlistPaths.at(i)<<"\\n";}
  if(!file.commit()){QMessageBox::warning(this,tr("Export playlist"),tr("Could not finish writing the playlist."));return;}
  m_status->setText(tr("Playlist exported: %1").arg(path));
+}
+
+void MainWindow::showLibraryManager(){
+ QDialog dialog(this);dialog.setWindowTitle(tr("Infinity Player — Library"));dialog.resize(760,560);
+ auto *layout=new QVBoxLayout(&dialog);auto *tabs=new QTabWidget(&dialog);layout->addWidget(tabs);
+ auto makeTab=[this,tabs](const QString &title,const QStringList &(*unusedGetter)()){Q_UNUSED(unusedGetter);Q_UNUSED(title);Q_UNUSED(tabs);};
+ Q_UNUSED(makeTab);
+ auto addListTab=[this,tabs](const QString &title,const std::function<QStringList()> &items,const std::function<void(const QString&)> &remove,bool allowAdd,bool allowClear){
+  auto *page=new QWidget(tabs);auto *v=new QVBoxLayout(page);auto *search=new QLineEdit(page);search->setPlaceholderText(tr("Search this list…"));v->addWidget(search);
+  auto *list=new QListWidget(page);list->setSelectionMode(QAbstractItemView::SingleSelection);v->addWidget(list,1);
+  auto refresh=[list,search,items](){const QString needle=search->text().trimmed();list->clear();for(const QString &path:items()){const QString label=QFileInfo(path).fileName().isEmpty()?path:QFileInfo(path).fileName();if(!needle.isEmpty()&&!label.contains(needle,Qt::CaseInsensitive)&&!path.contains(needle,Qt::CaseInsensitive))continue;auto *item=new QListWidgetItem(label,list);item->setToolTip(path);item->setData(Qt::UserRole,path);}};
+  refresh();connect(search,&QLineEdit::textChanged,this,[refresh]{refresh();});
+  auto *actions=new QHBoxLayout;auto *play=new QPushButton(tr("Play selected"),page);auto *removeButton=new QPushButton(tr("Remove selected"),page);actions->addWidget(play);actions->addWidget(removeButton);
+  if(allowAdd){auto *add=new QPushButton(tr("Add files"),page);actions->addWidget(add);connect(add,&QPushButton::clicked,this,[this,refresh]{const QStringList files=QFileDialog::getOpenFileNames(this,tr("Add media to library"),QString(),tr("Media files (*.*)"));for(const QString &file:files)m_library.addToLibrary(file);refresh();});}
+  if(allowClear){auto *clear=new QPushButton(tr("Clear list"),page);actions->addWidget(clear);connect(clear,&QPushButton::clicked,this,[this,refresh,title]{if(title==tr("Recently Played"))m_library.clearHistory();refresh();});}
+  actions->addStretch();v->addLayout(actions);
+  connect(play,&QPushButton::clicked,this,[this,list]{if(list->currentItem())openFile(list->currentItem()->data(Qt::UserRole).toString());});
+  connect(list,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)openFile(item->data(Qt::UserRole).toString());});
+  connect(removeButton,&QPushButton::clicked,this,[list,remove,refresh]{if(list->currentItem()){remove(list->currentItem()->data(Qt::UserRole).toString());refresh();}});
+  tabs->addTab(page,title);
+ };
+ addListTab(tr("Media Library"),[this]{return m_library.libraryItems();},[this](const QString &p){m_library.removeFromLibrary(p);},true,false);
+ addListTab(tr("Recently Played"),[this]{return m_library.historyItems();},[this](const QString &p){m_library.removeFromHistory(p);},false,true);
+ addListTab(tr("Favourites"),[this]{return m_library.favouriteItems();},[this](const QString &p){m_library.removeFavourite(p);},false,false);
+ auto *close=new QPushButton(tr("Close"),&dialog);connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);layout->addWidget(close,0,Qt::AlignRight);dialog.exec();
 }
