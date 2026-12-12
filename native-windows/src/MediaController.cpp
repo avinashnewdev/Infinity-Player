@@ -42,6 +42,7 @@ bool MediaController::open(const QString &location){
  }
  if(!media){emit playbackError(tr("Selected media could not be opened."));return false;}
  if(!localInfo.exists()&&!url.isLocalFile()){libvlc_media_add_option(media,":network-caching=2000");libvlc_media_add_option(media,":live-caching=2000");}
+ if(!m_hardwareDecodingEnabled)libvlc_media_add_option(media,":avcodec-hw=none");
  if(m_visualizerEnabled){libvlc_media_add_option(media,":audio-visual=visual");libvlc_media_add_option(media,":effect-list=spectrum");}
  libvlc_media_player_set_media(m_player,media);libvlc_media_release(media);
  if(m_equalizerEnabled&&m_equalizer)libvlc_media_player_set_equalizer(m_player,m_equalizer);
@@ -68,6 +69,7 @@ void MediaController::selectVideoTrack(int id){if(m_player)libvlc_video_set_trac
 bool MediaController::loadExternalSubtitle(const QString &path){if(!m_player)return false;const QByteArray p=QFileInfo(path).absoluteFilePath().toUtf8();return libvlc_video_set_subtitle_file(m_player,p.constData())==0;}
 void MediaController::setPlaybackRate(float rate){if(m_player)libvlc_media_player_set_rate(m_player,rate);}
 void MediaController::setVisualizerEnabled(bool enabled){m_visualizerEnabled=enabled;}
+void MediaController::setHardwareDecodingEnabled(bool enabled){m_hardwareDecodingEnabled=enabled;}
 void MediaController::setVideoScale(float scale){if(m_player)libvlc_video_set_scale(m_player,qBound(0.0f,scale,4.0f));}
 void MediaController::setAspectRatio(const QString &ratio){if(!m_player)return;const QByteArray value=ratio.toUtf8();libvlc_video_set_aspect_ratio(m_player,value.isEmpty()?nullptr:value.constData());}
 void MediaController::setCropGeometry(const QString &geometry){if(!m_player)return;const QByteArray value=geometry.toUtf8();libvlc_video_set_crop_geometry(m_player,value.isEmpty()?nullptr:value.constData());}
