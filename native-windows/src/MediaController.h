@@ -12,7 +12,7 @@ public:
     ~MediaController() override;
     bool isReady() const noexcept { return m_player != nullptr; }
     void setVideoWindow(quintptr nativeWindowId);
-    bool open(const QString &location);
+    bool open(const QString &location, const QString &httpReferer = QString());
     void play(); void pause(); void stop(); void setVolume(int volume);
     void seek(qint64 milliseconds);
     qint64 duration() const; qint64 currentTime() const; bool isPlaying() const;
