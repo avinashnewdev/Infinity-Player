@@ -15,7 +15,7 @@ public:
     bool isReady() const noexcept { return m_player != nullptr; }
     QString diagnosticsLogPath() const { return m_logPath; }
     void setVideoWindow(quintptr nativeWindowId);
-    bool open(const QString &location, const QString &httpReferer = QString());
+    bool open(const QString &location, const QString &httpReferer = QString(), const QString &audioSlave = QString());
     void play(); void pause(); void stop(); void setVolume(int volume);
     void seek(qint64 milliseconds);
     qint64 duration() const; qint64 currentTime() const; bool isPlaying() const;
