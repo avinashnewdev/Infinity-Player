@@ -7,13 +7,13 @@
 #include <functional>
 #include "LibraryStore.h"
 class QLabel; class QWidget; class QResizeEvent; class QCloseEvent; class QSlider; class QComboBox; class QTimer; class QListWidget; class QDockWidget;
-class MediaController; class QStackedWidget; class QNetworkAccessManager; class QPushButton;
+class MediaController; class QStackedWidget; class QNetworkAccessManager; class QPushButton; class QProcess;
 class MainWindow final:public QMainWindow{
  Q_OBJECT
 public: explicit MainWindow(QWidget *parent=nullptr);void openFile(const QString &path);
 protected:void resizeEvent(QResizeEvent *event)override;void closeEvent(QCloseEvent *event)override;
-private:void chooseFile();void openNetworkUrl();void clearPlaylist();void chooseSubtitle();void openEqualizer();void applyNativeTheme();void refreshPlaybackUi();void refreshTrackMenus();void addPlaylistFiles();void removePlaylistItem();void loadPlaylist();void savePlaylist();void playPlaylistRow(int row);void playNextPlaylistItem();void playPreviousPlaylistItem();void applyVideoZoom(int value);void exportPlaylist();void showLibraryManager();void importM3uText(const QByteArray &data,const QUrl &baseUrl,const QString &sourceLabel);void importM3uUrl(const QString &url);
- QStackedWidget *m_pages=nullptr;QNetworkAccessManager *m_network=nullptr;QVector<std::function<void()>> m_pageRefreshers;QWidget *m_videoSurface=nullptr;QLabel *m_status=nullptr;QLabel *m_timeLabel=nullptr;QSlider *m_seek=nullptr;
+private:void chooseFile();void openNetworkUrl();void clearPlaylist();void chooseSubtitle();void openEqualizer();void applyNativeTheme();void refreshPlaybackUi();void refreshTrackMenus();void addPlaylistFiles();void removePlaylistItem();void loadPlaylist();void savePlaylist();void playPlaylistRow(int row);void playNextPlaylistItem();void playPreviousPlaylistItem();void applyVideoZoom(int value);void exportPlaylist();void showLibraryManager();void importM3uText(const QByteArray &data,const QUrl &baseUrl,const QString &sourceLabel);void importM3uUrl(const QString &url);void showNowPlaying();void resolveYouTubeUrl(const QString &url);
+ QStackedWidget *m_pages=nullptr;QNetworkAccessManager *m_network=nullptr;QProcess *m_ytdlpProcess=nullptr;QListWidget *m_navigation=nullptr;QString m_pendingYouTubeUrl;QVector<std::function<void()>> m_pageRefreshers;QWidget *m_videoSurface=nullptr;QLabel *m_status=nullptr;QLabel *m_timeLabel=nullptr;QSlider *m_seek=nullptr;
  QComboBox *m_audioTracks=nullptr;QComboBox *m_subtitleTracks=nullptr;QComboBox *m_videoTracks=nullptr;QComboBox *m_speed=nullptr;
  QTimer *m_refreshTimer=nullptr;MediaController *m_media=nullptr;QListWidget *m_playlist=nullptr;QPushButton *m_favouriteButton=nullptr;QDockWidget *m_playlistDock=nullptr;QStringList m_playlistPaths;QString m_currentMediaLocation;LibraryStore m_library;int m_currentPlaylistRow=-1;bool m_userSeeking=false;bool m_repeatPlaylist=false;
 };
