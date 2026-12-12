@@ -7,6 +7,7 @@ This matrix separates automated build checks from real playback checks. A green 
 | Check | Expected result | Current proof |
 |---|---|---|
 | Qt/MSVC configure and compile | Release executable produced | GitHub Actions workflow |
+| C++ static security analysis | CodeQL security-extended query suite completes | CodeQL init/analyze steps |
 | Qt runtime deployment | Required Qt DLLs and platform plugins deployed | windeployqt step |
 | VLC runtime deployment | libVLC DLLs and VLC plugins copied | Workflow step |
 | YouTube resolver | yt-dlp SHA-256/version and Deno SHA-256/version verified; helper starts with Deno runtime | Workflow step |
