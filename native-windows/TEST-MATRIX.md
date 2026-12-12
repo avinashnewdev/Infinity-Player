@@ -28,6 +28,7 @@ Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL
 | IPTV-06 | Remote playlist logo URL | HTTP(S) M3U | Remote `file://` and non-HTTP(S) logo references are rejected; logo downloads are size/count bounded | Not run on target PC |
 | YT-06 | Public YouTube video | Standard watch URL and youtu.be URL at Best/360p/480p/720p/1080p caps | Resolver returns a direct muxed stream within the selected cap and libVLC displays video with audio; extraction failures are visible | Not run on target PC |
 | YT-07 | YouTube playlist URL | Playlist URL | Playlist entries are enumerated, visible in Now Playing and individually playable | Not run on target PC |
+| YT-08 | YouTube captions | Public video with English/Hindi captions | Caption-only VTT download completes, captions appear, video file is not downloaded by subtitle process | Not run on target PC |
 | SUB-05 | External SRT/VTT and embedded subtitles | Local file | Subtitle appears and can be turned off | Not run on target PC |
 | HEVC-SW-06 | HEVC Main/Main10 sample | Force software decode | Video plays or explicit decoder error recorded; CPU use captured | Not run on target PC |
 | HEVC-GPU-07 | Same HEVC sample | Hardware decode any | GPU/video decode engine identified in Windows Task Manager/GPU diagnostics | Not run on target PC |
