@@ -67,3 +67,10 @@ The package also includes the standalone Deno 2.9.9 x64 Windows runtime as a sep
 ## Microsoft Visual C++ runtime
 
 The Windows workflow invokes `windeployqt --compiler-runtime` to deploy the MSVC runtime DLLs required by the native executable. Microsoft states that redistribution of Visual C++ runtime packages and individual binaries is limited to licensed Visual Studio users and is subject to the applicable Microsoft Software License Terms and REDIST list. Verify the exact runtime files against the Visual Studio 2022 license terms before public distribution. Official guidance: https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
+
+
+## Microsoft Visual C++ Redistributable prerequisite
+
+The installer includes the official Microsoft-signed x64 Visual C++ Redistributable bootstrapper and installs it silently only when the x64 runtime registry key is not already present. The build verifies the Authenticode signature and Microsoft signer before packaging. The portable package also includes the bootstrapper; users of the portable build must install it if their Windows system does not already have the supported Visual C++ runtime.
+
+Redistribution is subject to the applicable Visual Studio license terms and Microsoft REDIST list. Review the exact terms for the build toolchain before public distribution. Official guidance: https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
