@@ -185,6 +185,7 @@ void MainWindow::applyNativeTheme(){
   "QLabel#status{color:%2;padding:6px 8px;}"
   "QDockWidget{background:%3;border:1px solid %4;border-radius:20px;}"
   "QDockWidget::title{background:%3;padding:12px 14px;font-size:14px;font-weight:800;border-bottom:1px solid %4;}"
+  "QToolBar#transportBar{background:%3;border:1px solid %4;border-radius:18px;spacing:7px;padding:6px;}"
   "QPushButton{background:%5;color:%2;border:1px solid %4;border-radius:14px;padding:9px 14px;font-weight:700;}"
   "QPushButton:hover{background:%6;border-color:%7;}"
   "QPushButton:pressed{background:%7;color:#10131a;padding-top:11px;padding-bottom:7px;}"
