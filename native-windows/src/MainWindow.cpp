@@ -231,8 +231,8 @@ void MainWindow::exportPlaylist(){
  const QString path=QFileDialog::getSaveFileName(this,tr("Export M3U playlist"),QStringLiteral("Infinity-Playlist.m3u"),tr("M3U playlist (*.m3u)"));
  if(path.isEmpty())return;
  QSaveFile file(path);if(!file.open(QIODevice::WriteOnly|QIODevice::Text)){QMessageBox::warning(this,tr("Export playlist"),tr("Could not write the selected file."));return;}
- QTextStream stream(&file);stream<<"#EXTM3U\\n";
- for(int i=0;i<m_playlistPaths.size();++i){const QString title=i<m_playlist->count()?m_playlist->item(i)->text():QFileInfo(m_playlistPaths.at(i)).fileName();stream<<"#EXTINF:-1,"<<title<<"\\n"<<m_playlistPaths.at(i)<<"\\n";}
+ QTextStream stream(&file);stream<<"#EXTM3U\n";
+ for(int i=0;i<m_playlistPaths.size();++i){const QString title=i<m_playlist->count()?m_playlist->item(i)->text():QFileInfo(m_playlistPaths.at(i)).fileName();stream<<"#EXTINF:-1,"<<title<<"\n"<<m_playlistPaths.at(i)<<"\n";}
  if(!file.commit()){QMessageBox::warning(this,tr("Export playlist"),tr("Could not finish writing the playlist."));return;}
  m_status->setText(tr("Playlist exported: %1").arg(path));
 }
