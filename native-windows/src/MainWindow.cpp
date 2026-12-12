@@ -45,6 +45,7 @@
 #include <QNetworkRequest>
 #include <QNetworkReply>
 #include <QProcess>
+#include <QProcessEnvironment>
 #include <QIcon>
 #include <QPixmap>
 #include <QUrlQuery>
@@ -196,16 +197,16 @@ void MainWindow::resolveYouTubeUrl(const QString &url){
  const QString executable=QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("yt-dlp.exe"));
  if(!QFileInfo::exists(executable)){QMessageBox::warning(this,tr("YouTube playback"),tr("The YouTube stream helper is missing. Please use the complete packaged build, not a copied EXE by itself."));return;}
  if(m_ytdlpProcess){if(m_ytdlpProcess->state()!=QProcess::NotRunning)m_ytdlpProcess->kill();m_ytdlpProcess->deleteLater();m_ytdlpProcess=nullptr;}
- auto *process=new QProcess(this);m_ytdlpProcess=process;process->setProcessChannelMode(QProcess::SeparateChannels);
+ auto *process=new QProcess(this);m_ytdlpProcess=process;process->setProcessChannelMode(QProcess::SeparateChannels);QProcessEnvironment environment=QProcessEnvironment::systemEnvironment();const QString appDirectory=QCoreApplication::applicationDirPath();environment.insert(QStringLiteral("PATH"),appDirectory+QDir::listSeparator()+environment.value(QStringLiteral("PATH")));process->setProcessEnvironment(environment);process->setWorkingDirectory(appDirectory);
  connect(process,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,[this,process,url](int exitCode,QProcess::ExitStatus status){const QString output=QString::fromUtf8(process->readAllStandardOutput()).trimmed();const QString errors=QString::fromUtf8(process->readAllStandardError()).trimmed();if(m_ytdlpProcess!=process){process->deleteLater();return;}m_ytdlpProcess=nullptr;process->deleteLater();if(status!=QProcess::NormalExit||exitCode!=0||output.isEmpty()){m_status->setText(tr("YouTube stream extraction failed."));QMessageBox::warning(this,tr("YouTube playback"),tr("Could not resolve this YouTube link. The video may be private, age-restricted, region-blocked, or require sign-in.\n\nDetails: %1").arg(errors.left(1800)));return;}const QStringList lines=output.split(QRegularExpression(QStringLiteral("[\\r\\n]+")),Qt::SkipEmptyParts);const QString stream=lines.isEmpty()?QString():lines.first().trimmed();const QUrl parsed(stream);if(!parsed.isValid()||(parsed.scheme()!=QStringLiteral("https")&&parsed.scheme()!=QStringLiteral("http"))){QMessageBox::warning(this,tr("YouTube playback"),tr("YouTube did not return a playable HTTP stream."));return;}m_pendingYouTubeUrl=url;openFile(stream);});
  connect(process,&QProcess::errorOccurred,this,[this,process](QProcess::ProcessError error){if(error==QProcess::FailedToStart&&m_ytdlpProcess==process){m_ytdlpProcess=nullptr;m_status->setText(tr("Could not start the YouTube stream helper."));QMessageBox::warning(this,tr("YouTube playback"),tr("The bundled yt-dlp helper could not be started."));process->deleteLater();}});
- m_status->setText(tr("Resolving YouTube stream…"));process->start(executable,QStringList{QStringLiteral("--no-warnings"),QStringLiteral("--no-playlist"),QStringLiteral("--no-cache-dir"),QStringLiteral("--socket-timeout"),QStringLiteral("20"),QStringLiteral("--format"),QStringLiteral("best[protocol^=http][vcodec!=none][acodec!=none]/best"),QStringLiteral("--get-url"),url});
+ m_status->setText(tr("Resolving YouTube stream…"));process->start(executable,QStringList{QStringLiteral("--no-warnings"),QStringLiteral("--js-runtimes"),QStringLiteral("deno"),QStringLiteral("--no-playlist"),QStringLiteral("--no-cache-dir"),QStringLiteral("--socket-timeout"),QStringLiteral("20"),QStringLiteral("--format"),QStringLiteral("best[protocol^=http][vcodec!=none][acodec!=none]/best"),QStringLiteral("--get-url"),url});
 }
 void MainWindow::resolveYouTubePlaylist(const QString &url){
  const QString executable=QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("yt-dlp.exe"));
  if(!QFileInfo::exists(executable)){QMessageBox::warning(this,tr("YouTube playlist"),tr("The YouTube stream helper is missing from this package."));return;}
  if(m_ytdlpProcess){if(m_ytdlpProcess->state()!=QProcess::NotRunning)m_ytdlpProcess->kill();m_ytdlpProcess->deleteLater();m_ytdlpProcess=nullptr;}
- auto *process=new QProcess(this);m_ytdlpProcess=process;process->setProcessChannelMode(QProcess::SeparateChannels);
+ auto *process=new QProcess(this);m_ytdlpProcess=process;process->setProcessChannelMode(QProcess::SeparateChannels);QProcessEnvironment environment=QProcessEnvironment::systemEnvironment();const QString appDirectory=QCoreApplication::applicationDirPath();environment.insert(QStringLiteral("PATH"),appDirectory+QDir::listSeparator()+environment.value(QStringLiteral("PATH")));process->setProcessEnvironment(environment);process->setWorkingDirectory(appDirectory);
  connect(process,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,[this,process,url](int exitCode,QProcess::ExitStatus status){
   const QByteArray output=process->readAllStandardOutput();const QString errors=QString::fromUtf8(process->readAllStandardError()).trimmed();
   if(m_ytdlpProcess!=process){process->deleteLater();return;}m_ytdlpProcess=nullptr;process->deleteLater();
