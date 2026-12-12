@@ -11,6 +11,7 @@
 #include <QListWidgetItem>
 #include <QStandardPaths>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -63,7 +64,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  auto *playlistShortcut=new QShortcut(QKeySequence(QStringLiteral("Ctrl+P")),this);connect(playlistShortcut,&QShortcut::activated,this,[this]{m_playlistDock->setVisible(!m_playlistDock->isVisible());});
  auto *root=new QWidget(this);auto *layout=new QVBoxLayout(root);layout->setContentsMargins(16,16,16,16);layout->setSpacing(10);
  auto *top=new QHBoxLayout;auto *brandIcon=new QLabel(root);brandIcon->setPixmap(QIcon(QStringLiteral(":/icons/infinity-player-logo.svg")).pixmap(30,30));top->addWidget(brandIcon);auto *brand=new QLabel(tr("INFINITY PLAYER"),root);brand->setObjectName(QStringLiteral("brand"));top->addWidget(brand);top->addStretch();
- auto *open=new QPushButton(tr("Open media"),root);connect(open,&QPushButton::clicked,this,&MainWindow::chooseFile);top->addWidget(open);
+ auto *open=new QPushButton(tr("Open media"),root);connect(open,&QPushButton::clicked,this,&MainWindow::chooseFile);top->addWidget(open);auto *scanFolder=new QPushButton(tr("Add folder"),root);scanFolder->setToolTip(tr("Scan a folder and its subfolders into the Media Library"));connect(scanFolder,&QPushButton::clicked,this,&MainWindow::addFolderToLibrary);top->addWidget(scanFolder);
  auto *url=new QPushButton(tr("Open URL"),root);connect(url,&QPushButton::clicked,this,&MainWindow::openNetworkUrl);top->addWidget(url);
  auto *playlistButton=new QPushButton(tr("Playlist"),root);connect(playlistButton,&QPushButton::clicked,this,[this]{m_playlistDock->setVisible(!m_playlistDock->isVisible());});top->addWidget(playlistButton);
  auto *libraryButton=new QPushButton(tr("Library"),root);connect(libraryButton,&QPushButton::clicked,this,&MainWindow::showLibraryManager);top->addWidget(libraryButton);
@@ -182,6 +183,15 @@ void MainWindow::applyNativeTheme(){
  setStyleSheet(style);
 }
 void MainWindow::chooseFile(){const QString p=QFileDialog::getOpenFileName(this,tr("Open media"),QString(),tr("Media (*.mp4 *.mkv *.mov *.avi *.mp3 *.flac *.wav *.m3u *.m3u8 *.ts);;All files (*)"));if(!p.isEmpty())openFile(p);}
+void MainWindow::addFolderToLibrary(){
+ const QString folder=QFileDialog::getExistingDirectory(this,tr("Add folder to Media Library"),QDir::homePath(),QFileDialog::ShowDirsOnly);
+ if(folder.isEmpty())return;
+ const QStringList filters{QStringLiteral("*.mp4"),QStringLiteral("*.m4v"),QStringLiteral("*.mkv"),QStringLiteral("*.mov"),QStringLiteral("*.avi"),QStringLiteral("*.wmv"),QStringLiteral("*.webm"),QStringLiteral("*.ts"),QStringLiteral("*.m2ts"),QStringLiteral("*.mp3"),QStringLiteral("*.m4a"),QStringLiteral("*.aac"),QStringLiteral("*.flac"),QStringLiteral("*.wav"),QStringLiteral("*.ogg"),QStringLiteral("*.opus"),QStringLiteral("*.wma"),QStringLiteral("*.aiff")};
+ QDirIterator iterator(folder,filters,QDir::Files|QDir::Readable|QDir::NoSymLinks,QDirIterator::Subdirectories);int indexed=0;
+ while(iterator.hasNext()&&indexed<10000){const QString path=iterator.next();m_library.addToLibrary(path);++indexed;}
+ for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();
+ m_status->setText(tr("Indexed %1 media files from %2").arg(indexed).arg(folder));
+}
 void MainWindow::openNetworkUrl(){bool ok=false;const QString u=QInputDialog::getText(this,tr("Open network stream"),tr("Enter a full HTTP(S), HLS/M3U8, RTSP or libVLC-supported URL:"),QLineEdit::Normal,QString(),&ok).trimmed();if(!ok||u.isEmpty())return;const QUrl parsed(u);if(!parsed.isValid()||parsed.scheme().isEmpty()){QMessageBox::warning(this,tr("Invalid URL"),tr("Enter a complete URL including its protocol."));return;}openFile(u);}
 void MainWindow::chooseSubtitle(){const QString p=QFileDialog::getOpenFileName(this,tr("Load subtitle"),QString(),tr("Subtitles (*.srt *.ass *.ssa *.sub *.vtt);;All files (*)"));if(!p.isEmpty()&&!m_media->loadExternalSubtitle(p))QMessageBox::warning(this,tr("Subtitle"),tr("Could not load selected subtitle."));}
 void MainWindow::openEqualizer(){
