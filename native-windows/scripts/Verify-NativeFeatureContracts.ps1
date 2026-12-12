@@ -17,6 +17,8 @@ $checks = @(
   @{ Name="Local album artwork candidates"; Pattern='cover\.jpg'; Text=$main },
   @{ Name="Dedicated Recently Played page"; Pattern='makeMediaListPage\(tr\("Recently Played"\)'; Text=$main },
   @{ Name="Dedicated Favourites page"; Pattern='makeMediaListPage\(tr\("Favourites"\)'; Text=$main },
+  @{ Name="Library list favourite action"; Pattern='Add / remove Favourite'; Text=$main },
+  @{ Name="Library list remove action"; Pattern='removeSelected.*removeFromHistory.*removeFavourite'; Text=$main },
   @{ Name="History and Favourites navigation entries"; Pattern='navigation->addItem\(tr\("History"\)\).*navigation->addItem\(tr\("Favourites"\)\)'; Text=$main },
   @{ Name="Video zoom uses 0.1x steps"; Pattern='setSingleStep\(10\)'; Text=$main },
   @{ Name="Video zoom preference persistence"; Pattern='video/zoom'; Text=$main },
