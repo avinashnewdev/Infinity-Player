@@ -3,6 +3,7 @@
 #include <QList>
 #include <QStringList>
 #include <QVector>
+#include <QPair>
 #include <QByteArray>
 #include <QUrl>
 #include <functional>
