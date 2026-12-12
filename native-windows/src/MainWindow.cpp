@@ -219,7 +219,7 @@ void MainWindow::resolveYouTubePlaylist(const QString &url){
   savePlaylist();showNowPlaying();if(m_playlistDock)m_playlistDock->show();m_status->setText(tr("%1 YouTube playlist entries imported (maximum 500).").arg(added));
  });
  connect(process,&QProcess::errorOccurred,this,[this,process](QProcess::ProcessError error){if(error==QProcess::FailedToStart&&m_ytdlpProcess==process){m_ytdlpProcess=nullptr;QMessageBox::warning(this,tr("YouTube playlist"),tr("The bundled yt-dlp helper could not be started."));process->deleteLater();}});
- m_status->setText(tr("Loading YouTube playlist…"));process->start(executable,QStringList{QStringLiteral("--no-warnings"),QStringLiteral("--flat-playlist"),QStringLiteral("--dump-single-json"),QStringLiteral("--no-cache-dir"),QStringLiteral("--socket-timeout"),QStringLiteral("20"),url});
+ m_status->setText(tr("Loading YouTube playlist…"));process->start(executable,QStringList{QStringLiteral("--no-warnings"),QStringLiteral("--js-runtimes"),QStringLiteral("deno"),QStringLiteral("--flat-playlist"),QStringLiteral("--playlist-end"),QStringLiteral("500"),QStringLiteral("--dump-single-json"),QStringLiteral("--no-cache-dir"),QStringLiteral("--socket-timeout"),QStringLiteral("20"),url});
 }
 void MainWindow::openFile(const QString &p){
  const QUrl parsed(p);const QString host=parsed.host().toLower();const bool youtube=(host==QStringLiteral("youtu.be")||host.endsWith(QStringLiteral(".youtube.com"))||host==QStringLiteral("youtube.com")||host==QStringLiteral("www.youtube-nocookie.com"));
