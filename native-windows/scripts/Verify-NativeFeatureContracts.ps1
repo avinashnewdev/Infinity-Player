@@ -26,7 +26,10 @@ $checks = @(
   @{ Name="Crop geometry preference persistence"; Pattern='video/cropGeometry'; Text=$main },
   @{ Name="Profile selector"; Pattern='profileBox->addItems\(m_library\.profiles\(\)\)'; Text=$main },
   @{ Name="Create profile action"; Pattern='setActiveProfile\(name\)'; Text=$main },
-  @{ Name="Delete profile action"; Pattern='removeProfile\(name\)'; Text=$main }
+  @{ Name="Delete profile action"; Pattern='removeProfile\(name\)'; Text=$main },
+  @{ Name="Editable IPTV channel metadata"; Pattern='Edit channel metadata'; Text=$main },
+  @{ Name="Playlist tvg-id editor"; Pattern='TVG ID \(XMLTV match\)'; Text=$main },
+  @{ Name="Playlist metadata persistence"; Pattern='m_playlistTvgIds\[row\]=tvgId->text\(\)\.trimmed\(\).*savePlaylist\(\)'; Text=$main }
 )
 $failed = @()
 foreach ($check in $checks) {
