@@ -24,6 +24,7 @@ public:
     void setPlaybackRate(float rate);
     void setVisualizerEnabled(bool enabled);
     void setHardwareDecodingEnabled(bool enabled);
+    void setNetworkCaching(int milliseconds);
     void setVideoScale(float scale);
     void setAspectRatio(const QString &ratio);
     void setCropGeometry(const QString &geometry);
@@ -44,4 +45,5 @@ private:
     bool m_equalizerEnabled = false;
     bool m_visualizerEnabled = false;
     bool m_hardwareDecodingEnabled = true;
+    int m_networkCachingMs = 4000;
 };
