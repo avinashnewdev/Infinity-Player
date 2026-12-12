@@ -105,7 +105,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  auto collectFullscreenControls=[this](QLayout *controlsLayout){for(int i=0;i<controlsLayout->count();++i){QWidget *widget=controlsLayout->itemAt(i)->widget();if(!widget)continue;m_fullscreenControls.append(widget);widget->setMouseTracking(true);widget->installEventFilter(this);}};
  collectFullscreenControls(top);collectFullscreenControls(controls);collectFullscreenControls(videoOptions);m_fullscreenControls.append(m_seek);m_seek->setMouseTracking(true);m_seek->installEventFilter(this);root->setMouseTracking(true);root->installEventFilter(this);m_videoSurface->setMouseTracking(true);m_videoSurface->installEventFilter(this);
  m_fullscreenHideTimer=new QTimer(this);m_fullscreenHideTimer->setSingleShot(true);connect(m_fullscreenHideTimer,&QTimer::timeout,this,&MainWindow::hideFullscreenControls);
- m_status=new QLabel(tr("Native playback shell — awaiting media"),root);m_status->setObjectName(QStringLiteral("status"));layout->addWidget(m_status);
+ m_status=new QLabel(tr("Native playback shell — awaiting media"),root);m_status->setObjectName(QStringLiteral("status"));layout->addWidget(m_status);m_fullscreenControls.append(m_status);m_status->setMouseTracking(true);m_status->installEventFilter(this);
  m_pages=new QStackedWidget(this);m_pages->addWidget(root);
  auto makeMediaListPage=[this](const QString &heading,const std::function<QStringList()> &source,const std::function<bool(const QString&)> &accept){
   auto *page=new QWidget(m_pages);auto *v=new QVBoxLayout(page);auto *title=new QLabel(heading,page);title->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));v->addWidget(title);
