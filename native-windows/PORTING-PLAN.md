@@ -47,7 +47,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 3. **IPTV/HLS:** finish playlist grouping and management, then test real HLS VOD/live streams, alternate audio renditions, reconnects, audio sync and subtitle tracks on Windows 11.
 4. **Audio/visualizer:** verify equalizer, spectrum module and audio output against real local and network audio.
 5. **Video controls:** verify zoom, crop, aspect ratio, fullscreen and remaining original player functions on target hardware.
-6. **Online video:** add resolution/quality selection and robust handling of upstream extractor changes. The current resolver is an external yt-dlp helper, not an official YouTube API integration; complete terms/licensing review before public distribution.
+6. **Online video:** add separate DASH audio/video merging, captions and robust handling of upstream extractor changes. The current quality selector is limited to muxed formats. The current resolver is an external yt-dlp helper, not an official YouTube API integration; complete terms/licensing review before public distribution.
 7. **HEVC:** test known-good HEVC Main/Main10 files in software-only and automatic hardware modes. Record GPU, driver, bit depth, chroma format and actual decoder path.
 8. **Windows 11:** install the final installer on a clean Windows 11 x64 machine, launch it, play local and network media, verify uninstall and test the portable ZIP from a non-admin folder.
 9. **Licensing:** complete the exact Qt module, libVLC, VLC plugin, FFmpeg and codec inventory. Exclude GPL-only plugins if the app is to remain proprietary, or choose a compatible licensing route. Review H.264/HEVC patent obligations by distribution territory.
