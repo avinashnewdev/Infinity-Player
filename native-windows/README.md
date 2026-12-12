@@ -25,6 +25,7 @@ A Windows GitHub Actions workflow builds this branch, deploys Qt/libVLC runtime 
 - Playback speed presets and fullscreen
 - Native 10-band audio equalizer with persistent band/enable settings
 - Native video zoom (automatic/1x–4x), aspect-ratio presets and crop-geometry presets
+- Selectable automatic hardware decode or software-only decode mode (change applies to subsequently opened media)
 - VLC audio spectrum visualizer toggle (applies to subsequent media; runtime/plugin validation pending)
 - Native left navigation with Home, Master Search, Audio, Video, Now Playing, Library, Equalizer, Settings, IPTV and Online Video pages
 - Searchable Library, Recently Played and Favourites manager with add/remove/clear actions
@@ -36,6 +37,6 @@ A Windows GitHub Actions workflow builds this branch, deploys Qt/libVLC runtime 
 Codec/protocol availability depends on the exact VLC runtime and plugins. Automatic hardware decode is requested; HEVC support and the actual GPU decoder have not yet been verified.
 
 ## Not release-complete
-The original Infinity Player UI is only partially ported; exact visual parity, the complete settings/profile experience, full playlist editing/reordering, folder scanning, artwork, lyrics and several original animations remain outstanding. IPTV local/remote M3U import and HLS URL playback controls are present, but provider-specific HLS audio must be tested on a real Windows 11 PC. Audio track menus refresh on libVLC elementary-stream add/remove events and network streams use a 2-second cache; this is diagnostic support, not proof that every stream has audio. YouTube iframe playback is incompatible with no-WebView; native YouTube playback is not implemented. HEVC software/GPU decoding and clean-machine installation remain unverified. CI now creates portable ZIP and Inno Setup packages, but redistribution is blocked pending the Qt/libVLC/plugin/codec audit in THIRD-PARTY-NOTICES.md.
+The original Infinity Player UI is only partially ported; exact visual parity, the complete settings/profile experience, full playlist editing/reordering, folder scanning, artwork, lyrics and several original animations remain outstanding. IPTV local/remote M3U import and HLS URL playback controls are present, but provider-specific HLS audio must be tested on a real Windows 11 PC. Audio track menus refresh on libVLC elementary-stream add/remove events and network streams use a 2-second cache; this is diagnostic support, not proof that every stream has audio. YouTube iframe playback is incompatible with no-WebView; native YouTube playback is not implemented. HEVC software/GPU decoding and clean-machine installation remain unverified; use Settings → Video decoding to select software-only or automatic hardware mode for comparison. CI now creates portable ZIP and Inno Setup packages, but redistribution is blocked pending the Qt/libVLC/plugin/codec audit in THIRD-PARTY-NOTICES.md.
 
 Do not represent this scaffold as a completed native conversion.
