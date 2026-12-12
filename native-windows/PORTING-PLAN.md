@@ -33,6 +33,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 - Remote playlist import has a transfer timeout, response-size limit and rejects remote playlist references to local file URLs; the Network Manager is initialized and imported entries are shown in the visible Now Playing playlist dock.
 - IPTV EXTINF title/group-title/tvg-logo metadata is preserved in profile playlist storage, with bounded logo downloads and backward compatibility for earlier URL-only playlist JSON.
 - YouTube single-video URLs and flat playlist URLs are resolved through a separate yt-dlp process with a pinned binary and bundled Deno JavaScript runtime; no WebView/Electron is embedded.
+- Configurable network/live buffering presets (2/4/8 seconds) are persisted and applied to subsequently opened network streams.
 - The native shell uses the original Infinity Player SVG logo and a rounded translucent glass-inspired Qt theme; the Windows executable is built with the GUI subsystem and CI verifies the PE subsystem value.
 - YouTube single-video URL resolution via a separately launched, checksum-pinned yt-dlp helper; the stream is played through libVLC with no WebView/Electron.
 - Native Windows executable is explicitly configured for the GUI subsystem, so it does not require a Command Prompt to remain open.
