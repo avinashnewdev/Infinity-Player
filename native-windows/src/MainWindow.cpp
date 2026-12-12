@@ -3,6 +3,7 @@
 #include "LibraryStore.h"
 #include <QMenu>
 #include <QCheckBox>
+#include <QAbstractItemModel>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDialog>
@@ -132,7 +133,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  auto *playlistActions=new QHBoxLayout;auto *addTracks=new QPushButton(tr("Add files"),playlistPanel);auto *removeTrack=new QPushButton(tr("Remove"),playlistPanel);auto *clearTracks=new QPushButton(tr("Clear"),playlistPanel);auto *exportTracks=new QPushButton(tr("Export M3U"),playlistPanel);
  connect(addTracks,&QPushButton::clicked,this,&MainWindow::addPlaylistFiles);connect(removeTrack,&QPushButton::clicked,this,&MainWindow::removePlaylistItem);connect(clearTracks,&QPushButton::clicked,this,&MainWindow::clearPlaylist);connect(exportTracks,&QPushButton::clicked,this,&MainWindow::exportPlaylist);
  playlistActions->addWidget(addTracks);playlistActions->addWidget(removeTrack);playlistActions->addWidget(clearTracks);playlistActions->addWidget(exportTracks);playlistLayout->addLayout(playlistActions);
- m_playlist=new QListWidget(playlistPanel);m_playlist->setAlternatingRowColors(true);m_playlist->setIconSize(QSize(56,40));auto *playlistNav=new QHBoxLayout;auto *previousItem=new QPushButton(tr("Previous"),playlistPanel);auto *nextItem=new QPushButton(tr("Next"),playlistPanel);auto *repeat=new QCheckBox(tr("Repeat playlist"),playlistPanel);repeat->setChecked(QSettings().value("playlist/repeat",false).toBool());m_repeatPlaylist=repeat->isChecked();connect(repeat,&QCheckBox::toggled,this,[this](bool enabled){m_repeatPlaylist=enabled;QSettings().setValue("playlist/repeat",enabled);});
+ m_playlist=new QListWidget(playlistPanel);m_playlist->setAlternatingRowColors(true);m_playlist->setIconSize(QSize(56,40));m_playlist->setDragDropMode(QAbstractItemView::InternalMove);m_playlist->setDefaultDropAction(Qt::MoveAction);connect(m_playlist->model(),&QAbstractItemModel::rowsMoved,this,[this]{m_playlistPaths.clear();m_playlistTitles.clear();m_playlistGroups.clear();m_playlistLogos.clear();for(int row=0;row<m_playlist->count();++row){const auto *item=m_playlist->item(row);m_playlistPaths.append(item->data(Qt::UserRole).toString());m_playlistLogos.append(item->data(Qt::UserRole+1).toString());m_playlistTitles.append(item->data(Qt::UserRole+2).toString());m_playlistGroups.append(item->data(Qt::UserRole+3).toString());}m_currentPlaylistRow=m_playlistPaths.indexOf(m_currentMediaLocation);savePlaylist();});auto *playlistNav=new QHBoxLayout;auto *previousItem=new QPushButton(tr("Previous"),playlistPanel);auto *nextItem=new QPushButton(tr("Next"),playlistPanel);auto *repeat=new QCheckBox(tr("Repeat playlist"),playlistPanel);repeat->setChecked(QSettings().value("playlist/repeat",false).toBool());m_repeatPlaylist=repeat->isChecked();connect(repeat,&QCheckBox::toggled,this,[this](bool enabled){m_repeatPlaylist=enabled;QSettings().setValue("playlist/repeat",enabled);});
  connect(previousItem,&QPushButton::clicked,this,&MainWindow::playPreviousPlaylistItem);connect(nextItem,&QPushButton::clicked,this,&MainWindow::playNextPlaylistItem);playlistNav->addWidget(previousItem);playlistNav->addWidget(nextItem);playlistNav->addWidget(repeat);playlistLayout->addLayout(playlistNav);
  connect(m_playlist,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)playPlaylistRow(m_playlist->row(item));});playlistLayout->addWidget(m_playlist);
  m_playlistDock->setWidget(playlistPanel);addDockWidget(Qt::RightDockWidgetArea,m_playlistDock);resizeDocks({navigationDock,m_playlistDock},{250,320},Qt::Horizontal);const QByteArray dockState=windowSettings.value("window/dockState").toByteArray();if(!dockState.isEmpty())restoreState(dockState);else m_playlistDock->hide();loadPlaylist();applyNativeTheme();
@@ -274,7 +275,7 @@ void MainWindow::addPlaylistEntry(const QString &path,const QString &title,const
  const QUrl mediaUrl(path);const QString local=mediaUrl.isLocalFile()?mediaUrl.toLocalFile():path;
  const QString name=title.isEmpty()?(QFileInfo(local).fileName().isEmpty()?path:QFileInfo(local).fileName()):title;
  const QString shown=group.isEmpty()?name:group+QStringLiteral("  ·  ")+name;
- auto *item=new QListWidgetItem(shown,m_playlist);item->setToolTip(path);item->setData(Qt::UserRole,path);item->setData(Qt::UserRole+1,logo);
+ auto *item=new QListWidgetItem(shown,m_playlist);item->setToolTip(path);item->setData(Qt::UserRole,path);item->setData(Qt::UserRole+1,logo);item->setData(Qt::UserRole+2,title);item->setData(Qt::UserRole+3,group);
  if(logo.isEmpty())return;
  const QUrl logoUrl(logo);
  if(logoUrl.isLocalFile()||QFileInfo::exists(logo)){QPixmap pixmap(logoUrl.isLocalFile()?logoUrl.toLocalFile():logo);if(!pixmap.isNull())item->setIcon(QIcon(pixmap.scaled(64,44,Qt::KeepAspectRatio,Qt::SmoothTransformation)));return;}
