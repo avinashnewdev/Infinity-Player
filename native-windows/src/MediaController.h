@@ -22,6 +22,9 @@ public:
     void selectAudioTrack(int id); void selectSubtitleTrack(int id); void selectVideoTrack(int id);
     bool loadExternalSubtitle(const QString &path);
     void setPlaybackRate(float rate);
+    void setVideoScale(float scale);
+    void setAspectRatio(const QString &ratio);
+    void setCropGeometry(const QString &geometry);
     int equalizerBandCount() const;
     static QString equalizerBandName(int index);
     void setEqualizerEnabled(bool enabled);
