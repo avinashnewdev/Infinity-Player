@@ -73,6 +73,7 @@ jobs:
         uses: github/codeql-action/analyze@v3
         with:
           category: "/language:cpp"
+          output: results
 
       - name: Review CodeQL findings
         shell: pwsh
