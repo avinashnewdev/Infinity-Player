@@ -48,6 +48,7 @@
 #include <QNetworkReply>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QProgressDialog>
 #include <QIcon>
 #include <QPixmap>
 #include <QUrlQuery>
@@ -188,9 +189,9 @@ void MainWindow::addFolderToLibrary(){
  const QString folder=QFileDialog::getExistingDirectory(this,tr("Add folder to Media Library"),QDir::homePath(),QFileDialog::ShowDirsOnly);
  if(folder.isEmpty())return;
  const QStringList filters{QStringLiteral("*.mp4"),QStringLiteral("*.m4v"),QStringLiteral("*.mkv"),QStringLiteral("*.mov"),QStringLiteral("*.avi"),QStringLiteral("*.wmv"),QStringLiteral("*.webm"),QStringLiteral("*.ts"),QStringLiteral("*.m2ts"),QStringLiteral("*.mp3"),QStringLiteral("*.m4a"),QStringLiteral("*.aac"),QStringLiteral("*.flac"),QStringLiteral("*.wav"),QStringLiteral("*.ogg"),QStringLiteral("*.opus"),QStringLiteral("*.wma"),QStringLiteral("*.aiff")};
- QDirIterator iterator(folder,filters,QDir::Files|QDir::Readable|QDir::NoSymLinks,QDirIterator::Subdirectories);QStringList found;
- while(iterator.hasNext()&&found.size()<10000)found.append(iterator.next());
- m_library.addManyToLibrary(found);const int indexed=found.size();
+ QDirIterator iterator(folder,filters,QDir::Files|QDir::Readable|QDir::NoSymLinks,QDirIterator::Subdirectories);QStringList found;QProgressDialog progress(tr("Scanning media files…"),tr("Cancel"),0,0,this);progress.setWindowModality(Qt::WindowModal);progress.setMinimumDuration(300);
+ while(iterator.hasNext()&&found.size()<10000&&!progress.wasCanceled()){found.append(iterator.next());if(found.size()%100==0){progress.setLabelText(tr("Found %1 media files…").arg(found.size()));QCoreApplication::processEvents();}}
+ progress.close();m_library.addManyToLibrary(found);const int indexed=found.size();
  for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();
  m_status->setText(tr("Indexed %1 media files from %2").arg(indexed).arg(folder));
 }
