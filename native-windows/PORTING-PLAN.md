@@ -1,53 +1,67 @@
 # Infinity Player — Native Windows Port
 
-## Requirements
-- Preserve the existing Infinity Player design; do not redesign.
+## Non-negotiable requirements
+
+- Preserve the original Infinity Player visual identity and supported workflows.
 - No WebView, Chromium, Electron or embedded browser in the Windows app.
-- Native local and supported network playback; HEVC/H.265 only when packaged decoder modules and target hardware support it.
-- Keep the existing web/PWA main branch unchanged.
-- Provide a private TXT completion report only after real implementation and testing.
+- Keep the original web/PWA main branch unchanged.
+- Target Windows 11 x64 using Qt 6 Widgets + C++ + libVLC.
+- Do not publish a proprietary binary until third-party licensing and codec patent questions are cleared.
+- A private TXT completion report is due only after real implementation and testing are complete.
 
-## Audit findings
-The current app is a large HTML/CSS/JavaScript single-page application. Its offline codec adapter uses browser media APIs; the HEVC helper only probes browser support; IPTV audio uses browser/HLS.js track APIs; and the YouTube playlist helper creates iframe embed URLs. None is a native decoder. The YouTube iframe route conflicts with the no-WebView requirement.
+## Audit findings from the original app
 
-## Native architecture
-Qt 6 Widgets + C++ provides native Windows windowing and controls. libVLC is the media engine. Codec and protocol support depends on the exact libVLC build and installed plugins. Hardware decoding is selected automatically where available, but must be verified on the target GPU/driver. YouTube needs a compliant non-iframe integration; direct stream extraction is not assumed stable or permitted.
+The original HTML application contains Home, Master Search, Audio, Video, Now Playing, Equalizer, Settings, IPTV, Online Video, a library sidebar, a recent-played rail, a mini-player, profile dialogs, playlists, folder imports, lyrics, custom visual effects and video zoom/stretch controls.
+
+Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe path. Those browser-specific pieces cannot be copied directly into a no-WebView native app. The YouTube iframe route is intentionally not embedded in the native target.
 
 ## Implemented on native-windows
-- CMake native project and Qt application entry point.
-- Native Windows main window and video output surface.
-- libVLC controller for local files and supported network media URLs.
-- Play, pause, stop, volume, seeking and elapsed/duration display.
-- Audio, video and subtitle track enumeration/selection.
-- External subtitle file loading.
-- Playback speed presets and fullscreen toggle.
-- Native libVLC 10-band audio equalizer with enable/disable, flat reset and saved band settings.
-- Native navigation shell and core Home, Search, Audio, Video, Player, Library, Equalizer, Settings, IPTV and Online Video pages.
-- Searchable library/history/favourites manager and profile lifecycle (create, switch, delete); profile-isolated playlist and media data.
-- Remote M3U/M3U8 URL import, EXTINF channel parsing, relative URL resolution, HLS manifest handling, M3U export.
-- HLS elementary-stream event handling to refresh audio/subtitle/video track menus, generic libVLC stream error reporting and network/live cache settings.
-- Native zoom, aspect-ratio, crop and spectrum visualizer controls.
-- Dark/Light theme persistence.
-- Persistent audio preferences for volume and equalizer state/bands via QSettings.
-- Network URL input dialog.
-- Persistent playlist dock with local media and M3U/M3U8 import, EXTINF labels, HLS manifest entries, previous/next navigation, automatic next-track advance on libVLC end-of-media event, repeat-playlist option, clear playlist action, JSON persistence, and saved native window/dock layout, and native keyboard shortcuts for open, URL, play/pause, fullscreen and playlist.
-- PowerShell Windows build/deployment helper.
-- Windows GitHub Actions workflow using Qt 6 and an official VLC 3.0.24 SDK/runtime archive with SHA-256 verification.
 
-## Outstanding before release
-1. Port every original screen, panel, modal, setting, control, animation and interaction; exact visual parity is not done.
-2. Complete visual parity and finish all original settings, profile artwork/bio, folder scan, playlists, media library, history and favourites workflows.
-3. Finish IPTV playlist grouping/editing/removal/search and test real HLS audio, alternate renditions and reconnect behaviour on Windows 11.
-4. Verify the native visualizer and equalizer against real audio on Windows.
-5. Verify aspect ratio, zoom/crop and complete remaining player functions on target hardware.
-6. Choose a compliant online-video integration; document service limitations.
-7. Finish minimal plugin selection, license/source notices, dependency manifest, installer and portable build.
-8. Confirm latest Windows CI compiles and packages all outputs.
-9. Verify HEVC test files on software and hardware decode paths; report actual decoder/GPU path.
-10. Complete the Qt, libVLC/VLC plugin, FFmpeg and codec licensing/patent audit before redistribution.
+- Qt 6 Widgets / C++ native Windows shell, CMake build and libVLC media controller.
+- Native left navigation pages: Home, Search, Audio, Video, Now Playing, Library, Equalizer, Settings, IPTV and Online Video.
+- Native local-file and supported network playback with play/pause/stop, seek, volume, fullscreen and playback speed.
+- Audio/video/subtitle track selection, external subtitle loading and track-menu refresh when libVLC reports elementary-stream add/remove events.
+- libVLC 10-band equalizer with enable/disable, reset and persistent band settings.
+- VLC spectrum visualizer option for subsequent media.
+- Video zoom, aspect-ratio and crop-geometry controls.
+- Persistent Dark/Light theme setting.
+- Automatic hardware decode or software-only decode mode selection for subsequently opened media. The selected mode is not proof of the actual GPU path.
+- Searchable Media Library, Recently Played and Favourites management with add/remove/clear actions.
+- Profile manager: create, switch and delete profiles; Default is protected. Library, history, favourites and playlists are isolated by profile. Profile directory keys include a hash to avoid sanitized-name collisions.
+- Migration of the earlier shared library JSON into the Default profile.
+- Persistent playlist dock, local M3U/M3U8 import, remote HTTP(S) M3U/M3U8 import, EXTINF channel names, relative URL resolution, HLS manifest entries, add/remove, previous/next, repeat, automatic next-track and M3U export.
+- Remote playlist import has a transfer timeout, response-size limit and rejects remote playlist references to local file URLs.
+- Network/live stream caching and generic libVLC stream error reporting.
+- Windows GitHub Actions build, Qt/libVLC deployment, portable ZIP, Inno Setup installer and runtime dependency SHA-256 manifest.
+- Third-party notices and a manual test matrix are included in the package.
+
+## Remaining implementation work
+
+1. **Visual parity:** the native navigation and main screens are an initial port, not a pixel-perfect conversion. Finish all original panels, modals, settings, animations, artwork, folder scanning, lyrics, playlists and profile avatar/bio features.
+2. **Library/Profiles:** finish folder indexing, playlist grouping/reordering/editing, export/import of profile data, profile-specific preferences and complete metadata management.
+3. **IPTV/HLS:** finish playlist grouping and management, then test real HLS VOD/live streams, alternate audio renditions, reconnects, audio sync and subtitle tracks on Windows 11.
+4. **Audio/visualizer:** verify equalizer, spectrum module and audio output against real local and network audio.
+5. **Video controls:** verify zoom, crop, aspect ratio, fullscreen and remaining original player functions on target hardware.
+6. **Online video:** choose a compliant native integration. YouTube iframe playback remains unsupported without a browser engine; do not add an unofficial extractor.
+7. **HEVC:** test known-good HEVC Main/Main10 files in software-only and automatic hardware modes. Record GPU, driver, bit depth, chroma format and actual decoder path.
+8. **Windows 11:** install the final installer on a clean Windows 11 x64 machine, launch it, play local and network media, verify uninstall and test the portable ZIP from a non-admin folder.
+9. **Licensing:** complete the exact Qt module, libVLC, VLC plugin, FFmpeg and codec inventory. Exclude GPL-only plugins if the app is to remain proprietary, or choose a compatible licensing route. Review H.264/HEVC patent obligations by distribution territory.
+10. **Release:** only after all above gates pass, create signed release packages and the private TXT completion report.
 
 ## Acceptance criteria
-No browser runtime; original main branch unchanged; original UI visually and functionally matched; supported features migrated without silent removal; HEVC verified by real sample playback; IPTV audio, multi-track, subtitles, equalizer and fullscreen tested; installer and portable build launch on clean Windows 11; licensing documented.
 
-## Status
-Work in progress, not a finished conversion. The native scaffold has local/network open, transport, seek, volume, track controls, external subtitles, speed, fullscreen, a native 10-band equalizer with saved settings, and build automation. The latest CI package creation has passed on an earlier snapshot; latest expanded UI and remote IPTV changes still require a fresh CI run. Full visual parity, real Windows 11 IPTV audio, HEVC software/GPU testing, clean-machine install, and third-party redistribution clearance remain release gates.
+- No browser runtime; original main branch unchanged.
+- Original screens and supported workflows visually and functionally matched without silent feature removal.
+- IPTV audio, multi-track selection, subtitles, equalizer and fullscreen tested with real streams.
+- HEVC software and hardware decode paths verified and recorded.
+- Installer and portable ZIP launch on a clean Windows 11 x64 machine.
+- Exact dependency licences, source offers/relinking rights and codec patent review completed.
+
+## Current status
+
+The native project now has a broader working UI shell, profile-aware library/playlist storage, remote M3U import, HLS track event handling, software/hardware decode selection and package automation. A Windows CI run has already compiled and reached package creation on the earlier expanded source snapshot; the newest source/package run is still being validated. This is not yet a completed native conversion or a cleared public release.
+
+See:
+- README.md — implemented feature overview and current limitations.
+- TEST-MATRIX.md — manual HLS, IPTV, HEVC and Windows 11 acceptance tests.
+- THIRD-PARTY-NOTICES.md — current dependency licensing blockers.
