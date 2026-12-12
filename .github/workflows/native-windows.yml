@@ -104,12 +104,18 @@ jobs:
           & $iscc "native-windows/installer/InfinityPlayer.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
 
-      - name: Upload Windows build artifact
+      - name: Upload Windows installer (smallest download)
         uses: actions/upload-artifact@v4
         with:
-          name: InfinityPlayer-native-windows-x64
-          path: |
-            native-windows/build/Release/
-            native-windows/build/InfinityPlayer-portable-x64.zip
-            native-windows/build/InfinityPlayer-Setup-x64.exe
+          name: InfinityPlayer-Windows-Installer-x64
+          path: native-windows/build/InfinityPlayer-Setup-x64.exe
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload portable package
+        uses: actions/upload-artifact@v4
+        with:
+          name: InfinityPlayer-Windows-Portable-x64
+          path: native-windows/build/InfinityPlayer-portable-x64.zip
+          if-no-files-found: error
+          retention-days: 14
