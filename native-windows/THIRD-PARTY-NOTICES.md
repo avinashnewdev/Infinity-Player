@@ -52,3 +52,8 @@ Sources:
 ## Current build-specific finding
 
 The current GitHub Actions workflow downloads VLC 3.0.24, verifies its archive SHA-256, deploys libvlc.dll and copies the complete VLC plugins directory. It deploys Qt DLLs with windeployqt. The workflow proves build/package creation, not licence compliance. No binary release should be labelled legally cleared until the exact shipped DLL/plugin manifest and required source/notices are attached.
+
+
+## Additional separately launched YouTube resolver
+
+The Windows package now includes `yt-dlp.exe` release 2026.12.06 as a separate process, pinned by SHA-256 and accompanied by upstream `LICENSE` and `THIRD_PARTY_LICENSES.txt` files. The upstream project identifies the PyInstaller binary as containing third-party components under multiple licences, including GPLv3+ components. The resolver is not linked into the Qt/libVLC application; this is not a legal determination that the aggregate installer is cleared for proprietary redistribution. Review the exact upstream binary, notices, corresponding source availability and distribution obligations before any public release. See `YT-DLP-NOTICE.md` in the source tree and package.
