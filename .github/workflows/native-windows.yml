@@ -13,6 +13,10 @@ on:
       - ".github/workflows/native-windows.yml"
   workflow_dispatch:
 
+concurrency:
+  group: native-windows-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   actions: read
