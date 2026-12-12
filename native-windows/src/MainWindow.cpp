@@ -240,9 +240,9 @@ void MainWindow::addPlaylistEntry(const QString &path,const QString &title,const
  if(logo.isEmpty())return;
  const QUrl logoUrl(logo);
  if(logoUrl.isLocalFile()||QFileInfo::exists(logo)){QPixmap pixmap(logoUrl.isLocalFile()?logoUrl.toLocalFile():logo);if(!pixmap.isNull())item->setIcon(QIcon(pixmap.scaled(64,44,Qt::KeepAspectRatio,Qt::SmoothTransformation)));return;}
- if((logoUrl.scheme()!=QStringLiteral("http")&&logoUrl.scheme()!=QStringLiteral("https"))||m_logoRequestsStarted>=200||!m_network)return;
+ if((logoUrl.scheme()!=QStringLiteral("http")&&logoUrl.scheme()!=QStringLiteral("https"))||m_logoRequestsStarted>=40||!m_network)return;
  ++m_logoRequestsStarted;QNetworkRequest request(logoUrl);request.setTransferTimeout(8000);request.setHeader(QNetworkRequest::UserAgentHeader,QStringLiteral("InfinityPlayer/0.1"));
- auto *reply=m_network->get(request);connect(reply,&QNetworkReply::finished,this,[this,reply,path,logo]{const auto error=reply->error();const QByteArray bytes=reply->read(1024*1024+1);reply->deleteLater();if(error!=QNetworkReply::NoError||bytes.isEmpty()||bytes.size()>1024*1024)return;QPixmap pixmap;if(!pixmap.loadFromData(bytes))return;const QIcon icon(pixmap.scaled(64,44,Qt::KeepAspectRatio,Qt::SmoothTransformation));for(int row=0;row<m_playlist->count();++row){auto *entry=m_playlist->item(row);if(entry->data(Qt::UserRole).toString()==path&&entry->data(Qt::UserRole+1).toString()==logo){entry->setIcon(icon);break;}}});
+ auto *reply=m_network->get(request);connect(reply,&QNetworkReply::finished,this,[this,reply,path,logo]{const auto error=reply->error();const QByteArray bytes=reply->read(256*1024+1);reply->deleteLater();if(error!=QNetworkReply::NoError||bytes.isEmpty()||bytes.size()>256*1024)return;QPixmap pixmap;if(!pixmap.loadFromData(bytes))return;const QIcon icon(pixmap.scaled(64,44,Qt::KeepAspectRatio,Qt::SmoothTransformation));for(int row=0;row<m_playlist->count();++row){auto *entry=m_playlist->item(row);if(entry->data(Qt::UserRole).toString()==path&&entry->data(Qt::UserRole+1).toString()==logo){entry->setIcon(icon);break;}}});
 }
 void MainWindow::addPlaylistFiles(){
  const QStringList files=QFileDialog::getOpenFileNames(this,tr("Add media or M3U playlist"),QString(),tr("Media and playlists (*.mp4 *.mkv *.mov *.avi *.mp3 *.flac *.wav *.ts *.m3u *.m3u8);;All files (*)"));
