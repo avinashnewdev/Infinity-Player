@@ -7,14 +7,18 @@ MediaController::MediaController(QObject *parent) : QObject(parent) {
  m_instance=libvlc_new(3,args);
  if(m_instance)m_player=libvlc_media_player_new(m_instance);
  if(!m_player&&m_instance){libvlc_release(m_instance);m_instance=nullptr;}
- if(m_player){auto *events=libvlc_media_player_event_manager(m_player);libvlc_event_attach(events,libvlc_MediaPlayerEndReached,&MediaController::handlePlayerEvent,this);}
+ if(m_player){auto *events=libvlc_media_player_event_manager(m_player);libvlc_event_attach(events,libvlc_MediaPlayerEndReached,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerESAdded,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerESDeleted,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerEncounteredError,&MediaController::handlePlayerEvent,this);}
  m_equalizer=libvlc_audio_equalizer_new();
 }
 void MediaController::handlePlayerEvent(const libvlc_event_t *event,void *userData){
- if(event&&event->type==libvlc_MediaPlayerEndReached&&userData)emit static_cast<MediaController*>(userData)->playbackEnded();
+ if(!event||!userData)return;
+ auto *self=static_cast<MediaController*>(userData);
+ if(event->type==libvlc_MediaPlayerEndReached)emit self->playbackEnded();
+ else if(event->type==libvlc_MediaPlayerESAdded||event->type==libvlc_MediaPlayerESDeleted)emit self->tracksChanged();
+ else if(event->type==libvlc_MediaPlayerEncounteredError)emit self->playbackError(QObject::tr("libVLC encountered a stream or decoder error. Check the media URL, codec and VLC plugin set."));
 }
 MediaController::~MediaController(){
- if(m_player){auto *events=libvlc_media_player_event_manager(m_player);libvlc_event_detach(events,libvlc_MediaPlayerEndReached,&MediaController::handlePlayerEvent,this);libvlc_media_player_stop(m_player);libvlc_media_player_release(m_player);}
+ if(m_player){auto *events=libvlc_media_player_event_manager(m_player);libvlc_event_detach(events,libvlc_MediaPlayerEndReached,&MediaController::handlePlayerEvent,this);libvlc_event_detach(events,libvlc_MediaPlayerESAdded,&MediaController::handlePlayerEvent,this);libvlc_event_detach(events,libvlc_MediaPlayerESDeleted,&MediaController::handlePlayerEvent,this);libvlc_event_detach(events,libvlc_MediaPlayerEncounteredError,&MediaController::handlePlayerEvent,this);libvlc_media_player_stop(m_player);libvlc_media_player_release(m_player);}
  if(m_equalizer)libvlc_audio_equalizer_release(m_equalizer);
  if(m_instance)libvlc_release(m_instance);
 }
@@ -37,7 +41,7 @@ bool MediaController::open(const QString &location){
   const QByteArray encoded=QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded).toUtf8();media=libvlc_media_new_location(m_instance,encoded.constData());
  }
  if(!media){emit playbackError(tr("Selected media could not be opened."));return false;}
- if(m_visualizerEnabled){libvlc_media_add_option(media,":audio-visual=visual");libvlc_media_add_option(media,":effect-list=spectrum");}
+ if(!localInfo.exists()&&!url.isLocalFile()){libvlc_media_add_option(media,":network-caching=2000");libvlc_media_add_option(media,":live-caching=2000");}\n if(m_visualizerEnabled){libvlc_media_add_option(media,":audio-visual=visual");libvlc_media_add_option(media,":effect-list=spectrum");}
  libvlc_media_player_set_media(m_player,media);libvlc_media_release(media);
  if(m_equalizerEnabled&&m_equalizer)libvlc_media_player_set_equalizer(m_player,m_equalizer);
  if(libvlc_media_player_play(m_player)<0){emit playbackError(tr("libVLC failed to start playback."));return false;}return true;
