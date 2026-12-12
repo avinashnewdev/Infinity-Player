@@ -1,0 +1,24 @@
+#pragma once
+#include <QJsonArray>
+#include <QString>
+#include <QStringList>
+
+class LibraryStore final {
+public:
+    LibraryStore();
+    QStringList profiles() const;
+    QString activeProfile() const;
+    bool setActiveProfile(const QString &name);
+    void addToLibrary(const QString &location);
+    void addToHistory(const QString &location);
+    bool isFavourite(const QString &location) const;
+    bool toggleFavourite(const QString &location);
+    QStringList libraryItems() const;
+    QStringList historyItems() const;
+    QStringList favouriteItems() const;
+private:
+    QString dataFile() const;
+    QJsonArray readArray(const QString &key) const;
+    void writeArray(const QString &key, const QJsonArray &items) const;
+    void appendUnique(const QString &key, const QString &location, int limit = 0);
+};
