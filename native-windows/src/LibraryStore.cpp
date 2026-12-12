@@ -5,6 +5,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
+#include <QSet>
 #include <QStandardPaths>
 #include <QSettings>
 #include <QRegularExpression>
@@ -98,6 +99,20 @@ bool LibraryStore::setActiveProfile(const QString &name) {
     return true;
 }
 void LibraryStore::addToLibrary(const QString &location) { appendUnique("library", location); }
+void LibraryStore::addManyToLibrary(const QStringList &locations) {
+    QJsonArray items = readArray("library");
+    QSet<QString> existing;
+    for (const auto &value : items) if (value.isString()) existing.insert(value.toString());
+    bool changed = false;
+    for (const QString &location : locations) {
+        const QString normalized = location.trimmed();
+        if (normalized.isEmpty() || existing.contains(normalized)) continue;
+        existing.insert(normalized);
+        items.append(normalized);
+        changed = true;
+    }
+    if (changed) writeArray("library", items);
+}
 void LibraryStore::addToHistory(const QString &location) { appendUnique("history", location, 500); }
 bool LibraryStore::isFavourite(const QString &location) const {
     const auto items = favouriteItems();
