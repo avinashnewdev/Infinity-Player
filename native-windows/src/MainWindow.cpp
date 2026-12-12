@@ -69,6 +69,17 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaCon
  connect(m_speed,qOverload<int>(&QComboBox::activated),this,[this](int i){m_media->setPlaybackRate(m_speed->itemData(i).toFloat());});controls->addWidget(m_speed);
  controls->addWidget(new QLabel(tr("Vol"),root));auto *volume=new QSlider(Qt::Horizontal,root);volume->setRange(0,100);volume->setValue(QSettings().value("audio/volume",80).toInt());volume->setMaximumWidth(90);connect(volume,&QSlider::valueChanged,m_media,&MediaController::setVolume);
  connect(volume,&QSlider::valueChanged,this,[](int v){QSettings().setValue("audio/volume",v);});m_media->setVolume(volume->value());controls->addWidget(volume);layout->addLayout(controls);
+ auto *videoOptions=new QHBoxLayout;
+ videoOptions->addWidget(new QLabel(tr("Zoom"),root));
+ auto *zoom=new QSlider(Qt::Horizontal,root);zoom->setRange(0,400);zoom->setValue(0);zoom->setToolTip(tr("0 = automatic fit; 100 = 1x; 200 = 2x"));zoom->setMaximumWidth(150);
+ connect(zoom,&QSlider::valueChanged,this,&MainWindow::applyVideoZoom);videoOptions->addWidget(zoom);
+ auto *zoomReset=new QPushButton(tr("Reset zoom"),root);connect(zoomReset,&QPushButton::clicked,this,[zoom]{zoom->setValue(0);});videoOptions->addWidget(zoomReset);
+ videoOptions->addWidget(new QLabel(tr("Aspect"),root));auto *aspect=new QComboBox(root);
+ aspect->addItem(tr("Auto"),QString());aspect->addItem("16:9","16:9");aspect->addItem("4:3","4:3");aspect->addItem("1:1","1:1");aspect->addItem("21:9","21:9");
+ connect(aspect,qOverload<int>(&QComboBox::activated),this,[this,aspect](int i){m_media->setAspectRatio(aspect->itemData(i).toString());});videoOptions->addWidget(aspect);
+ videoOptions->addWidget(new QLabel(tr("Crop"),root));auto *crop=new QComboBox(root);
+ crop->addItem(tr("Off"),QString());crop->addItem("16:9","16:9");crop->addItem("4:3","4:3");crop->addItem("1:1","1:1");crop->addItem("21:9","21:9");
+ connect(crop,qOverload<int>(&QComboBox::activated),this,[this,crop](int i){m_media->setCropGeometry(crop->itemData(i).toString());});videoOptions->addWidget(crop);videoOptions->addStretch();layout->addLayout(videoOptions);
  m_status=new QLabel(tr("Native playback shell — awaiting media"),root);m_status->setObjectName(QStringLiteral("status"));layout->addWidget(m_status);setCentralWidget(root);
  m_playlistDock=new QDockWidget(tr("Now Playing / Playlist"),this);m_playlistDock->setObjectName(QStringLiteral("playlistDock"));m_playlistDock->setAllowedAreas(Qt::LeftDockWidgetArea|Qt::RightDockWidgetArea);
  auto *playlistPanel=new QWidget(m_playlistDock);auto *playlistLayout=new QVBoxLayout(playlistPanel);playlistLayout->setContentsMargins(8,8,8,8);
@@ -178,3 +189,5 @@ void MainWindow::savePlaylist(){
  if(!QDir().mkpath(dir))return;QJsonArray entries;for(const QString &path:m_playlistPaths)entries.append(path);
  QFile file(dir+QStringLiteral("/playlist.json"));if(file.open(QIODevice::WriteOnly|QIODevice::Truncate)){file.write(QJsonDocument(entries).toJson(QJsonDocument::Indented));file.close();}
 }
+
+void MainWindow::applyVideoZoom(int value){m_media->setVideoScale(value<=0?0.0f:static_cast<float>(value)/100.0f);}
