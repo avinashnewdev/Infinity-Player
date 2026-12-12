@@ -25,7 +25,7 @@ Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL
 | IPTV-03 | M3U playlist with EXTINF and relative URLs | Local and hosted M3U | Channel names/groups/logos retained; relative URLs resolve; double-click plays | Not run on target PC |
 | IPTV-04 | HLS master playlist | HTTP(S) M3U8 | Master manifest is treated as one stream; playback selects a rendition | Not run on target PC |
 | IPTV-05 | Remote M3U URL import | HTTP(S) M3U | Network request completes, channels appear in visible playlist dock, selected channel plays in Now Playing | Not run on target PC |
-| YT-06 | Public YouTube video | Standard watch URL and youtu.be URL | Resolver returns a direct muxed stream and libVLC displays video with audio; extraction failures are visible | Not run on target PC |
+| YT-06 | Public YouTube video | Standard watch URL and youtu.be URL at Best/360p/480p/720p/1080p caps | Resolver returns a direct muxed stream within the selected cap and libVLC displays video with audio; extraction failures are visible | Not run on target PC |
 | YT-07 | YouTube playlist URL | Playlist URL | Playlist entries are enumerated, visible in Now Playing and individually playable | Not run on target PC |
 | SUB-05 | External SRT/VTT and embedded subtitles | Local file | Subtitle appears and can be turned off | Not run on target PC |
 | HEVC-SW-06 | HEVC Main/Main10 sample | Force software decode | Video plays or explicit decoder error recorded; CPU use captured | Not run on target PC |
