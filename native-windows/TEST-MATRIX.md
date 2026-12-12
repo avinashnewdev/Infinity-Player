@@ -24,6 +24,9 @@ Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL
 | APP-01 | GUI startup | Launch from Windows Explorer | Application opens without a console window; closing a separate terminal does not terminate it | Not run on target PC |
 | APP-02 | Fullscreen auto-hide | Enter fullscreen, leave cursor idle 5 seconds, then move it | Controls and cursor hide; moving mouse reveals controls; Esc exits fullscreen | Not run on target PC |
 |---|---|---|---|---|
+| UI-03 | Mini Player | Start local video, open Mini Player, resize main window, close mini window | Video stays in mini window, transport works, video returns to main surface after close | Not run on target PC |
+| EPG-01 | XMLTV guide | Import valid XMLTV file with UTC and offset timestamps | Current/upcoming programme list appears in local time; search filters channel/title | Not run on target PC |
+| DIAG-01 | Playback diagnostics | Open Settings → Open playback diagnostics log | Local warning/error log opens; signed URLs/tokens are redacted before sharing | Not run on target PC |
 | HLS-01 | HLS VOD with AAC audio | HTTP(S) M3U8 | Stable video and audible audio, no repeated buffering | Not run on target PC |
 | HLS-02 | HLS live with alternate audio renditions | HTTP(S) M3U8 | Track list refreshes when ES tracks appear; each selectable track produces audio | Not run on target PC |
 | IPTV-03 | M3U playlist with EXTINF and relative URLs | Local and hosted M3U | Channel names/groups/logos retained; relative URLs resolve; double-click plays | Not run on target PC |
