@@ -30,6 +30,7 @@ Run from the repository root in PowerShell:
 - Native navigation pages for Home, Master Search, Audio, Video, Now Playing, Library, Equalizer, Settings, IPTV and Online Video.
 - Searchable Library, Recently Played and Favourites manager; recursive folder scanning (up to 10,000 media files per scan).
 - Dedicated native navigation pages for Recently Played history and Favourites, with searchable lists and double-click / Play selected actions.
+- Profile selector with create/delete controls; media Library, History and Favourites lists include play, favourite-toggle and remove actions.
 - Profile manager with create, switch and delete (Default protected); profile-isolated library, history, favourites and playlist JSON stores.
 - M3U/M3U8 import with EXTINF titles, group-title, tvg-logo, tvg-id, relative URL resolution, bounded logo downloads and backward-compatible playlist persistence.
 - M3U export preserves tvg-id; playlist reorder, remove, previous/next, repeat, clear and profile-specific persistence.
