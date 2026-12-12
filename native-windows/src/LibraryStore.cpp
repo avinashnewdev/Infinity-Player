@@ -9,6 +9,7 @@
 #include <QStandardPaths>
 #include <QSettings>
 #include <QRegularExpression>
+#include <QDir>
 
 LibraryStore::LibraryStore() {
     if (profiles().isEmpty()) {
@@ -70,6 +71,21 @@ QString LibraryStore::activeProfile() const {
     QSettings settings;
     return settings.value("profiles/active", QStringLiteral("Default")).toString();
 }
+bool LibraryStore::removeProfile(const QString &name) {
+    const QString clean = name.trimmed();
+    if (clean.isEmpty() || clean == QStringLiteral("Default")) return false;
+    QSettings settings;
+    QStringList names = profiles();
+    if (!names.contains(clean)) return false;
+    names.removeAll(clean);
+    settings.setValue("profiles/names", names);
+    if (activeProfile() == clean) settings.setValue("profiles/active", QStringLiteral("Default"));
+    QString safe = clean;
+    safe.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_-]")), QStringLiteral("_"));
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/profiles/") + safe;
+    QDir(dir).removeRecursively();
+    return true;
+}
 bool LibraryStore::setActiveProfile(const QString &name) {
     const QString clean = name.trimmed();
     if (clean.isEmpty()) return false;
@@ -101,6 +117,22 @@ static QStringList toStrings(const QJsonArray &array) {
     QStringList result;
     for (const auto &value : array) if (value.isString()) result.append(value.toString());
     return result;
+}
+void LibraryStore::removeFromLibrary(const QString &location) {
+    QJsonArray items = readArray("library");
+    for (int i = items.size() - 1; i >= 0; --i) if (items.at(i).toString() == location) items.removeAt(i);
+    writeArray("library", items);
+}
+void LibraryStore::removeFromHistory(const QString &location) {
+    QJsonArray items = readArray("history");
+    for (int i = items.size() - 1; i >= 0; --i) if (items.at(i).toString() == location) items.removeAt(i);
+    writeArray("history", items);
+}
+void LibraryStore::clearHistory() { writeArray("history", QJsonArray{}); }
+void LibraryStore::removeFavourite(const QString &location) {
+    QJsonArray items = readArray("favourites");
+    for (int i = items.size() - 1; i >= 0; --i) if (items.at(i).toString() == location) items.removeAt(i);
+    writeArray("favourites", items);
 }
 QStringList LibraryStore::libraryItems() const { return toStrings(readArray("library")); }
 QStringList LibraryStore::historyItems() const { return toStrings(readArray("history")); }
