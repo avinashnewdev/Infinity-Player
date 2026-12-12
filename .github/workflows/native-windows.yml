@@ -65,6 +65,13 @@ jobs:
           Get-ChildItem $env:VLC_ROOT -Filter "*.dll" -File | Copy-Item -Destination "native-windows/build/Release" -Force
           Copy-Item "$env:VLC_ROOT/plugins" "native-windows/build/Release/plugins" -Recurse -Force
 
+      - name: Generate dependency inventory and package notices
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Generate-Dependency-Manifest.ps1 -RuntimeDirectory "native-windows/build/Release" -OutputFile "native-windows/build/Release/DEPENDENCY-MANIFEST.json"
+          Copy-Item "native-windows/THIRD-PARTY-NOTICES.md" "native-windows/build/Release/THIRD-PARTY-NOTICES.md"
+          Copy-Item "native-windows/TEST-MATRIX.md" "native-windows/build/Release/TEST-MATRIX.md"
+
       - name: Create portable ZIP
         shell: pwsh
         run: |
