@@ -288,7 +288,7 @@ void MainWindow::refreshSynchronizedLyrics(){
  for(int i=0;i<m_lyricsLines.size();++i){if(m_lyricsLines.at(i).first<=position)current=i;else break;}
  if(current<0){m_lyricsLabel->setText(m_lyricsLines.first().second);return;}
  QString display=m_lyricsLines.at(current).second;
- if(current+1<m_lyricsLines.size())display+=QStringLiteral("\\n")+m_lyricsLines.at(current+1).second;
+ if(current+1<m_lyricsLines.size())display+=QStringLiteral("\n")+m_lyricsLines.at(current+1).second;
  m_lyricsLabel->setText(display);
 }
 void MainWindow::showNowPlaying(){if(m_pages)m_pages->setCurrentIndex(0);if(m_navigation){for(int row=0;row<m_navigation->count();++row){if(m_navigation->item(row)->data(Qt::UserRole).toInt()==0){if(m_navigation->currentRow()!=row)m_navigation->setCurrentRow(row);break;}}}}
