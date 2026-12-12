@@ -146,7 +146,32 @@ void MainWindow::applyNativeTheme(){
  const QString surface=light?QStringLiteral("#ffffff"):QStringLiteral("#24283a");
  const QString border=light?QStringLiteral("#cfd4e2"):QStringLiteral("#3a4059");
  const QString hover=light?QStringLiteral("#e0e5f2"):QStringLiteral("#343b55");
- const QString style=QStringLiteral("QMainWindow,QWidget{background:%1;color:%2;font-family:\"Figtree\",\"Segoe UI\";} QLabel#brand{color:%2;font-size:20px;font-weight:800;letter-spacing:2px;} QWidget#videoSurface{background:#05060a;border:1px solid %3;border-radius:18px;} QLabel#status{color:%4;padding:4px;} QPushButton,QComboBox,QLineEdit{background:%5;color:%2;border:1px solid %3;border-radius:10px;padding:8px 12px;} QPushButton:hover{background:%6;} QListWidget{background:%5;border:1px solid %3;border-radius:12px;} QSlider::groove:horizontal{height:5px;background:%3;border-radius:2px;} QSlider::handle:horizontal{background:#8d7cff;width:14px;margin:-5px 0;border-radius:7px;}").arg(bg,fg,border,light?QStringLiteral("#596174"):QStringLiteral("#9da5bd"),surface,hover);
+ const QString style=QStringLiteral(
+  "QMainWindow{background:%1;color:%2;}"
+  "QWidget{color:%2;font-family:\"Figtree\",\"Segoe UI\";background:transparent;}"
+  "QWidget#videoSurface{background:#05060a;border:1px solid %4;border-radius:22px;}"
+  "QLabel#brand{color:%7;font-size:21px;font-weight:900;letter-spacing:1px;padding:3px 8px;}"
+  "QLabel#status{color:%2;padding:6px 8px;}"
+  "QDockWidget{background:%3;border:1px solid %4;border-radius:20px;}"
+  "QDockWidget::title{background:%3;padding:12px 14px;font-size:14px;font-weight:800;border-bottom:1px solid %4;}"
+  "QPushButton{background:%5;color:%2;border:1px solid %4;border-radius:14px;padding:9px 14px;font-weight:700;}"
+  "QPushButton:hover{background:%6;border-color:%7;}"
+  "QPushButton:pressed{background:%7;color:#10131a;padding-top:11px;padding-bottom:7px;}"
+  "QComboBox,QLineEdit{background:%5;color:%2;border:1px solid %4;border-radius:14px;padding:9px 12px;selection-background-color:%7;}"
+  "QComboBox QAbstractItemView{background:%3;color:%2;border:1px solid %4;selection-background-color:%6;}"
+  "QListWidget{background:%5;border:1px solid %4;border-radius:16px;padding:6px;outline:0;}"
+  "QListWidget::item{padding:9px 10px;border-radius:10px;}"
+  "QListWidget::item:hover{background:%6;}"
+  "QListWidget::item:selected{background:%7;color:#10131a;}"
+  "QMenu{background:%3;color:%2;border:1px solid %4;padding:6px;}"
+  "QMenu::item{padding:8px 24px;border-radius:8px;}"
+  "QMenu::item:selected{background:%6;}"
+  "QSlider::groove:horizontal{height:5px;background:%4;border-radius:3px;}"
+  "QSlider::handle:horizontal{background:%7;width:15px;margin:-5px 0;border-radius:8px;}"
+  "QScrollBar:vertical{background:transparent;width:10px;margin:2px;}"
+  "QScrollBar::handle:vertical{background:%4;border-radius:5px;min-height:28px;}"
+  "QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;}"
+ ).arg(bg,fg,light?QStringLiteral("rgba(255,255,255,0.92)"):QStringLiteral("rgba(22,26,38,0.94)"),border,surface,hover,light?QStringLiteral("#8b75e6"):QStringLiteral("#A78BFA"));
  setStyleSheet(style);
 }
 void MainWindow::chooseFile(){const QString p=QFileDialog::getOpenFileName(this,tr("Open media"),QString(),tr("Media (*.mp4 *.mkv *.mov *.avi *.mp3 *.flac *.wav *.m3u *.m3u8 *.ts);;All files (*)"));if(!p.isEmpty())openFile(p);}
