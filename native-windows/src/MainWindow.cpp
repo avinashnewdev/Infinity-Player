@@ -43,6 +43,7 @@
 #include <QEvent>
 #include <QSignalBlocker>
 #include <functional>
+#include <algorithm>
 #include <QVBoxLayout>
 #include <QWidget>
 #include <QUrl>
