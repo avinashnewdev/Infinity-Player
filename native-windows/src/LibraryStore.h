@@ -9,6 +9,11 @@ public:
     QStringList profiles() const;
     QString activeProfile() const;
     bool setActiveProfile(const QString &name);
+    bool removeProfile(const QString &name);
+    void removeFromLibrary(const QString &location);
+    void removeFromHistory(const QString &location);
+    void clearHistory();
+    void removeFavourite(const QString &location);
     void addToLibrary(const QString &location);
     void addToHistory(const QString &location);
     bool isFavourite(const QString &location) const;
