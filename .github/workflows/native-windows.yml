@@ -65,6 +65,21 @@ jobs:
           Get-ChildItem $env:VLC_ROOT -Filter "*.dll" -File | Copy-Item -Destination "native-windows/build/Release" -Force
           Copy-Item "$env:VLC_ROOT/plugins" "native-windows/build/Release/plugins" -Recurse -Force
 
+      - name: Install verified native YouTube resolver
+        shell: pwsh
+        run: |
+          $release = "native-windows/build/Release"
+          $helper = Join-Path $release "yt-dlp.exe"
+          Invoke-WebRequest "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/yt-dlp.exe" -OutFile $helper
+          $actual = (Get-FileHash $helper -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = "ac8abef21e2c2a6a341cff7969b05497aad40390b22beb5ab1bd1cdcf8792df5"
+          if ($actual -ne $expected) { throw "yt-dlp SHA-256 mismatch: $actual" }
+          Invoke-WebRequest "https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.12.06/LICENSE" -OutFile (Join-Path $release "yt-dlp-LICENSE.txt")
+          Invoke-WebRequest "https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.12.06/THIRD_PARTY_LICENSES.txt" -OutFile (Join-Path $release "yt-dlp-THIRD-PARTY-LICENSES.txt")
+          Copy-Item "native-windows/YT-DLP-NOTICE.md" (Join-Path $release "YT-DLP-NOTICE.md")
+          $version = & $helper --version
+          if ($LASTEXITCODE -ne 0 -or $version -ne "2026.12.06") { throw "yt-dlp version smoke test failed: $version" }
+
       - name: Generate dependency inventory and package notices
         shell: pwsh
         run: |
