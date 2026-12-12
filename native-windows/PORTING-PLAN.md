@@ -26,7 +26,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 - Video zoom, aspect-ratio and crop-geometry controls.
 - Persistent Dark/Light theme setting, glass surface intensity (full/reduced/solid) and Aurora Purple/Mint/Rose accent selection.
 - Automatic hardware decode or software-only decode mode selection for subsequently opened media. The selected mode is not proof of the actual GPU path.
-- Searchable Media Library, Recently Played and Favourites management with add/remove/clear actions.
+- Searchable Media Library, Recently Played and Favourites management with add/remove/clear actions, plus recursive folder indexing capped at 10,000 media files per scan.
 - Profile manager: create, switch and delete profiles; Default is protected. Library, history, favourites and playlists are isolated by profile. Profile directory keys include a hash to avoid sanitized-name collisions.
 - Migration of the earlier shared library JSON into the Default profile.
 - Persistent playlist dock, local M3U/M3U8 import, remote HTTP(S) M3U/M3U8 import, EXTINF channel names, relative URL resolution, HLS manifest entries, add/remove, previous/next, repeat, automatic next-track and M3U export.
@@ -44,7 +44,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 ## Remaining implementation work
 
 1. **Visual parity:** the native navigation and main screens are an initial port, not a pixel-perfect conversion. Finish all original panels, modals, settings, animations, artwork, folder scanning, lyrics, playlists and profile avatar/bio features.
-2. **Library/Profiles:** finish folder indexing, playlist grouping/reordering/editing, export/import of profile data, profile-specific preferences and complete metadata management.
+2. **Library/Profiles:** finish background folder indexing with progress/cancellation, playlist reordering/editing, export/import of profile data, profile-specific preferences and complete metadata management.
 3. **IPTV/HLS:** finish playlist grouping and management, then test real HLS VOD/live streams, alternate audio renditions, reconnects, audio sync and subtitle tracks on Windows 11.
 4. **Audio/visualizer:** verify equalizer, spectrum module and audio output against real local and network audio.
 5. **Video controls:** verify zoom, crop, aspect ratio, fullscreen and remaining original player functions on target hardware.
