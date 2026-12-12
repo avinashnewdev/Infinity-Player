@@ -9,7 +9,7 @@ This matrix separates automated build checks from real playback checks. A green 
 | Qt/MSVC configure and compile | Release executable produced | GitHub Actions workflow |
 | Qt runtime deployment | Required Qt DLLs and platform plugins deployed | windeployqt step |
 | VLC runtime deployment | libVLC DLLs and VLC plugins copied | Workflow step |
-| YouTube resolver | yt-dlp binary SHA-256 and version verified; helper starts | Workflow step |
+| YouTube resolver | yt-dlp SHA-256/version and Deno SHA-256/version verified; helper starts with Deno runtime | Workflow step |
 | Windows GUI subsystem | Application launches without a console window | CMake target property; verify on Windows 11 |
 | Portable package | ZIP created | Compress-Archive step |
 | Installer package | Inno Setup EXE created | ISCC.exe step |
