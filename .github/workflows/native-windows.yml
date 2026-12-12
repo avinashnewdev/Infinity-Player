@@ -111,7 +111,8 @@ jobs:
           Invoke-WebRequest "https://raw.githubusercontent.com/denoland/deno/v2.9.9/LICENSE.md" -OutFile "native-windows/build/Release/deno-LICENSE.md"
           Copy-Item "native-windows/DENO-NOTICE.md" "native-windows/build/Release/DENO-NOTICE.md"
           $version = & "native-windows/build/Release/deno.exe" --version
-          if ($LASTEXITCODE -ne 0 -or $version -notmatch "deno 2\.9\.9") { throw "Deno version smoke test failed: $version" }
+          $versionText = $version -join " "
+          if ($LASTEXITCODE -ne 0 -or $versionText -notmatch "deno 2\.9\.9") { throw "Deno version smoke test failed: $versionText" }
 
       - name: Generate dependency inventory and package notices
         shell: pwsh
