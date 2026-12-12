@@ -49,3 +49,17 @@ All rights not expressly granted are reserved by the copyright owner.
 
 This notice is not legal advice. The effect and enforceability of its terms
 depend on applicable law and the facts of each use.
+
+
+8. THIRD-PARTY COMPONENTS
+This proprietary notice applies only to original Infinity Player materials owned by
+the copyright owner. It does not claim ownership of, or grant or restrict rights
+in, Qt, libVLC, VLC plugins, FFmpeg, codecs, fonts, or any other third-party
+component. Those components are distributed, if at all, under their own separate
+licences and notices. Where a third-party licence grants recipients rights that
+differ from or conflict with this proprietary notice, the third-party licence
+governs that component and nothing in this notice limits those rights.
+
+The presence of this proprietary notice does not establish that a particular
+binary package is cleared for redistribution. See native-windows/THIRD-PARTY-
+NOTICES.md for the current dependency audit and release blockers.
