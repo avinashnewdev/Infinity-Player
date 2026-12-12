@@ -6,7 +6,7 @@ $ErrorActionPreference = "Stop"
 if (!(Test-Path $RuntimeDirectory)) { throw "Runtime directory not found: $RuntimeDirectory" }
 $root = (Resolve-Path $RuntimeDirectory).Path
 $items = Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object {
-  $_.Extension -ieq ".dll" -or $_.FullName -match "[\\/]plugins[\\/]"
+  $_.Extension -ieq ".dll" -or $_.Name -ieq "yt-dlp.exe" -or $_.FullName -match "[\\/]plugins[\\/]"
 } | Sort-Object FullName
 $manifest = foreach ($item in $items) {
   $relative = $item.FullName.Substring($root.Length).TrimStart([IO.Path]::DirectorySeparatorChar)
