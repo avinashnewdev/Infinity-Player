@@ -1,0 +1,24 @@
+# Native Windows release clearance gate
+
+**Status: BLOCKED — internal CI validation only. Do not publish or distribute the installer or portable ZIP.**
+
+This document is a release checklist, not a legal opinion. The current CI job deliberately keeps artifact uploads disabled unless the repository variable `ALLOW_NATIVE_TEST_ARTIFACTS` is explicitly enabled. Keep it disabled until every applicable item below has been reviewed and recorded.
+
+## Required clearance
+
+- [ ] **Qt 6.8.3:** confirm the exact Qt modules and plugins shipped, dynamic-linking compliance, corresponding source or written offer, license copies, relinking rights and installation information required by the selected LGPL/GPL terms.
+- [ ] **libVLC 3.0.24:** review the exact libVLC build, headers, import libraries and runtime terms. Do not assume that every VLC plugin has the same license.
+- [ ] **VLC plugin DLLs:** produce a per-file inventory mapping every shipped plugin DLL to its upstream component, version, license, source location and obligations. The current workflow copies the complete upstream `plugins` directory; that is not cleared for proprietary redistribution.
+- [ ] **Codec plugins:** specifically review x264, x265, FAAD2 and every libavcodec/demux/access plugin actually included. Do not ship GPL or non-commercial-only components in a proprietary package without a compatible licensing route and required compliance.
+- [ ] **yt-dlp:** review the exact pinned Windows executable, bundled third-party licenses, corresponding source availability and GPLv3+ obligations. It is launched as a separate process, but that alone is not a legal clearance of the combined installer.
+- [ ] **Deno:** retain the upstream MIT license and notice for the pinned runtime.
+- [ ] **Microsoft Visual C++ runtime:** verify every redistributed runtime DLL and the bootstrapper against the applicable Visual Studio license terms and REDIST list. Authenticode verifies publisher/integrity, not redistribution permission.
+- [ ] **Patent/territory review:** assess H.264/AAC/HEVC patent licensing and any other codec patent obligations in each intended distribution territory.
+- [ ] **Final package audit:** regenerate the dependency manifest from the exact installer and portable ZIP, compare it with the approved allowlist, and retain the signed-off report.
+
+## Release rule
+
+1. CI build and smoke-test success does not equal licensing approval.
+2. Never turn on public artifact upload merely because the build passes.
+3. After legal review, replace broad runtime copying with an approved, minimal plugin allowlist and regenerate all notices.
+4. Keep the public release blocked until the allowlist, notices, source offers, redistribution rights and patent review are complete.
