@@ -90,6 +90,25 @@ jobs:
           Get-ChildItem $env:VLC_ROOT -Filter "*.dll" -File | Copy-Item -Destination "native-windows/build/Release" -Force
           Copy-Item "$env:VLC_ROOT/plugins" "native-windows/build/Release/plugins" -Recurse -Force
 
+      - name: Download and verify Microsoft Visual C++ Redistributable
+        shell: pwsh
+        run: |
+          $redist = "native-windows/build/Release/vc_redist.x64.exe"
+          Invoke-WebRequest "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile $redist
+          $signature = Get-AuthenticodeSignature $redist
+          if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "Microsoft Corporation") {
+            throw "Microsoft Visual C++ Redistributable signature validation failed."
+          }
+          $version = (Get-Item $redist).VersionInfo.ProductVersion
+          if (!$version) { throw "Could not read Visual C++ Redistributable version." }
+          Write-Host "Verified Microsoft-signed Visual C++ Redistributable version: $version"
+          @"
+          Microsoft Visual C++ Redistributable (x64)
+          Microsoft-signed official installer. Bundled as an application prerequisite.
+          Installed only when the supported x64 runtime is not already present.
+          Microsoft redistribution guidance: https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
+          "@ | Set-Content "native-windows/build/Release/MICROSOFT-VISUAL-CPP-RUNTIME-NOTICE.txt" -Encoding UTF8
+
       - name: Install verified native YouTube resolver
         shell: pwsh
         run: |
@@ -173,10 +192,12 @@ jobs:
           $install = Start-Process -FilePath $installer -ArgumentList @("/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$installDir") -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "Silent installer failed with exit code $($install.ExitCode)." }
           $app = Join-Path $installDir "InfinityPlayer.exe"
-          foreach ($required in @("libvlc.dll","yt-dlp.exe","deno.exe","vcruntime140.dll","msvcp140.dll","plugins")) {
+          foreach ($required in @("libvlc.dll","yt-dlp.exe","deno.exe","vc_redist.x64.exe","MICROSOFT-VISUAL-CPP-RUNTIME-NOTICE.txt","plugins")) {
             if (!(Test-Path (Join-Path $installDir $required))) { throw "Installed runtime component missing: $required" }
           }
           if (!(Test-Path $app)) { throw "Installed application executable missing." }
+          $vcRuntime = Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -ErrorAction SilentlyContinue
+          if (!$vcRuntime -or $vcRuntime.Installed -ne 1) { throw "Microsoft Visual C++ x64 runtime prerequisite is not installed." }
           $process = Start-Process -FilePath $app -PassThru
           Start-Sleep -Seconds 5
           $process.Refresh()
