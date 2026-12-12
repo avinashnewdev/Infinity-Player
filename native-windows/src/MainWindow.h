@@ -8,7 +8,7 @@ class MainWindow final:public QMainWindow{
  Q_OBJECT
 public: explicit MainWindow(QWidget *parent=nullptr);void openFile(const QString &path);
 protected:void resizeEvent(QResizeEvent *event)override;void closeEvent(QCloseEvent *event)override;
-private:void chooseFile();void openNetworkUrl();void clearPlaylist();void chooseSubtitle();void openEqualizer();void applyNativeTheme();void refreshPlaybackUi();void refreshTrackMenus();void addPlaylistFiles();void removePlaylistItem();void loadPlaylist();void savePlaylist();void playPlaylistRow(int row);void playNextPlaylistItem();void playPreviousPlaylistItem();void applyVideoZoom(int value);void exportPlaylist();
+private:void chooseFile();void openNetworkUrl();void clearPlaylist();void chooseSubtitle();void openEqualizer();void applyNativeTheme();void refreshPlaybackUi();void refreshTrackMenus();void addPlaylistFiles();void removePlaylistItem();void loadPlaylist();void savePlaylist();void playPlaylistRow(int row);void playNextPlaylistItem();void playPreviousPlaylistItem();void applyVideoZoom(int value);void exportPlaylist();void showLibraryManager();
  QWidget *m_videoSurface=nullptr;QLabel *m_status=nullptr;QLabel *m_timeLabel=nullptr;QSlider *m_seek=nullptr;
  QComboBox *m_audioTracks=nullptr;QComboBox *m_subtitleTracks=nullptr;QComboBox *m_videoTracks=nullptr;QComboBox *m_speed=nullptr;
  QTimer *m_refreshTimer=nullptr;MediaController *m_media=nullptr;QListWidget *m_playlist=nullptr;QDockWidget *m_playlistDock=nullptr;QStringList m_playlistPaths;QString m_currentMediaLocation;LibraryStore m_library;int m_currentPlaylistRow=-1;bool m_userSeeking=false;bool m_repeatPlaylist=false;
