@@ -28,7 +28,7 @@ A Windows GitHub Actions workflow builds this branch, deploys Qt/libVLC runtime 
 - Selectable automatic hardware decode or software-only decode mode (change applies to subsequently opened media)
 - VLC audio spectrum visualizer toggle (applies to subsequent media; runtime/plugin validation pending)
 - Native left navigation with Home, Master Search, Audio, Video, Now Playing, Library, Equalizer, Settings, IPTV and Online Video pages
-- Searchable Library, Recently Played and Favourites manager with add/remove/clear actions
+- Searchable Library, Recently Played and Favourites manager with add/remove/clear actions, plus recursive folder scanning (up to 10,000 media files per scan)
 - Profile manager with create, switch and delete (Default protected); profile-isolated library, history, favourites and playlist JSON stores
 - Remote M3U/M3U8 URL import with EXTINF channel names, group-title, tvg-logo, relative URL resolution, bounded logo thumbnails and backward-compatible playlist persistence; imported channels are shown in the Now Playing playlist dock
 - Native YouTube single-video URL resolution and flat playlist import through the separately launched, checksum-pinned yt-dlp helper with bundled Deno JavaScript runtime; selected video streams are handed to libVLC without WebView/Electron
