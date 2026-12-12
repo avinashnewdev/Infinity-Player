@@ -24,7 +24,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 - libVLC 10-band equalizer with enable/disable, reset and persistent band settings.
 - VLC spectrum visualizer option for subsequent media.
 - Video zoom, aspect-ratio and crop-geometry controls.
-- Persistent Dark/Light theme setting.
+- Persistent Dark/Light theme setting, glass surface intensity (full/reduced/solid) and Aurora Purple/Mint/Rose accent selection.
 - Automatic hardware decode or software-only decode mode selection for subsequently opened media. The selected mode is not proof of the actual GPU path.
 - Searchable Media Library, Recently Played and Favourites management with add/remove/clear actions.
 - Profile manager: create, switch and delete profiles; Default is protected. Library, history, favourites and playlists are isolated by profile. Profile directory keys include a hash to avoid sanitized-name collisions.
