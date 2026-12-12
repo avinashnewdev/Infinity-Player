@@ -45,6 +45,8 @@
 #include <QNetworkRequest>
 #include <QNetworkReply>
 #include <QProcess>
+#include <QUrlQuery>
+#include <QJsonObject>
 #include <QCoreApplication>
 
 static QString profileDataDirectory(){QString profile=QSettings().value("profiles/active",QStringLiteral("Default")).toString().trimmed();if(profile.isEmpty())profile=QStringLiteral("Default");QString safe=profile;safe.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_-]")),QStringLiteral("_"));const QByteArray digest=QCryptographicHash::hash(profile.toUtf8(),QCryptographicHash::Sha256).toHex().left(10);const QString dir=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+QStringLiteral("/profiles/")+safe+QLatin1Char('-')+QString::fromLatin1(digest);QDir().mkpath(dir);return dir;}
@@ -172,9 +174,28 @@ void MainWindow::resolveYouTubeUrl(const QString &url){
  connect(process,&QProcess::errorOccurred,this,[this,process](QProcess::ProcessError error){if(error==QProcess::FailedToStart&&m_ytdlpProcess==process){m_ytdlpProcess=nullptr;m_status->setText(tr("Could not start the YouTube stream helper."));QMessageBox::warning(this,tr("YouTube playback"),tr("The bundled yt-dlp helper could not be started."));process->deleteLater();}});
  m_status->setText(tr("Resolving YouTube stream…"));process->start(executable,QStringList{QStringLiteral("--no-warnings"),QStringLiteral("--no-playlist"),QStringLiteral("--no-cache-dir"),QStringLiteral("--socket-timeout"),QStringLiteral("20"),QStringLiteral("--format"),QStringLiteral("best[protocol^=http][vcodec!=none][acodec!=none]/best"),QStringLiteral("--get-url"),url});
 }
+void MainWindow::resolveYouTubePlaylist(const QString &url){
+ const QString executable=QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("yt-dlp.exe"));
+ if(!QFileInfo::exists(executable)){QMessageBox::warning(this,tr("YouTube playlist"),tr("The YouTube stream helper is missing from this package."));return;}
+ if(m_ytdlpProcess){if(m_ytdlpProcess->state()!=QProcess::NotRunning)m_ytdlpProcess->kill();m_ytdlpProcess->deleteLater();m_ytdlpProcess=nullptr;}
+ auto *process=new QProcess(this);m_ytdlpProcess=process;process->setProcessChannelMode(QProcess::SeparateChannels);
+ connect(process,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,[this,process,url](int exitCode,QProcess::ExitStatus status){
+  const QByteArray output=process->readAllStandardOutput();const QString errors=QString::fromUtf8(process->readAllStandardError()).trimmed();
+  if(m_ytdlpProcess!=process){process->deleteLater();return;}m_ytdlpProcess=nullptr;process->deleteLater();
+  QJsonParseError parseError;const QJsonDocument doc=QJsonDocument::fromJson(output,&parseError);
+  if(status!=QProcess::NormalExit||exitCode!=0||parseError.error!=QJsonParseError::NoError||!doc.isObject()){
+   QMessageBox::warning(this,tr("YouTube playlist"),tr("Could not read this YouTube playlist. It may be private, unavailable or region-restricted.\n\nDetails: %1").arg(errors.left(1600)));return;
+  }
+  const QJsonArray entries=doc.object().value(QStringLiteral("entries")).toArray();int added=0;
+  for(const QJsonValue &value:entries){if(!value.isObject()||m_playlistPaths.size()>=500)continue;const QJsonObject entry=value.toObject();QString videoUrl=entry.value(QStringLiteral("webpage_url")).toString();const QString id=entry.value(QStringLiteral("id")).toString();if(videoUrl.isEmpty()&&!id.isEmpty())videoUrl=QStringLiteral("https://www.youtube.com/watch?v=")+id;if(videoUrl.isEmpty()||m_playlistPaths.contains(videoUrl))continue;const QUrl video(videoUrl);if(video.host().isEmpty())continue;const QString title=entry.value(QStringLiteral("title")).toString();m_playlistPaths.append(videoUrl);auto *item=new QListWidgetItem(title.isEmpty()?videoUrl:title,m_playlist);item->setToolTip(videoUrl);item->setData(Qt::UserRole,videoUrl);++added;}
+  savePlaylist();showNowPlaying();if(m_playlistDock)m_playlistDock->show();m_status->setText(tr("%1 YouTube playlist entries imported (maximum 500).").arg(added));
+ });
+ connect(process,&QProcess::errorOccurred,this,[this,process](QProcess::ProcessError error){if(error==QProcess::FailedToStart&&m_ytdlpProcess==process){m_ytdlpProcess=nullptr;QMessageBox::warning(this,tr("YouTube playlist"),tr("The bundled yt-dlp helper could not be started."));process->deleteLater();}});
+ m_status->setText(tr("Loading YouTube playlist…"));process->start(executable,QStringList{QStringLiteral("--no-warnings"),QStringLiteral("--flat-playlist"),QStringLiteral("--dump-single-json"),QStringLiteral("--no-cache-dir"),QStringLiteral("--socket-timeout"),QStringLiteral("20"),url});
+}
 void MainWindow::openFile(const QString &p){
  const QUrl parsed(p);const QString host=parsed.host().toLower();const bool youtube=(host==QStringLiteral("youtu.be")||host.endsWith(QStringLiteral(".youtube.com"))||host==QStringLiteral("youtube.com")||host==QStringLiteral("www.youtube-nocookie.com"));
- if(youtube){resolveYouTubeUrl(p);return;}
+ if(youtube){const QUrlQuery query(parsed);if(parsed.path().endsWith(QStringLiteral("/playlist"))&&query.hasQueryItem(QStringLiteral("list")))resolveYouTubePlaylist(p);else resolveYouTubeUrl(p);return;}
  if(m_media->open(p,m_pendingYouTubeUrl.isEmpty()?QString():QStringLiteral("https://www.youtube.com/"))){const QString historyLocation=m_pendingYouTubeUrl.isEmpty()?p:m_pendingYouTubeUrl;m_pendingYouTubeUrl.clear();m_currentMediaLocation=historyLocation;if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(historyLocation)?tr("★ Favourited"):tr("☆ Favourite"));m_library.addToLibrary(historyLocation);m_library.addToHistory(historyLocation);for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();showNowPlaying();if(m_playlistDock&&!m_playlistPaths.isEmpty())m_playlistDock->show();m_status->setText(tr("Opening: %1").arg(historyLocation));QTimer::singleShot(1200,this,&MainWindow::refreshTrackMenus);}else{m_pendingYouTubeUrl.clear();}
 }
 void MainWindow::refreshTrackMenus(){m_videoTracks->clear();for(const auto&t:m_media->videoTracks())m_videoTracks->addItem(t.second,t.first);m_audioTracks->clear();for(const auto&t:m_media->audioTracks())m_audioTracks->addItem(t.second,t.first);m_subtitleTracks->clear();m_subtitleTracks->addItem(tr("Off"),-1);for(const auto&t:m_media->subtitleTracks())m_subtitleTracks->addItem(t.second,t.first);}
