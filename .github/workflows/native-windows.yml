@@ -114,6 +114,17 @@ jobs:
           $versionText = $version -join " "
           if ($LASTEXITCODE -ne 0 -or $versionText -notmatch "deno 2\.9\.9") { throw "Deno version smoke test failed: $versionText" }
 
+      - name: Best-effort YouTube extraction smoke test (URL redacted)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $release = (Resolve-Path "native-windows/build/Release").Path
+          $env:PATH = "$release;$env:PATH"
+          $helper = Join-Path $release "yt-dlp.exe"
+          $output = & $helper --js-runtimes deno --no-warnings --no-playlist --socket-timeout 15 --format "best[protocol^=http][vcodec!=none][acodec!=none]/best" --get-url "https://www.youtube.com/watch?v=BaW_jenozKc" 2>$null
+          if ($LASTEXITCODE -ne 0 -or !$output) { Write-Warning "YouTube extraction was blocked or unavailable on this runner; no stream URL was logged." }
+          else { Write-Host "YouTube extraction succeeded; signed stream URL intentionally redacted." }
+
       - name: Generate dependency inventory and package notices
         shell: pwsh
         run: |
