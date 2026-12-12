@@ -24,7 +24,7 @@ $checks = @(
   @{ Name="Video zoom preference persistence"; Pattern='video/zoom'; Text=$main },
   @{ Name="Aspect ratio preference persistence"; Pattern='video/aspectRatio'; Text=$main },
   @{ Name="Crop geometry preference persistence"; Pattern='video/cropGeometry'; Text=$main },
-  @{ Name="Folder indexing uses background worker"; Pattern='QtConcurrent::run.*QFutureWatcher.*cancelled'; Text=$main },
+  @{ Name="Folder indexing uses background worker"; Pattern='QFutureWatcher.*QtConcurrent::run.*cancelled'; Text=$main },
   @{ Name="Folder indexing supports cancellation"; Pattern='QProgressDialog.*canceled.*cancelled.store\(true\)'; Text=$main },
   @{ Name="Profile selector"; Pattern='profileBox->addItems\(m_library\.profiles\(\)\)'; Text=$main },
   @{ Name="Create profile action"; Pattern='setActiveProfile\(name\)'; Text=$main },
