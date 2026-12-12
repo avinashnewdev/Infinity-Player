@@ -12,7 +12,7 @@ $manifest = foreach ($item in $items) {
   $relative = $item.FullName.Substring($root.Length).TrimStart([IO.Path]::DirectorySeparatorChar)
   $version = $item.VersionInfo.FileVersion
   [pscustomobject]@{
-    path = $relative.Replace("\\", "/")
+    path = $relative.Replace([IO.Path]::DirectorySeparatorChar, [char]"/")
     bytes = $item.Length
     sha256 = (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
     fileVersion = $version
