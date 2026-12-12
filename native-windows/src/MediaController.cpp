@@ -16,7 +16,7 @@ MediaController::MediaController(QObject *parent) : QObject(parent) {
  if(m_instance){
   const QString logDirectory=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)+QStringLiteral("/logs");
   QDir().mkpath(logDirectory);m_logPath=logDirectory+QStringLiteral("/libvlc.log");
-  QFile logFile(m_logPath);if(!logFile.exists()&&logFile.open(QIODevice::WriteOnly|QIODevice::Text)){logFile.write("Infinity Player private libVLC diagnostics log\\n");logFile.close();}
+  QFile logFile(m_logPath);if(!logFile.exists()&&logFile.open(QIODevice::WriteOnly|QIODevice::Text)){logFile.write("Infinity Player private libVLC diagnostics log\n");logFile.close();}
   libvlc_log_set(m_instance,&MediaController::handleLibVlcLog,this);
  }
  if(m_instance)m_player=libvlc_media_player_new(m_instance);
@@ -29,7 +29,7 @@ void MediaController::handleLibVlcLog(void *userData,int level,const libvlc_log_
  auto *self=static_cast<MediaController*>(userData);char buffer[4096]{};va_list copy;va_copy(copy,args);std::vsnprintf(buffer,sizeof(buffer),format,copy);va_end(copy);
  QMutexLocker lock(&self->m_logMutex);QFile file(self->m_logPath);if(!file.open(QIODevice::WriteOnly|QIODevice::Append|QIODevice::Text))return;
  if(file.size()>2*1024*1024){file.close();QFile::remove(self->m_logPath+QStringLiteral(".1"));QFile::rename(self->m_logPath,self->m_logPath+QStringLiteral(".1"));if(!file.open(QIODevice::WriteOnly|QIODevice::Append|QIODevice::Text))return;}
- QTextStream stream(&file);stream<<QDateTime::currentDateTime().toString(Qt::ISODateWithMs)<<QStringLiteral(" [")<<level<<QStringLiteral("] ")<<QString::fromLocal8Bit(buffer).replace(QLatin1Char('\\r'),QLatin1Char(' ')).replace(QLatin1Char('\\n'),QLatin1Char(' '))<<Qt::endl;
+ QTextStream stream(&file);stream<<QDateTime::currentDateTime().toString(Qt::ISODateWithMs)<<QStringLiteral(" [")<<level<<QStringLiteral("] ")<<QString::fromLocal8Bit(buffer).replace(QLatin1Char('\r'),QLatin1Char(' ')).replace(QLatin1Char('\n'),QLatin1Char(' '))<<Qt::endl;
 }
 void MediaController::handlePlayerEvent(const libvlc_event_t *event,void *userData){
  if(!event||!userData)return;
