@@ -255,6 +255,23 @@ jobs:
           if (Test-Path $app) { throw "Application files remain after uninstall." }
           Write-Host "Installer, GUI startup, runtime files and uninstall smoke test passed."
 
+      - name: Extract and launch portable package
+        shell: pwsh
+        run: |
+          $zip = "native-windows/build/InfinityPlayer-portable-x64.zip"
+          $portable = Join-Path $env:RUNNER_TEMP "InfinityPlayer-Portable-Test"
+          if (!(Test-Path $zip)) { throw "Portable ZIP missing." }
+          Expand-Archive -Path $zip -DestinationPath $portable -Force
+          foreach ($required in @("InfinityPlayer.exe","Launch-InfinityPlayer.cmd","vc_redist.x64.exe","libvlc.dll","yt-dlp.exe","deno.exe","plugins")) {
+            if (!(Test-Path (Join-Path $portable $required))) { throw "Portable package missing: $required" }
+          }
+          Start-Process -FilePath $env:ComSpec -ArgumentList @("/c","Launch-InfinityPlayer.cmd") -WorkingDirectory $portable
+          Start-Sleep -Seconds 5
+          $appProcess = Get-Process -Name "InfinityPlayer" -ErrorAction SilentlyContinue
+          if (!$appProcess) { throw "Portable launcher did not keep the native player running." }
+          $appProcess | Stop-Process -Force
+          Write-Host "Portable extraction, prerequisites and GUI startup smoke test passed."
+
       - name: Upload Windows installer (smallest download)
         if: vars.ALLOW_NATIVE_TEST_ARTIFACTS == 'true'
         uses: actions/upload-artifact@v4
