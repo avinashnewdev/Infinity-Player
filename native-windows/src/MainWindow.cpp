@@ -377,7 +377,7 @@ void MainWindow::importXmltvEpg(){
  auto *heading=new QLabel(tr("Current and upcoming programmes · next 48 hours"),&dialog);heading->setStyleSheet(QStringLiteral("font-size:20px;font-weight:800;"));layout->addWidget(heading);
  auto *search=new QLineEdit(&dialog);search->setPlaceholderText(tr("Search channel or programme…"));layout->addWidget(search);
  auto *list=new QListWidget(&dialog);layout->addWidget(list,1);
- for(const Programme &item:programmes){const QString channel=channels.value(item.channel,item.channel);const QString state=item.start<=now?tr("NOW"):tr("UP NEXT");const QString line=QStringLiteral("%1  %2  ·  %3  ·  %4").arg(state,timeText(item.start.toLocalTime().toMSecsSinceEpoch()),channel,item.title);auto *entry=new QListWidgetItem(line,list);entry->setToolTip(item.description);entry->setData(Qt::UserRole,item.channel);}
+ for(const Programme &item:programmes){const QString channel=channels.value(item.channel,item.channel);const QString state=item.start<=now?tr("NOW"):tr("UP NEXT");const QString line=QStringLiteral("%1  %2–%3  ·  %4  ·  %5").arg(state).arg(item.start.toLocalTime().toString(QStringLiteral("HH:mm"))).arg(item.stop.toLocalTime().toString(QStringLiteral("HH:mm"))).arg(channel).arg(item.title);auto *entry=new QListWidgetItem(line,list);entry->setToolTip(item.description);entry->setData(Qt::UserRole,item.channel);}
  connect(search,&QLineEdit::textChanged,list,[list](const QString &query){for(int i=0;i<list->count();++i)list->item(i)->setHidden(!list->item(i)->text().contains(query,Qt::CaseInsensitive));});
  auto *close=new QPushButton(tr("Close"),&dialog);connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);layout->addWidget(close);dialog.exec();
 }
