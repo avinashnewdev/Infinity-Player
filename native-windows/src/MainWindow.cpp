@@ -1,5 +1,7 @@
 #include "MainWindow.h"
 #include "MediaController.h"
+#include "LibraryStore.h"
+#include <QMenu>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
@@ -45,6 +47,12 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaCon
  auto *open=new QPushButton(tr("Open media"),root);connect(open,&QPushButton::clicked,this,&MainWindow::chooseFile);top->addWidget(open);
  auto *url=new QPushButton(tr("Open URL"),root);connect(url,&QPushButton::clicked,this,&MainWindow::openNetworkUrl);top->addWidget(url);
  auto *playlistButton=new QPushButton(tr("Playlist"),root);connect(playlistButton,&QPushButton::clicked,this,[this]{m_playlistDock->setVisible(!m_playlistDock->isVisible());});top->addWidget(playlistButton);
+ auto *libraryButton=new QPushButton(tr("Library"),root);auto *libraryMenu=new QMenu(libraryButton);
+ auto addSavedMenu=[this,libraryMenu](const QString &title,const QStringList &items){auto *submenu=libraryMenu->addMenu(title);if(items.isEmpty()){auto *empty=submenu->addAction(tr("No items yet"));empty->setEnabled(false);}for(const QString &path:items){auto *action=submenu->addAction(QFileInfo(path).fileName().isEmpty()?path:QFileInfo(path).fileName());action->setToolTip(path);connect(action,&QAction::triggered,this,[this,path]{openFile(path);});}};
+ connect(libraryButton,&QPushButton::clicked,this,[this,libraryMenu,addSavedMenu]{libraryMenu->clear();addSavedMenu(tr("Media Library"),m_library.libraryItems());addSavedMenu(tr("Recently Played"),m_library.historyItems());addSavedMenu(tr("Favourites"),m_library.favouriteItems());libraryMenu->exec(libraryButton->mapToGlobal(QPoint(0,libraryButton->height())));});top->addWidget(libraryButton);
+ auto *favouriteButton=new QPushButton(tr("☆ Favourite"),root);connect(favouriteButton,&QPushButton::clicked,this,[this,favouriteButton]{if(m_currentMediaLocation.isEmpty())return;const bool added=m_library.toggleFavourite(m_currentMediaLocation);favouriteButton->setText(added?tr("★ Favourited"):tr("☆ Favourite"));});top->addWidget(favouriteButton);
+ auto *profileBox=new QComboBox(root);profileBox->addItems(m_library.profiles());profileBox->setCurrentText(m_library.activeProfile());profileBox->setToolTip(tr("Active profile"));connect(profileBox,&QComboBox::currentTextChanged,this,[this](const QString &name){m_library.setActiveProfile(name);});top->addWidget(profileBox);
+ auto *newProfile=new QPushButton(tr("+ Profile"),root);connect(newProfile,&QPushButton::clicked,this,[this,profileBox]{bool ok=false;const QString name=QInputDialog::getText(this,tr("New profile"),tr("Profile name:"),QLineEdit::Normal,QString(),&ok).trimmed();if(ok&&!name.isEmpty()&&m_library.setActiveProfile(name)){profileBox->clear();profileBox->addItems(m_library.profiles());profileBox->setCurrentText(name);}});top->addWidget(newProfile);
  auto *eq=new QPushButton(tr("Equalizer"),root);connect(eq,&QPushButton::clicked,this,&MainWindow::openEqualizer);top->addWidget(eq);
  auto *full=new QPushButton(tr("Fullscreen"),root);connect(full,&QPushButton::clicked,this,[this]{isFullScreen()?showNormal():showFullScreen();});top->addWidget(full);layout->addLayout(top);
  m_videoSurface=new QWidget(root);m_videoSurface->setObjectName(QStringLiteral("videoSurface"));m_videoSurface->setAttribute(Qt::WA_NativeWindow);m_videoSurface->setMinimumHeight(300);layout->addWidget(m_videoSurface,1);
@@ -102,7 +110,7 @@ void MainWindow::openEqualizer(){
  auto *buttons=new QHBoxLayout;auto *reset=new QPushButton(tr("Reset flat"),&dialog);connect(reset,&QPushButton::clicked,&dialog,[this,&sliders]{m_media->resetEqualizer();for(int i=0;i<sliders.size();++i){sliders[i]->setValue(0);QSettings().setValue(QString("audio/eq/%1").arg(i),0);}});buttons->addWidget(reset);buttons->addStretch();auto *close=new QPushButton(tr("Close"),&dialog);connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);buttons->addWidget(close);layout->addLayout(buttons);
  dialog.exec();
 }
-void MainWindow::openFile(const QString &p){if(m_media->open(p)){m_status->setText(tr("Opening: %1").arg(p));QTimer::singleShot(1200,this,&MainWindow::refreshTrackMenus);}}
+void MainWindow::openFile(const QString &p){if(m_media->open(p)){m_currentMediaLocation=p;m_library.addToLibrary(p);m_library.addToHistory(p);m_status->setText(tr("Opening: %1").arg(p));QTimer::singleShot(1200,this,&MainWindow::refreshTrackMenus);}}
 void MainWindow::refreshTrackMenus(){m_videoTracks->clear();for(const auto&t:m_media->videoTracks())m_videoTracks->addItem(t.second,t.first);m_audioTracks->clear();for(const auto&t:m_media->audioTracks())m_audioTracks->addItem(t.second,t.first);m_subtitleTracks->clear();m_subtitleTracks->addItem(tr("Off"),-1);for(const auto&t:m_media->subtitleTracks())m_subtitleTracks->addItem(t.second,t.first);}
 void MainWindow::refreshPlaybackUi(){const qint64 len=m_media->duration(),pos=m_media->currentTime();if(!m_userSeeking&&len>0)m_seek->setValue(static_cast<int>(pos*1000/len));m_timeLabel->setText(timeText(pos)+QStringLiteral(" / ")+timeText(len));}
 void MainWindow::resizeEvent(QResizeEvent *e){QMainWindow::resizeEvent(e);if(m_videoSurface&&m_media)m_media->setVideoWindow(m_videoSurface->winId());}
