@@ -2,14 +2,12 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QSettings>
 #include <QRegularExpression>
-#include <QDir>
 
 LibraryStore::LibraryStore() {
     if (profiles().isEmpty()) {
