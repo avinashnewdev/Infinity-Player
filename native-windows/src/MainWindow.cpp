@@ -187,8 +187,9 @@ void MainWindow::addFolderToLibrary(){
  const QString folder=QFileDialog::getExistingDirectory(this,tr("Add folder to Media Library"),QDir::homePath(),QFileDialog::ShowDirsOnly);
  if(folder.isEmpty())return;
  const QStringList filters{QStringLiteral("*.mp4"),QStringLiteral("*.m4v"),QStringLiteral("*.mkv"),QStringLiteral("*.mov"),QStringLiteral("*.avi"),QStringLiteral("*.wmv"),QStringLiteral("*.webm"),QStringLiteral("*.ts"),QStringLiteral("*.m2ts"),QStringLiteral("*.mp3"),QStringLiteral("*.m4a"),QStringLiteral("*.aac"),QStringLiteral("*.flac"),QStringLiteral("*.wav"),QStringLiteral("*.ogg"),QStringLiteral("*.opus"),QStringLiteral("*.wma"),QStringLiteral("*.aiff")};
- QDirIterator iterator(folder,filters,QDir::Files|QDir::Readable|QDir::NoSymLinks,QDirIterator::Subdirectories);int indexed=0;
- while(iterator.hasNext()&&indexed<10000){const QString path=iterator.next();m_library.addToLibrary(path);++indexed;}
+ QDirIterator iterator(folder,filters,QDir::Files|QDir::Readable|QDir::NoSymLinks,QDirIterator::Subdirectories);QStringList found;
+ while(iterator.hasNext()&&found.size()<10000)found.append(iterator.next());
+ m_library.addManyToLibrary(found);const int indexed=found.size();
  for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();
  m_status->setText(tr("Indexed %1 media files from %2").arg(indexed).arg(folder));
 }
