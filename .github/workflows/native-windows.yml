@@ -56,6 +56,17 @@ jobs:
         shell: pwsh
         run: cmake --build native-windows/build --config Release
 
+      - name: Verify Windows GUI subsystem (no console window)
+        shell: pwsh
+        run: |
+          $exe = "native-windows/build/Release/InfinityPlayer.exe"
+          $bytes = [IO.File]::ReadAllBytes($exe)
+          $peOffset = [BitConverter]::ToInt32($bytes, 0x3c)
+          if ($peOffset -le 0 -or $peOffset + 90 -gt $bytes.Length) { throw "Invalid PE header." }
+          $subsystem = [BitConverter]::ToUInt16($bytes, $peOffset + 24 + 68)
+          if ($subsystem -ne 2) { throw "Expected Windows GUI subsystem (2), found $subsystem." }
+          Write-Host "Verified Windows GUI subsystem: no console window."
+ 
       - name: Deploy Qt and VLC runtime
         shell: pwsh
         run: |
