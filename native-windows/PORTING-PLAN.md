@@ -44,7 +44,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 ## Remaining implementation work
 
 1. **Visual parity:** the native navigation and main screens are an initial port, not a pixel-perfect conversion. Finish all original panels, modals, settings, animations, artwork, folder scanning, lyrics, playlists and profile avatar/bio features.
-2. **Library/Profiles:** finish background folder indexing with progress/cancellation, playlist reordering/editing, export/import of profile data, profile-specific preferences and complete metadata management.
+2. **Library/Profiles:** finish background folder indexing with progress/cancellation, advanced playlist editing/grouping, export/import of profile data, profile-specific preferences and complete metadata management.
 3. **IPTV/HLS:** finish playlist grouping and management, then test real HLS VOD/live streams, alternate audio renditions, reconnects, audio sync and subtitle tracks on Windows 11.
 4. **Audio/visualizer:** verify equalizer, spectrum module and audio output against real local and network audio.
 5. **Video controls:** verify zoom, crop, aspect ratio, fullscreen and remaining original player functions on target hardware.
