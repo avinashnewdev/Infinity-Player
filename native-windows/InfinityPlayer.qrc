@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/icons">
+    <file alias="infinity-player-logo.svg">../assets/infinity-player-logo.svg</file>
+  </qresource>
+</RCC>
