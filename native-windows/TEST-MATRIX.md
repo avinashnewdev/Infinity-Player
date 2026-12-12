@@ -33,6 +33,7 @@ Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL
 | HEVC-SW-06 | HEVC Main/Main10 sample | Force software decode | Video plays or explicit decoder error recorded; CPU use captured | Not run on target PC |
 | HEVC-GPU-07 | Same HEVC sample | Hardware decode any | GPU/video decode engine identified in Windows Task Manager/GPU diagnostics | Not run on target PC |
 | AUDIO-08 | MP3/FLAC/WAV local | Local file | Audible output, seek, EQ and spectrum checked | Not run on target PC |
+| LIB-11 | Recursive folder scan | Local folder tree | Supported media files are indexed once (max 10,000) without duplicate entries; library persists after restart | Not run on target PC |
 | INSTALL-09 | Clean Windows 11 x64 VM/PC | Installer | Install, launch, play local sample, uninstall cleanly | Not run on target PC |
 | PORTABLE-10 | Clean Windows 11 x64 VM/PC | Portable ZIP | Extract to non-admin folder, launch, play local sample | Not run on target PC |
 
