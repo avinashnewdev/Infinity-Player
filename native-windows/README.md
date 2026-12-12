@@ -26,12 +26,16 @@ A Windows GitHub Actions workflow builds this branch, deploys Qt/libVLC runtime 
 - Native 10-band audio equalizer with persistent band/enable settings
 - Native video zoom (automatic/1x–4x), aspect-ratio presets and crop-geometry presets
 - VLC audio spectrum visualizer toggle (applies to subsequent media; runtime/plugin validation pending)
-- Basic profile selector/creation with profile-isolated library, history and favourites JSON stores; one-time migration of the earlier shared store into Default
-- Persistent playlist dock with local media and M3U/M3U8 import, EXTINF titles, HLS manifest entries, add/remove, double-click playback, previous/next navigation, automatic next-track advance, repeat-playlist option, clear playlist action, M3U export, profile-specific JSON persistence and saved window/dock layout and keyboard shortcuts (Ctrl+O, Ctrl+L, Space, F, Ctrl+P)
+- Native left navigation with Home, Master Search, Audio, Video, Now Playing, Library, Equalizer, Settings, IPTV and Online Video pages
+- Searchable Library, Recently Played and Favourites manager with add/remove/clear actions
+- Profile manager with create, switch and delete (Default protected); profile-isolated library, history, favourites and playlist JSON stores
+- Remote M3U/M3U8 URL import with EXTINF channel names and relative URL resolution; HLS manifests retained as stream entries
+- Persistent Dark/Light appearance selection
+- Persistent playlist dock with local media and M3U/M3U8 file or URL import, EXTINF titles, relative URL resolution, HLS manifest entries, add/remove, double-click playback, previous/next navigation, automatic next-track advance, repeat-playlist option, clear playlist action, M3U export, profile-specific JSON persistence and saved window/dock layout and keyboard shortcuts (Ctrl+O, Ctrl+L, Space, F, Ctrl+P)
 
 Codec/protocol availability depends on the exact VLC runtime and plugins. Automatic hardware decode is requested; HEVC support and the actual GPU decoder have not yet been verified.
 
 ## Not release-complete
-The original Infinity Player UI has not yet been fully ported or visually matched. The playlist dock is an initial local-file implementation; full playlist formats/import/export, library indexing/search/editing and the complete settings UI are not implemented. Profiles currently isolate library/history/favourites data but do not yet have profile-specific settings, playlists or playback history management screens. IPTV management and visualiser are also outstanding. Zoom/aspect/crop and spectrum visualizer controls have been added to the UI but still require Windows runtime testing. Equalizer UI is implemented but still needs real-device audio validation. YouTube iframe is incompatible with no-WebView; no unsupported extractor is bundled. HEVC tests, installer/portable packaging, signing, clean-machine testing and licensing review remain outstanding.
+The original Infinity Player UI is only partially ported; exact visual parity, the complete settings/profile experience, full playlist editing/reordering, folder scanning, artwork, lyrics and several original animations remain outstanding. IPTV local/remote M3U import and HLS URL playback controls are present, but provider-specific HLS audio must be tested on a real Windows 11 PC. Audio track menus refresh on libVLC elementary-stream add/remove events and network streams use a 2-second cache; this is diagnostic support, not proof that every stream has audio. YouTube iframe playback is incompatible with no-WebView; native YouTube playback is not implemented. HEVC software/GPU decoding and clean-machine installation remain unverified. CI now creates portable ZIP and Inno Setup packages, but redistribution is blocked pending the Qt/libVLC/plugin/codec audit in THIRD-PARTY-NOTICES.md.
 
 Do not represent this scaffold as a completed native conversion.
