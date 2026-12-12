@@ -24,7 +24,7 @@ Run from the repository root in PowerShell:
 - Local media picker and network URL input; play, pause, stop, seek, volume and playback speed.
 - Audio, video and subtitle track selection; external subtitle loading.
 - Native 10-band audio equalizer with persistent band/enable settings.
-- Video zoom, aspect-ratio presets and crop-geometry presets.
+- Video zoom in 0.1x steps, aspect-ratio presets and crop-geometry presets; zoom, aspect ratio and crop selection persist across restarts.
 - Automatic hardware decode request or software-only decode mode (applies to subsequently opened media).
 - VLC audio spectrum visualizer toggle (runtime/plugin validation on target hardware remains pending).
 - Native navigation pages for Home, Master Search, Audio, Video, Now Playing, Library, Equalizer, Settings, IPTV and Online Video.
