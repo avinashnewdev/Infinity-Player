@@ -3,6 +3,7 @@
 #include <QPair>
 #include <QString>
 #include <QVector>
+#include <QMutex>
 #include <vlc/vlc.h>
 
 class MediaController final : public QObject {
@@ -11,6 +12,7 @@ public:
     explicit MediaController(QObject *parent = nullptr);
     ~MediaController() override;
     bool isReady() const noexcept { return m_player != nullptr; }
+    QString diagnosticsLogPath() const { return m_logPath; }
     void setVideoWindow(quintptr nativeWindowId);
     bool open(const QString &location, const QString &httpReferer = QString());
     void play(); void pause(); void stop(); void setVolume(int volume);
@@ -39,6 +41,7 @@ signals:
     void playbackError(const QString &message);
 private:
     static void handlePlayerEvent(const libvlc_event_t *event, void *userData);
+    static void handleLibVlcLog(void *userData, int level, const libvlc_log_t *context, const char *format, va_list args);
     libvlc_instance_t *m_instance = nullptr;
     libvlc_media_player_t *m_player = nullptr;
     libvlc_equalizer_t *m_equalizer = nullptr;
@@ -46,4 +49,6 @@ private:
     bool m_visualizerEnabled = false;
     bool m_hardwareDecodingEnabled = true;
     int m_networkCachingMs = 4000;
+    QString m_logPath;
+    QMutex m_logMutex;
 };
