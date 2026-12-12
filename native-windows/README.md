@@ -34,6 +34,7 @@ A Windows GitHub Actions workflow builds this branch, deploys Qt/libVLC runtime 
 - Native YouTube single-video URL resolution and flat playlist import through the separately launched, checksum-pinned yt-dlp helper with bundled Deno JavaScript runtime; selected video streams are handed to libVLC without WebView/Electron
 - IPTV/Online Video navigation returns to the visible playback surface when a stream is opened, with explicit Show Channels / Show Playlist actions
 - Persistent Dark/Light appearance selection
+- Configurable network/HLS buffering presets: low-latency 2 s, balanced 4 s, stable 8 s
 - Persistent playlist dock with local media and M3U/M3U8 file or URL import, EXTINF titles, relative URL resolution, HLS manifest entries, add/remove, double-click playback, previous/next navigation, automatic next-track advance, repeat-playlist option, clear playlist action, M3U export, profile-specific JSON persistence and saved window/dock layout and keyboard shortcuts (Ctrl+O, Ctrl+L, Space, F, Ctrl+P)
 
 Codec/protocol availability depends on the exact VLC runtime and plugins. Automatic hardware decode is requested; HEVC support and the actual GPU decoder have not yet been verified.
