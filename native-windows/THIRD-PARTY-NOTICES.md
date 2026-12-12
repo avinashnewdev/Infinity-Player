@@ -12,6 +12,26 @@
 | FFmpeg and codec dependencies | Bundled indirectly through VLC plugins | Licences vary by enabled configuration and codec. | Not cleared: inventory actual DLLs/plugins and their corresponding source and licence texts. |
 | Media codecs / patents | H.264, HEVC/H.265 and other formats may be enabled by the VLC build | Copyright licence compliance does not grant patent rights. Patent exposure depends on codec, implementation, distribution territory and use. | Not cleared: obtain jurisdiction-specific patent review before commercial distribution. |
 
+## Findings from the generated Windows runtime manifest
+
+The uploaded CI test artifact for source snapshot c4f856a570b2f3b376e1b768739502bf4398c857 contains 383 runtime files, including 360 VLC plugin DLLs. The plugin inventory explicitly includes:
+
+- plugins/codec/libx264_plugin.dll
+- plugins/codec/libx26410b_plugin.dll
+- plugins/codec/libx265_plugin.dll
+- plugins/codec/libfaad_plugin.dll
+- plugins/codec/libavcodec_plugin.dll
+
+The upstream x264 project offers GPL licensing (and a separate commercial licence); x265 is offered under GPLv2 with a separate commercial licence; FAAD2 states that non-GPL use is forbidden unless a separate commercial licence is obtained. VideoLAN separately warns that GPLv2 VLC modules can require the combined application to be GPLv2-compatible.
+
+**Result:** the current all-plugins test package must be treated as test-only and must not be redistributed under the proprietary Infinity Player licence. Before any proprietary release, remove every GPL-only plugin and re-check the remaining VLC/FFmpeg dependency graph, or obtain the relevant commercial licences and legal approval. The presence of libx264/libx265 encoder plugins is not required to decode H.264/HEVC playback; decoder capability must be tested separately after the minimal plugin set is chosen.
+
+Sources:
+- VideoLAN x264 licensing: https://videolang.net/developers/x264.html
+- x265 licensing and commercial option: https://github.com/videolan/x265/blob/master/doc/reST/introduction.rst
+- FAAD2 COPYING notice: https://fossies.org/linux/faad2/COPYING
+- VideoLAN libVLC/GPL module warning: https://docs.videolan.me/vlc-user/desktop/3.0/en/support/faq/legalconcerns.html
+
 ## Required actions before release
 
 1. Freeze the exact binary set. Record SHA-256 hashes and versions of every DLL, Qt plugin, VLC plugin and codec library included in the installer and portable ZIP.
