@@ -247,7 +247,7 @@ void MainWindow::fetchYouTubeSubtitles(const QString &url){
  QProcessEnvironment environment=QProcessEnvironment::systemEnvironment();const QString appDirectory=QCoreApplication::applicationDirPath();environment.insert(QStringLiteral("PATH"),appDirectory+QDir::listSeparator()+environment.value(QStringLiteral("PATH")));process->setProcessEnvironment(environment);process->setWorkingDirectory(appDirectory);
  connect(process,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,[this,process,url,directory](int exitCode,QProcess::ExitStatus status){
   const QString errors=QString::fromUtf8(process->readAllStandardError()).trimmed();process->deleteLater();
-  if(m_currentMediaLocation!=url)return;
+  if(!m_youtubeCaptionsEnabled||m_currentMediaLocation!=url)return;
   if(status!=QProcess::NormalExit||exitCode!=0){m_status->setText(tr("YouTube captions are not available for this video."));Q_UNUSED(errors);return;}
   QDir folder(directory);const QStringList files=folder.entryList(QStringList{QStringLiteral("*.vtt")},QDir::Files,QDir::Time);
   if(files.isEmpty())return;
@@ -255,7 +255,7 @@ void MainWindow::fetchYouTubeSubtitles(const QString &url){
   if(chosen.isEmpty()){for(const QString &file:files){if(file.contains(QStringLiteral(".en."),Qt::CaseInsensitive)){chosen=file;break;}}}
   if(chosen.isEmpty())chosen=files.first();
   const QString subtitlePath=folder.filePath(chosen);
-  QTimer::singleShot(1000,this,[this,url,subtitlePath]{if(m_currentMediaLocation!=url||!QFileInfo::exists(subtitlePath))return;if(m_media->loadExternalSubtitle(subtitlePath)){refreshTrackMenus();m_status->setText(tr("YouTube captions loaded: %1").arg(QFileInfo(subtitlePath).fileName()));}});
+  QTimer::singleShot(1000,this,[this,url,subtitlePath]{if(!m_youtubeCaptionsEnabled||m_currentMediaLocation!=url||!QFileInfo::exists(subtitlePath))return;if(m_media->loadExternalSubtitle(subtitlePath)){refreshTrackMenus();m_status->setText(tr("YouTube captions loaded: %1").arg(QFileInfo(subtitlePath).fileName()));}});
  });
  connect(process,&QProcess::errorOccurred,this,[this,process](QProcess::ProcessError error){if(error==QProcess::FailedToStart){m_status->setText(tr("Could not start the YouTube caption helper."));process->deleteLater();}});
  process->start(executable,QStringList{QStringLiteral("--no-warnings"),QStringLiteral("--js-runtimes"),QStringLiteral("deno"),QStringLiteral("--no-playlist"),QStringLiteral("--no-cache-dir"),QStringLiteral("--skip-download"),QStringLiteral("--write-subs"),QStringLiteral("--write-auto-subs"),QStringLiteral("--sub-langs"),QStringLiteral("en,hi"),QStringLiteral("--sub-format"),QStringLiteral("vtt"),QStringLiteral("--output"),QDir(directory).filePath(QStringLiteral("%(id)s.%(ext)s")),url});
