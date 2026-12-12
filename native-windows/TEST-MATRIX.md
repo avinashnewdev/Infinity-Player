@@ -26,7 +26,7 @@ Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL
 | IPTV-04 | HLS master playlist | HTTP(S) M3U8 | Master manifest is treated as one stream; playback selects a rendition | Not run on target PC |
 | IPTV-05 | Remote M3U URL import | HTTP(S) M3U | Network request completes, channels appear in visible playlist dock, selected channel plays in Now Playing | Not run on target PC |
 | YT-06 | Public YouTube video | Standard watch URL and youtu.be URL | Resolver returns a direct muxed stream and libVLC displays video with audio; extraction failures are visible | Not run on target PC |
-| YT-07 | YouTube playlist URL | Playlist URL | Playlist entries are enumerated and playable in sequence | Not implemented |
+| YT-07 | YouTube playlist URL | Playlist URL | Playlist entries are enumerated, visible in Now Playing and individually playable | Not run on target PC |
 | SUB-05 | External SRT/VTT and embedded subtitles | Local file | Subtitle appears and can be turned off | Not run on target PC |
 | HEVC-SW-06 | HEVC Main/Main10 sample | Force software decode | Video plays or explicit decoder error recorded; CPU use captured | Not run on target PC |
 | HEVC-GPU-07 | Same HEVC sample | Hardware decode any | GPU/video decode engine identified in Windows Task Manager/GPU diagnostics | Not run on target PC |
@@ -34,7 +34,7 @@ Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL
 | INSTALL-09 | Clean Windows 11 x64 VM/PC | Installer | Install, launch, play local sample, uninstall cleanly | Not run on target PC |
 | PORTABLE-10 | Clean Windows 11 x64 VM/PC | Portable ZIP | Extract to non-admin folder, launch, play local sample | Not run on target PC |
 
-## Native YouTube troubleshooting capture\n\n1. Use a public, unrestricted YouTube video first.\n2. Confirm the package contains `yt-dlp.exe`, `yt-dlp-LICENSE.txt` and `yt-dlp-THIRD_PARTY-LICENSES.txt`.\n3. Check the visible extraction error for private, age-restricted, region-blocked or unavailable videos.\n4. YouTube playlist enumeration and account/cookie flows are not yet implemented; do not mark those tests as passed.\n\n## HLS audio troubleshooting capture
+## Native YouTube troubleshooting capture\n\n1. Use a public, unrestricted YouTube video first.\n2. Confirm the package contains `yt-dlp.exe`, `yt-dlp-LICENSE.txt` and `yt-dlp-THIRD_PARTY-LICENSES.txt`.\n3. Check the visible extraction error for private, age-restricted, region-blocked or unavailable videos.\n4. YouTube playlist import is implemented; account/cookie flows are not yet implemented. Do not mark playlist playback as passed until tested on Windows 11.\n\n## HLS audio troubleshooting capture
 
 1. Use a non-secret public test stream first. Never commit private IPTV credentials or signed URLs.
 2. Confirm the URL opens on the target PC and that the same stream has audio in VLC desktop.
