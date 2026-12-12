@@ -64,6 +64,9 @@
 #include <QXmlStreamReader>
 #include <QDateTime>
 #include <QMap>
+#include <QFutureWatcher>
+#include <QtConcurrent/QtConcurrentRun>
+#include <atomic>
 
 static QString profileDataDirectory(){QString profile=QSettings().value("profiles/active",QStringLiteral("Default")).toString().trimmed();if(profile.isEmpty())profile=QStringLiteral("Default");QString safe=profile;safe.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_-]")),QStringLiteral("_"));const QByteArray digest=QCryptographicHash::hash(profile.toUtf8(),QCryptographicHash::Sha256).toHex().left(10);const QString dir=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+QStringLiteral("/profiles/")+safe+QLatin1Char('-')+QString::fromLatin1(digest);QDir().mkpath(dir);return dir;}
 static QString timeText(qint64 ms){const qint64 s=qMax<qint64>(0,ms/1000);return QStringLiteral("%1:%2").arg(s/60,2,10,QLatin1Char('0')).arg(s%60,2,10,QLatin1Char('0'));}
@@ -249,11 +252,19 @@ void MainWindow::addFolderToLibrary(){
  const QString folder=QFileDialog::getExistingDirectory(this,tr("Add folder to Media Library"),QDir::homePath(),QFileDialog::ShowDirsOnly);
  if(folder.isEmpty())return;
  const QStringList filters{QStringLiteral("*.mp4"),QStringLiteral("*.m4v"),QStringLiteral("*.mkv"),QStringLiteral("*.mov"),QStringLiteral("*.avi"),QStringLiteral("*.wmv"),QStringLiteral("*.webm"),QStringLiteral("*.ts"),QStringLiteral("*.m2ts"),QStringLiteral("*.mp3"),QStringLiteral("*.m4a"),QStringLiteral("*.aac"),QStringLiteral("*.flac"),QStringLiteral("*.wav"),QStringLiteral("*.ogg"),QStringLiteral("*.opus"),QStringLiteral("*.wma"),QStringLiteral("*.aiff")};
- QDirIterator iterator(folder,filters,QDir::Files|QDir::Readable|QDir::NoSymLinks,QDirIterator::Subdirectories);QStringList found;QProgressDialog progress(tr("Scanning media files…"),tr("Cancel"),0,0,this);progress.setWindowModality(Qt::WindowModal);progress.setMinimumDuration(300);
- while(iterator.hasNext()&&found.size()<10000&&!progress.wasCanceled()){found.append(iterator.next());if(found.size()%100==0){progress.setLabelText(tr("Found %1 media files…").arg(found.size()));QCoreApplication::processEvents();}}
- progress.close();m_library.addManyToLibrary(found);const int indexed=found.size();
+ std::atomic_bool cancelled{false};QProgressDialog progress(tr("Scanning media files…"),tr("Cancel"),0,10001,this);progress.setWindowModality(Qt::WindowModal);progress.setMinimumDuration(300);progress.setValue(0);
+ QFutureWatcher<QStringList> watcher;connect(&progress,&QProgressDialog::canceled,&progress,[&cancelled]{cancelled.store(true);});connect(&watcher,&QFutureWatcher<QStringList>::finished,&progress,&QProgressDialog::accept);
+ watcher.setFuture(QtConcurrent::run([folder,filters,&cancelled,&progress]{
+  QStringList found;QDirIterator iterator(folder,filters,QDir::Files|QDir::Readable|QDir::NoSymLinks,QDirIterator::Subdirectories);
+  while(iterator.hasNext()&&found.size()<10000&&!cancelled.load()){
+   const QString path=iterator.next();found.append(path);
+   if(found.size()%100==0){const int count=found.size();QMetaObject::invokeMethod(&progress,[&progress,count]{progress.setLabelText(QObject::tr("Found %1 media files…").arg(count));progress.setValue(count);},Qt::QueuedConnection);}
+  }
+  return found;
+ }));
+ progress.exec();if(progress.wasCanceled())cancelled.store(true);watcher.waitForFinished();const QStringList found=watcher.result();m_library.addManyToLibrary(found);const int indexed=found.size();
  for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(m_currentMediaLocation)?tr("★ Favourited"):tr("☆ Favourite"));
- m_status->setText(tr("Indexed %1 media files from %2").arg(indexed).arg(folder));
+ m_status->setText(cancelled.load()?tr("Indexed %1 media files before cancellation from %2").arg(indexed).arg(folder):tr("Indexed %1 media files from %2").arg(indexed).arg(folder));
 }
 void MainWindow::openNetworkUrl(){bool ok=false;const QString u=QInputDialog::getText(this,tr("Open network stream"),tr("Enter a full HTTP(S), HLS/M3U8, RTSP or libVLC-supported URL:"),QLineEdit::Normal,QString(),&ok).trimmed();if(!ok||u.isEmpty())return;const QUrl parsed(u);if(!parsed.isValid()||parsed.scheme().isEmpty()){QMessageBox::warning(this,tr("Invalid URL"),tr("Enter a complete URL including its protocol."));return;}openFile(u);}
 void MainWindow::chooseSubtitle(){const QString p=QFileDialog::getOpenFileName(this,tr("Load subtitle"),QString(),tr("Subtitles (*.srt *.ass *.ssa *.sub *.vtt);;All files (*)"));if(!p.isEmpty()&&!m_media->loadExternalSubtitle(p))QMessageBox::warning(this,tr("Subtitle"),tr("Could not load selected subtitle."));}
