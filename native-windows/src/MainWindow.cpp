@@ -25,6 +25,8 @@
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QRegularExpression>
+#include <QSaveFile>
+#include <QTextStream>
 #include <QSettings>
 #include <QSlider>
 #include <QShortcut>
@@ -34,6 +36,7 @@
 #include <QWidget>
 #include <QUrl>
 
+static QString profileDataDirectory(){QString profile=QSettings().value("profiles/active",QStringLiteral("Default")).toString().trimmed();if(profile.isEmpty())profile=QStringLiteral("Default");profile.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_-]")),QStringLiteral("_"));const QString dir=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+QStringLiteral("/profiles/")+profile;QDir().mkpath(dir);return dir;}
 static QString timeText(qint64 ms){const qint64 s=qMax<qint64>(0,ms/1000);return QStringLiteral("%1:%2").arg(s/60,2,10,QLatin1Char('0')).arg(s%60,2,10,QLatin1Char('0'));}
 MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaController(this)){
  setWindowTitle(tr("Infinity Player"));resize(1280,800);setMinimumSize(900,600);QSettings windowSettings;const QByteArray geometry=windowSettings.value("window/geometry").toByteArray();if(!geometry.isEmpty())restoreGeometry(geometry);
@@ -83,9 +86,9 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_media(new MediaCon
  m_status=new QLabel(tr("Native playback shell — awaiting media"),root);m_status->setObjectName(QStringLiteral("status"));layout->addWidget(m_status);setCentralWidget(root);
  m_playlistDock=new QDockWidget(tr("Now Playing / Playlist"),this);m_playlistDock->setObjectName(QStringLiteral("playlistDock"));m_playlistDock->setAllowedAreas(Qt::LeftDockWidgetArea|Qt::RightDockWidgetArea);
  auto *playlistPanel=new QWidget(m_playlistDock);auto *playlistLayout=new QVBoxLayout(playlistPanel);playlistLayout->setContentsMargins(8,8,8,8);
- auto *playlistActions=new QHBoxLayout;auto *addTracks=new QPushButton(tr("Add files"),playlistPanel);auto *removeTrack=new QPushButton(tr("Remove"),playlistPanel);auto *clearTracks=new QPushButton(tr("Clear"),playlistPanel);
- connect(addTracks,&QPushButton::clicked,this,&MainWindow::addPlaylistFiles);connect(removeTrack,&QPushButton::clicked,this,&MainWindow::removePlaylistItem);connect(clearTracks,&QPushButton::clicked,this,&MainWindow::clearPlaylist);
- playlistActions->addWidget(addTracks);playlistActions->addWidget(removeTrack);playlistActions->addWidget(clearTracks);playlistLayout->addLayout(playlistActions);
+ auto *playlistActions=new QHBoxLayout;auto *addTracks=new QPushButton(tr("Add files"),playlistPanel);auto *removeTrack=new QPushButton(tr("Remove"),playlistPanel);auto *clearTracks=new QPushButton(tr("Clear"),playlistPanel);auto *exportTracks=new QPushButton(tr("Export M3U"),playlistPanel);
+ connect(addTracks,&QPushButton::clicked,this,&MainWindow::addPlaylistFiles);connect(removeTrack,&QPushButton::clicked,this,&MainWindow::removePlaylistItem);connect(clearTracks,&QPushButton::clicked,this,&MainWindow::clearPlaylist);connect(exportTracks,&QPushButton::clicked,this,&MainWindow::exportPlaylist);
+ playlistActions->addWidget(addTracks);playlistActions->addWidget(removeTrack);playlistActions->addWidget(clearTracks);playlistActions->addWidget(exportTracks);playlistLayout->addLayout(playlistActions);
  m_playlist=new QListWidget(playlistPanel);m_playlist->setAlternatingRowColors(true);auto *playlistNav=new QHBoxLayout;auto *previousItem=new QPushButton(tr("Previous"),playlistPanel);auto *nextItem=new QPushButton(tr("Next"),playlistPanel);auto *repeat=new QCheckBox(tr("Repeat playlist"),playlistPanel);repeat->setChecked(QSettings().value("playlist/repeat",false).toBool());m_repeatPlaylist=repeat->isChecked();connect(repeat,&QCheckBox::toggled,this,[this](bool enabled){m_repeatPlaylist=enabled;QSettings().setValue("playlist/repeat",enabled);});
  connect(previousItem,&QPushButton::clicked,this,&MainWindow::playPreviousPlaylistItem);connect(nextItem,&QPushButton::clicked,this,&MainWindow::playNextPlaylistItem);playlistNav->addWidget(previousItem);playlistNav->addWidget(nextItem);playlistNav->addWidget(repeat);playlistLayout->addLayout(playlistNav);
  connect(m_playlist,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)playPlaylistRow(m_playlist->row(item));});playlistLayout->addWidget(m_playlist);
@@ -179,7 +182,7 @@ void MainWindow::playNextPlaylistItem(){if(m_playlistPaths.isEmpty())return;play
 void MainWindow::playPreviousPlaylistItem(){if(m_playlistPaths.isEmpty())return;const int row=m_currentPlaylistRow<0?0:(m_currentPlaylistRow-1+m_playlistPaths.size())%m_playlistPaths.size();playPlaylistRow(row);}
 void MainWindow::loadPlaylist(){
  const QString dir=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);if(dir.isEmpty())return;
- QFile file(dir+QStringLiteral("/playlist.json"));if(!file.exists()||!file.open(QIODevice::ReadOnly))return;
+ QFile file(profileDataDirectory()+QStringLiteral("/playlist.json"));if(!file.exists()||!file.open(QIODevice::ReadOnly))return;
  QJsonParseError error;const QJsonDocument doc=QJsonDocument::fromJson(file.readAll(),&error);file.close();
  if(error.error!=QJsonParseError::NoError||!doc.isArray())return;
  for(const QJsonValue &value:doc.array()){if(!value.isString())continue;const QString path=value.toString();m_playlistPaths.append(path);auto *item=new QListWidgetItem(QFileInfo(path).fileName(),m_playlist);item->setToolTip(path);item->setData(Qt::UserRole,path);}
@@ -191,3 +194,14 @@ void MainWindow::savePlaylist(){
 }
 
 void MainWindow::applyVideoZoom(int value){m_media->setVideoScale(value<=0?0.0f:static_cast<float>(value)/100.0f);}
+
+void MainWindow::exportPlaylist(){
+ if(m_playlistPaths.isEmpty()){QMessageBox::information(this,tr("Export playlist"),tr("The playlist is empty."));return;}
+ const QString path=QFileDialog::getSaveFileName(this,tr("Export M3U playlist"),QStringLiteral("Infinity-Playlist.m3u"),tr("M3U playlist (*.m3u)"));
+ if(path.isEmpty())return;
+ QSaveFile file(path);if(!file.open(QIODevice::WriteOnly|QIODevice::Text)){QMessageBox::warning(this,tr("Export playlist"),tr("Could not write the selected file."));return;}
+ QTextStream stream(&file);stream<<"#EXTM3U\\n";
+ for(int i=0;i<m_playlistPaths.size();++i){const QString title=i<m_playlist->count()?m_playlist->item(i)->text():QFileInfo(m_playlistPaths.at(i)).fileName();stream<<"#EXTINF:-1,"<<title<<"\\n"<<m_playlistPaths.at(i)<<"\\n";}
+ if(!file.commit()){QMessageBox::warning(this,tr("Export playlist"),tr("Could not finish writing the playlist."));return;}
+ m_status->setText(tr("Playlist exported: %1").arg(path));
+}
