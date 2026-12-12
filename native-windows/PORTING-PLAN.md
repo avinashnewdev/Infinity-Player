@@ -30,7 +30,9 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 - Profile manager: create, switch and delete profiles; Default is protected. Library, history, favourites and playlists are isolated by profile. Profile directory keys include a hash to avoid sanitized-name collisions.
 - Migration of the earlier shared library JSON into the Default profile.
 - Persistent playlist dock, local M3U/M3U8 import, remote HTTP(S) M3U/M3U8 import, EXTINF channel names, relative URL resolution, HLS manifest entries, add/remove, previous/next, repeat, automatic next-track and M3U export.
-- Remote playlist import has a transfer timeout, response-size limit and rejects remote playlist references to local file URLs.
+- Remote playlist import has a transfer timeout, response-size limit and rejects remote playlist references to local file URLs; the Network Manager is initialized and imported entries are shown in the visible Now Playing playlist dock.
+- YouTube single-video URL resolution via a separately launched, checksum-pinned yt-dlp helper; the stream is played through libVLC with no WebView/Electron.
+- Native Windows executable is explicitly configured for the GUI subsystem, so it does not require a Command Prompt to remain open.
 - Network/live stream caching and generic libVLC stream error reporting.
 - Windows GitHub Actions build, Qt/libVLC deployment, portable ZIP, Inno Setup installer and runtime dependency SHA-256 manifest.
 - Third-party notices and a manual test matrix are included in the package.
@@ -42,7 +44,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 3. **IPTV/HLS:** finish playlist grouping and management, then test real HLS VOD/live streams, alternate audio renditions, reconnects, audio sync and subtitle tracks on Windows 11.
 4. **Audio/visualizer:** verify equalizer, spectrum module and audio output against real local and network audio.
 5. **Video controls:** verify zoom, crop, aspect ratio, fullscreen and remaining original player functions on target hardware.
-6. **Online video:** choose a compliant native integration. YouTube iframe playback remains unsupported without a browser engine; do not add an unofficial extractor.
+6. **Online video:** add YouTube playlist enumeration, resolution/quality selection, and robust handling of upstream extractor changes. The current single-video resolver is an external yt-dlp helper, not an official YouTube API integration; complete terms/licensing review before public distribution.
 7. **HEVC:** test known-good HEVC Main/Main10 files in software-only and automatic hardware modes. Record GPU, driver, bit depth, chroma format and actual decoder path.
 8. **Windows 11:** install the final installer on a clean Windows 11 x64 machine, launch it, play local and network media, verify uninstall and test the portable ZIP from a non-admin folder.
 9. **Licensing:** complete the exact Qt module, libVLC, VLC plugin, FFmpeg and codec inventory. Exclude GPL-only plugins if the app is to remain proprietary, or choose a compatible licensing route. Review H.264/HEVC patent obligations by distribution territory.
