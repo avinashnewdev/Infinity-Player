@@ -238,9 +238,10 @@ jobs:
           $install = Start-Process -FilePath $installer -ArgumentList @("/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$installDir") -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "Silent installer failed with exit code $($install.ExitCode)." }
           $app = Join-Path $installDir "InfinityPlayer.exe"
-          foreach ($required in @("libvlc.dll","yt-dlp.exe","deno.exe","vc_redist.x64.exe","MICROSOFT-VISUAL-CPP-RUNTIME-NOTICE.txt","plugins")) {
+          foreach ($required in @("libvlc.dll","yt-dlp.exe","deno.exe","MICROSOFT-VISUAL-CPP-RUNTIME-NOTICE.txt","plugins")) {
             if (!(Test-Path (Join-Path $installDir $required))) { throw "Installed runtime component missing: $required" }
           }
+          if (Test-Path (Join-Path $installDir "vc_redist.x64.exe")) { throw "VC++ bootstrapper should be extracted to the temporary installer directory, not left in the application folder." }
           if (!(Test-Path $app)) { throw "Installed application executable missing." }
           $vcRuntime = Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -ErrorAction SilentlyContinue
           if (!$vcRuntime -or $vcRuntime.Installed -ne 1) { throw "Microsoft Visual C++ x64 runtime prerequisite is not installed." }
@@ -254,6 +255,7 @@ jobs:
           $uninstall = Start-Process -FilePath $uninstaller -ArgumentList @("/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART") -Wait -PassThru
           if ($uninstall.ExitCode -ne 0) { throw "Silent uninstaller failed with exit code $($uninstall.ExitCode)." }
           if (Test-Path $app) { throw "Application files remain after uninstall." }
+          if (Test-Path $installDir) { throw "Application install directory remains after uninstall." }
           Write-Host "Installer, GUI startup, runtime files and uninstall smoke test passed."
 
       - name: Extract and launch portable package
