@@ -245,6 +245,7 @@ jobs:
         run: |
           pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Generate-Dependency-Manifest.ps1 -RuntimeDirectory "native-windows/build/Release" -OutputFile "native-windows/build/Release/DEPENDENCY-MANIFEST.json"
           Copy-Item "native-windows/THIRD-PARTY-NOTICES.md" "native-windows/build/Release/THIRD-PARTY-NOTICES.md"
+          Copy-Item "native-windows/RELEASE-CLEARANCE.md" "native-windows/build/Release/RELEASE-CLEARANCE.md"
           Copy-Item "native-windows/TEST-MATRIX.md" "native-windows/build/Release/TEST-MATRIX.md"
           Copy-Item "native-windows/DENO-NOTICE.md" "native-windows/build/Release/DENO-NOTICE.md"
 
