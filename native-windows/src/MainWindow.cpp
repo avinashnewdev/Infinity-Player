@@ -85,6 +85,9 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  auto *eq=new QPushButton(tr("Equalizer"),root);connect(eq,&QPushButton::clicked,this,&MainWindow::openEqualizer);top->addWidget(eq);
  auto *mini=new QPushButton(tr("Mini Player"),root);mini->setToolTip(tr("Open a compact always-on-top video player"));connect(mini,&QPushButton::clicked,this,&MainWindow::openMiniPlayer);top->addWidget(mini);auto *full=new QPushButton(tr("Fullscreen"),root);connect(full,&QPushButton::clicked,this,&MainWindow::toggleFullscreen);top->addWidget(full);layout->addLayout(top);
  m_videoSurface=new QWidget(root);m_videoSurface->setObjectName(QStringLiteral("videoSurface"));m_videoSurface->setAttribute(Qt::WA_NativeWindow);m_videoSurface->setMinimumHeight(300);layout->addWidget(m_videoSurface,1);
+ auto *nowPlayingExtras=new QHBoxLayout; m_artworkLabel=new QLabel(root);m_artworkLabel->setFixedSize(88,88);m_artworkLabel->setAlignment(Qt::AlignCenter);m_artworkLabel->setText(tr("Artwork"));m_artworkLabel->setStyleSheet(QStringLiteral("background:rgba(127,127,127,0.12);border-radius:8px;"));nowPlayingExtras->addWidget(m_artworkLabel);
+ m_lyricsLabel=new QLabel(tr("Lyrics will appear here when a matching .lrc file is found."),root);m_lyricsLabel->setWordWrap(true);m_lyricsLabel->setAlignment(Qt::AlignVCenter|Qt::AlignLeft);m_lyricsLabel->setMinimumHeight(64);m_lyricsLabel->setStyleSheet(QStringLiteral("font-size:16px;font-weight:600;padding:8px;"));nowPlayingExtras->addWidget(m_lyricsLabel,1);layout->addLayout(nowPlayingExtras);
+ m_lyricsTimer=new QTimer(this);m_lyricsTimer->setInterval(250);connect(m_lyricsTimer,&QTimer::timeout,this,&MainWindow::refreshSynchronizedLyrics);m_lyricsTimer->start();
  m_seek=new QSlider(Qt::Horizontal,root);m_seek->setRange(0,1000);connect(m_seek,&QSlider::sliderPressed,this,[this]{m_userSeeking=true;});
  connect(m_seek,&QSlider::sliderReleased,this,[this]{if(m_media->duration()>0)m_media->seek(m_media->duration()*m_seek->value()/1000);m_userSeeking=false;});layout->addWidget(m_seek);
  auto *controls=new QHBoxLayout;auto *play=new QPushButton(tr("Play"),root);auto *pause=new QPushButton(tr("Pause"),root);auto *stop=new QPushButton(tr("Stop"),root);
@@ -258,6 +261,36 @@ void MainWindow::openEqualizer(){
  auto *buttons=new QHBoxLayout;auto *reset=new QPushButton(tr("Reset flat"),&dialog);connect(reset,&QPushButton::clicked,&dialog,[this,&sliders]{m_media->resetEqualizer();for(int i=0;i<sliders.size();++i){sliders[i]->setValue(0);QSettings().setValue(QString("audio/eq/%1").arg(i),0);}});buttons->addWidget(reset);buttons->addStretch();auto *close=new QPushButton(tr("Close"),&dialog);connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);buttons->addWidget(close);layout->addLayout(buttons);
  dialog.exec();
 }
+void MainWindow::loadNowPlayingMetadata(const QString &location){
+ m_lyricsLines.clear();if(m_lyricsLabel)m_lyricsLabel->setText(tr("Lyrics will appear here when a matching .lrc file is found."));
+ if(m_artworkLabel){m_artworkLabel->setPixmap(QPixmap());m_artworkLabel->setText(tr("Artwork"));}
+ const QFileInfo mediaInfo(location);if(!mediaInfo.exists()||!mediaInfo.isFile())return;
+ const QString directory=mediaInfo.absolutePath(),base=mediaInfo.completeBaseName();
+ QStringList artworkCandidates{directory+QLatin1Char('/')+base+QStringLiteral(".jpg"),directory+QLatin1Char('/')+base+QStringLiteral(".png"),directory+QLatin1Char('/')+base+QStringLiteral(".jpeg"),directory+QStringLiteral("/cover.jpg"),directory+QStringLiteral("/folder.jpg"),directory+QStringLiteral("/front.jpg")};
+ for(const QString &candidate:artworkCandidates){QFileInfo info(candidate);if(!info.exists()||!info.isFile()||info.size()>12*1024*1024)continue;QPixmap image(candidate);if(!image.isNull()){m_artworkLabel->setPixmap(image.scaled(m_artworkLabel->size(),Qt::KeepAspectRatio,Qt::SmoothTransformation));break;}}
+ const QString lrcPath=directory+QLatin1Char('/')+base+QStringLiteral(".lrc");QFile lyrics(lrcPath);if(!lyrics.open(QIODevice::ReadOnly|QIODevice::Text))return;
+ if(lyrics.size()>2*1024*1024){lyrics.close();m_lyricsLabel->setText(tr("Lyrics file exceeds the 2 MB safety limit."));return;}
+ const QString content=QString::fromUtf8(lyrics.readAll());lyrics.close();
+ static const QRegularExpression timestamp(QStringLiteral("\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?\\]"));
+ for(const QString &line:content.split(QRegularExpression(QStringLiteral("[\\r\\n]+")),Qt::SkipEmptyParts)){
+  auto it=timestamp.globalMatch(line);QString text=line;QVector<qint64> times;
+  while(it.hasNext()){const auto match=it.next();const qint64 minutes=match.captured(1).toLongLong(),seconds=match.captured(2).toLongLong();QString fraction=match.captured(3);while(fraction.size()<3)fraction.append(QLatin1Char('0'));const qint64 milliseconds=fraction.isEmpty()?0:fraction.left(3).toLongLong();times.append((minutes*60+seconds)*1000+milliseconds);}
+  text.remove(timestamp);text=text.trimmed();if(text.isEmpty())continue;
+  for(qint64 time:times)m_lyricsLines.append(qMakePair(time,text));
+ }
+ std::sort(m_lyricsLines.begin(),m_lyricsLines.end(),[](const QPair<qint64,QString> &a,const QPair<qint64,QString> &b){return a.first<b.first;});
+ if(m_lyricsLines.isEmpty())m_lyricsLabel->setText(tr("No timestamped lyrics found in the matching .lrc file."));
+ else refreshSynchronizedLyrics();
+}
+void MainWindow::refreshSynchronizedLyrics(){
+ if(!m_lyricsLabel||m_lyricsLines.isEmpty())return;
+ const qint64 position=m_media?m_media->currentTime():0;int current=-1;
+ for(int i=0;i<m_lyricsLines.size();++i){if(m_lyricsLines.at(i).first<=position)current=i;else break;}
+ if(current<0){m_lyricsLabel->setText(m_lyricsLines.first().second);return;}
+ QString display=m_lyricsLines.at(current).second;
+ if(current+1<m_lyricsLines.size())display+=QStringLiteral("\\n")+m_lyricsLines.at(current+1).second;
+ m_lyricsLabel->setText(display);
+}
 void MainWindow::showNowPlaying(){if(m_pages)m_pages->setCurrentIndex(0);if(m_navigation){for(int row=0;row<m_navigation->count();++row){if(m_navigation->item(row)->data(Qt::UserRole).toInt()==0){if(m_navigation->currentRow()!=row)m_navigation->setCurrentRow(row);break;}}}}
 void MainWindow::resolveYouTubeUrl(const QString &url){
  const QString executable=QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("yt-dlp.exe"));
@@ -329,7 +362,7 @@ void MainWindow::fetchYouTubeSubtitles(const QString &url){
 void MainWindow::openFile(const QString &p){
  const QUrl parsed(p);const QString host=parsed.host().toLower();const bool youtube=(host==QStringLiteral("youtu.be")||host==QStringLiteral("youtube.com")||host.endsWith(QStringLiteral(".youtube.com"))||host==QStringLiteral("youtube-nocookie.com")||host.endsWith(QStringLiteral(".youtube-nocookie.com")));
  if(youtube){const QUrlQuery query(parsed);if(query.hasQueryItem(QStringLiteral("list")))resolveYouTubePlaylist(p);else resolveYouTubeUrl(p);return;}
- if(!m_miniPlayer&&m_videoSurface)m_media->setVideoWindow(m_videoSurface->winId());const QString audioSlave=m_pendingYouTubeAudioUrl;m_pendingYouTubeAudioUrl.clear();if(m_media->open(p,m_pendingYouTubeUrl.isEmpty()?QString():QStringLiteral("https://www.youtube.com/"),audioSlave)){const QString historyLocation=m_pendingYouTubeUrl.isEmpty()?p:m_pendingYouTubeUrl;m_pendingYouTubeUrl.clear();m_currentMediaLocation=historyLocation;if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(historyLocation)?tr("★ Favourited"):tr("☆ Favourite"));m_library.addToLibrary(historyLocation);m_library.addToHistory(historyLocation);for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();showNowPlaying();if(m_playlistDock&&!m_playlistPaths.isEmpty())m_playlistDock->show();m_status->setText(tr("Now Playing: %1").arg(historyLocation));if(m_bottomTitle){const QString title=QFileInfo(historyLocation).fileName().isEmpty()?historyLocation:QFileInfo(historyLocation).fileName();m_bottomTitle->setText(title);m_bottomTitle->setToolTip(historyLocation);}for(const int delay:{250,800,1600,3000,5000})QTimer::singleShot(delay,this,[this,historyLocation]{if(m_currentMediaLocation==historyLocation)refreshTrackMenus();});}else{m_pendingYouTubeUrl.clear();}
+ if(!m_miniPlayer&&m_videoSurface)m_media->setVideoWindow(m_videoSurface->winId());const QString audioSlave=m_pendingYouTubeAudioUrl;m_pendingYouTubeAudioUrl.clear();if(m_media->open(p,m_pendingYouTubeUrl.isEmpty()?QString():QStringLiteral("https://www.youtube.com/"),audioSlave)){const QString historyLocation=m_pendingYouTubeUrl.isEmpty()?p:m_pendingYouTubeUrl;m_pendingYouTubeUrl.clear();m_currentMediaLocation=historyLocation;loadNowPlayingMetadata(historyLocation);if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(historyLocation)?tr("★ Favourited"):tr("☆ Favourite"));m_library.addToLibrary(historyLocation);m_library.addToHistory(historyLocation);for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();showNowPlaying();if(m_playlistDock&&!m_playlistPaths.isEmpty())m_playlistDock->show();m_status->setText(tr("Now Playing: %1").arg(historyLocation));if(m_bottomTitle){const QString title=QFileInfo(historyLocation).fileName().isEmpty()?historyLocation:QFileInfo(historyLocation).fileName();m_bottomTitle->setText(title);m_bottomTitle->setToolTip(historyLocation);}for(const int delay:{250,800,1600,3000,5000})QTimer::singleShot(delay,this,[this,historyLocation]{if(m_currentMediaLocation==historyLocation)refreshTrackMenus();});}else{m_pendingYouTubeUrl.clear();}
 }
 void MainWindow::refreshTrackMenus(){m_videoTracks->clear();for(const auto&t:m_media->videoTracks())m_videoTracks->addItem(t.second,t.first);m_audioTracks->clear();for(const auto&t:m_media->audioTracks())m_audioTracks->addItem(t.second,t.first);m_subtitleTracks->clear();m_subtitleTracks->addItem(tr("Off"),-1);for(const auto&t:m_media->subtitleTracks())m_subtitleTracks->addItem(t.second,t.first);}
 void MainWindow::refreshPlaybackUi(){const qint64 len=m_media->duration(),pos=m_media->currentTime();if(!m_userSeeking&&len>0)m_seek->setValue(static_cast<int>(pos*1000/len));if(!m_bottomSeeking&&len>0&&m_bottomSeek)m_bottomSeek->setValue(static_cast<int>(pos*1000/len));const QString time=timeText(pos)+QStringLiteral(" / ")+timeText(len);m_timeLabel->setText(time);if(m_bottomTime)m_bottomTime->setText(time);}
