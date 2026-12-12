@@ -41,9 +41,9 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 
 ## Remaining implementation work
 
-1. **Visual parity:** the native navigation and main screens are an initial port, not a pixel-perfect conversion. Finish all original panels, modals, settings, animations, artwork, lyrics, mini-player and profile avatar/bio features.
+1. **Visual parity:** the native navigation and main screens are an initial port, not a pixel-perfect conversion. Finish all original panels, modals, settings, animations, artwork, lyrics and profile avatar/bio features; the compact mini-player is implemented.
 2. **Library/Profiles:** move cancellable folder indexing off the UI thread, add playlist metadata editing, profile data export/import, profile-specific preferences and complete artwork/metadata management.
-3. **IPTV/HLS:** add XMLTV EPG import/guide and reconnect handling, then test real HLS VOD/live streams, alternate audio renditions, audio sync and subtitle tracks on Windows 11.
+3. **IPTV/HLS:** XMLTV EPG import/search is implemented; next add EPG-to-channel matching and reconnect handling, then test real HLS VOD/live streams, alternate audio renditions, audio sync and subtitle tracks on Windows 11.
 4. **Audio/visualizer:** verify equalizer, spectrum module and audio output against real local and network audio.
 5. **Video controls:** verify zoom, crop, aspect ratio, fullscreen and remaining original player functions on target hardware.
 6. **Online video:** add separate DASH audio/video merging and robust handling of upstream extractor changes. Optional English/Hindi subtitle-only download and muxed-format quality selection are implemented. The resolver is an external yt-dlp helper, not an official YouTube API integration; complete terms/licensing review before public distribution.
