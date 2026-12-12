@@ -34,6 +34,7 @@ Run from the repository root in PowerShell:
 - Profile manager with create, switch and delete (Default protected); profile-isolated library, history, favourites and playlist JSON stores.
 - M3U/M3U8 import with EXTINF titles, group-title, tvg-logo, tvg-id, relative URL resolution, bounded logo downloads and backward-compatible playlist persistence.
 - M3U export preserves tvg-id; playlist reorder, remove, previous/next, repeat, clear and profile-specific persistence.
+- Playlist context menu edits channel name, group, logo URL/local path and `tvg-id`; edits persist to the active profile and refresh channel artwork.
 - XMLTV current/upcoming guide maps programme channel IDs to M3U tvg-id values; double-clicking a matched programme opens its channel.
 - YouTube single-video resolution and playlist import through a separately launched, checksum-pinned yt-dlp helper with bundled Deno JavaScript runtime.
 - YouTube resolver requests separate bestvideo and bestaudio HTTP streams where available and passes the audio URL to libVLC as an input slave. A muxed fallback is retained. This path is implemented but real-world DASH A/V playback and synchronization have not yet been verified on a Windows 11 device.
