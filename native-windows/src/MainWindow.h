@@ -2,6 +2,8 @@
 #include <QMainWindow>
 #include <QStringList>
 #include <QVector>
+#include <QByteArray>
+#include <QUrl>
 #include <functional>
 #include "LibraryStore.h"
 class QLabel; class QWidget; class QResizeEvent; class QCloseEvent; class QSlider; class QComboBox; class QTimer; class QListWidget; class QDockWidget;
