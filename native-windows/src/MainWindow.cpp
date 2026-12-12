@@ -262,8 +262,9 @@ void MainWindow::resolveYouTubePlaylist(const QString &url){
 void MainWindow::fetchYouTubeSubtitles(const QString &url){
  const QString executable=QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("yt-dlp.exe"));
  if(!QFileInfo::exists(executable))return;
- const QString directory=QDir(QDir::tempPath()).filePath(QStringLiteral("InfinityPlayer-YouTube-Captions"));
- if(!QDir().mkpath(directory))return;
+ const QByteArray key=QCryptographicHash::hash(url.toUtf8(),QCryptographicHash::Sha256).toHex().left(16);
+ const QString directory=QDir(QDir::tempPath()).filePath(QStringLiteral("InfinityPlayer-YouTube-Captions/")+QString::fromLatin1(key));
+ if(!QDir().mkpath(directory))return;QDir captionFolder(directory);for(const QString &oldFile:captionFolder.entryList(QStringList{QStringLiteral("*.vtt")},QDir::Files))captionFolder.remove(oldFile);
  auto *process=new QProcess(this);process->setProcessChannelMode(QProcess::SeparateChannels);
  QProcessEnvironment environment=QProcessEnvironment::systemEnvironment();const QString appDirectory=QCoreApplication::applicationDirPath();environment.insert(QStringLiteral("PATH"),appDirectory+QDir::listSeparator()+environment.value(QStringLiteral("PATH")));process->setProcessEnvironment(environment);process->setWorkingDirectory(appDirectory);
  connect(process,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,[this,process,url,directory](int exitCode,QProcess::ExitStatus status){
