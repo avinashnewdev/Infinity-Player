@@ -15,6 +15,7 @@ public:
     void clearHistory();
     void removeFavourite(const QString &location);
     void addToLibrary(const QString &location);
+    void addManyToLibrary(const QStringList &locations);
     void addToHistory(const QString &location);
     bool isFavourite(const QString &location) const;
     bool toggleFavourite(const QString &location);
