@@ -143,13 +143,13 @@ int main(int argc, char **argv) {
     expect(store.savedPlaylistEntries(QStringLiteral("Road Trip"), true).first().toObject()
                .value(QStringLiteral("title")).toString() == QStringLiteral("Demo video"),
            "profile backup preserves video playlist metadata independently");
+    expect(store.savedPlaylistEntries(QStringLiteral("Morning Mix"), false).first().toObject()
+               .value(QStringLiteral("title")).toString() == QStringLiteral("Track A"),
+           "profile backup retains named playlist metadata");
     expect(store.deleteNamedPlaylist(QStringLiteral("Morning Mix"), false),
            "audio named playlist can be deleted independently");
     expect(store.savedPlaylistNames(true).contains(QStringLiteral("Road Trip")),
            "deleting audio playlist leaves same-name video playlist intact");
-    expect(store.savedPlaylistEntries(QStringLiteral("Morning Mix"), false).first().toObject()
-               .value(QStringLiteral("title")).toString() == QStringLiteral("Track A"),
-           "profile backup retains named playlist metadata");
     expect(!store.savedPlaylistNames(false).contains(QStringLiteral("Morning Mix")),
            "deleted audio named playlist is removed from the profile");
     expect(store.deleteNamedPlaylist(QStringLiteral("Road Trip"), true),
