@@ -79,3 +79,7 @@ For playback troubleshooting, open Settings → Open playback diagnostics log. R
 Portable launch uses `Launch-InfinityPlayer.cmd` from the extracted folder. It checks for the Microsoft Visual C++ x64 runtime and installs the bundled signed prerequisite if missing, then launches `InfinityPlayer.exe`.
 
 Do not represent this scaffold as a completed native conversion or release-ready player.
+
+## UI parity and acceptance tracking
+
+See [UI-PARITY-MATRIX.md](UI-PARITY-MATRIX.md) for the screen-by-screen comparison against the original HTML application and the remaining Windows 11, playback, GPU and release acceptance gates. This matrix is an audit record; it does not mark incomplete items as complete.
