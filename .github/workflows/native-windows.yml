@@ -69,6 +69,10 @@ jobs:
         shell: pwsh
         run: cmake --build native-windows/build --config Release
 
+      - name: Run native data-store regression tests
+        shell: pwsh
+        run: ctest --test-dir native-windows/build -C Release --output-on-failure
+
       - name: Analyze C++ with CodeQL
         uses: github/codeql-action/analyze@v3
         with:
