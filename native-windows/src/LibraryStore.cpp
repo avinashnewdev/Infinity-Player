@@ -136,10 +136,14 @@ bool LibraryStore::removeProfile(const QString &name) {
 #else
         const Qt::CaseSensitivity pathCase = Qt::CaseSensitive;
 #endif
-        const QString ownedPrefix = QDir::cleanPath(canonicalRoot) + QDir::separator();
-        const QString candidate = QDir::cleanPath(canonicalAvatar);
+        // QFileInfo::canonicalFilePath() uses Qt's forward-slash form on
+        // Windows, while QDir::separator() returns a native backslash there.
+        // Normalize both paths to the same separator before the ownership check.
+        const QString ownedPrefix = QDir::fromNativeSeparators(QDir::cleanPath(canonicalRoot))
+            + QLatin1Char('/');
+        const QString candidate = QDir::fromNativeSeparators(QDir::cleanPath(canonicalAvatar));
         if (candidate.startsWith(ownedPrefix, pathCase)) {
-            QFile::remove(candidate);
+            QFile::remove(QDir::toNativeSeparators(candidate));
         }
     }
 
