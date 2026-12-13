@@ -1,6 +1,9 @@
 #include "LibraryStore.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStringList>
@@ -55,6 +58,30 @@ int main(int argc, char **argv) {
            "history keeps newest entry first");
     store.clearHistory();
     expect(store.historyItems().isEmpty(), "clear history removes all entries");
+
+    // A damaged profile store must be backed up before the next write replaces it.
+    const QString profileDirectory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        + QStringLiteral("/profiles/Default-")
+        + QString::fromLatin1(QCryptographicHash::hash(QByteArrayLiteral("Default"), QCryptographicHash::Sha256).toHex().left(10));
+    const QString storePath = profileDirectory + QStringLiteral("/library.json");
+    QFile damagedStore(storePath);
+    expect(damagedStore.open(QIODevice::WriteOnly | QIODevice::Truncate), "test can create a damaged store fixture");
+    if (damagedStore.isOpen()) {
+        damagedStore.write(QByteArrayLiteral("{ definitely-not-valid-json"));
+        damagedStore.close();
+        store.addToHistory(QStringLiteral("file:///recovery/recovered.mp3"));
+        const QStringList backups = QDir(profileDirectory).entryList(
+            QStringList{QStringLiteral("library.json.corrupt-*.json")}, QDir::Files);
+        expect(!backups.isEmpty(), "damaged store is preserved in a timestamped backup");
+        if (!backups.isEmpty()) {
+            QFile backup(profileDirectory + QLatin1Char('/') + backups.first());
+            expect(backup.open(QIODevice::ReadOnly)
+                   && backup.readAll() == QByteArrayLiteral("{ definitely-not-valid-json"),
+                   "corrupt backup retains original bytes");
+        }
+        expect(store.historyItems().contains(QStringLiteral("file:///recovery/recovered.mp3")),
+               "store accepts new writes after preserving damaged data");
+    }
 
     settings.clear();
     settings.sync();
