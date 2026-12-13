@@ -55,6 +55,7 @@ $checks = @(
   @{ Name="Home artwork decoding count is capped per refresh"; Pattern='homeArtworkCount<8'; Text=$main },
   @{ Name="Recently Played thumbnails obey the Home artwork budget"; Pattern='(?s)for\(const QString &path:history\).*homeArtworkCount<8.*localMediaArtworkIcon'; Text=$main },
   @{ Name="Home recent media thumbnails use sidecar artwork"; Pattern='(?s)homeAdded.*localMediaArtworkIcon.*homeRecent.*localMediaArtworkIcon'; Text=$main },
+  @{ Name="Search and media library lists show bounded sidecar artwork"; Pattern='(?s)makeMediaListPage.*artworkAttempts<8.*localMediaArtworkIcon'; Text=$main },
   @{ Name="Resume position is saved with throttling"; Pattern='(?s)savePlaybackResume.*8000.*resume/durationMs'; Text=$main },
   @{ Name="Resume seek waits for known duration"; Pattern='(?s)refreshPlaybackUi.*m_pendingResumeSeek.*m_media->seek'; Text=$main },
   @{ Name="Resume button reopens the last media"; Pattern='(?s)continueLastPlayback.*openFile\(location\)'; Text=$main },

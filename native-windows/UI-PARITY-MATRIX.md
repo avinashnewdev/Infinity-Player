@@ -9,7 +9,7 @@ This is an engineering gap list, not a completion claim. The original web/PWA br
 | Original screen / workflow | Native implementation found | Remaining parity work | Status |
 |---|---|---|---|
 | Home / greeting / moods / recently-added / recently-played / playlist cards | Native Home welcome, Library/History/Favourites counts, recent lists with bounded local sidecar thumbnails, named Audio/Video saved-playlist list, nine mood-to-EQ shortcuts, randomized Daily Mix and persisted Continue Listening/Watching tile | Add embedded metadata artwork, original rich hero treatment and responsive visual parity | Partial |
-| Master Search | Native searchable library view | Match original global search scope, chips/filters, grouped results and empty/loading states | Partial |
+| Master Search | Native searchable library view with bounded local sidecar thumbnails | Match original global search scope, chips/filters, grouped results and empty/loading states | Partial |
 | Audio | Native audio navigation/list support | Match original audio browsing, artists/albums, cover cards, folder navigation and playlist actions | Partial |
 | Video | Native video navigation/list support | Match original video browsing, poster/artwork cards, folder navigation and playback actions | Partial |
 | Now Playing / full player | Native libVLC video surface, playback bar, track selection, fullscreen and mini-player | Match original player layout, artwork/lyrics states, overlay controls, gestures, fit/fill/stretch, PiP and all menu states | Partial |
