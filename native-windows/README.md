@@ -46,17 +46,17 @@ Run from the repository root in PowerShell:
 
 ## Latest CI validation
 
-The `native-windows` branch CI run #279 completed successfully on 2026-12-12:
+The `native-windows` branch CI run #325 completed successfully on 2026-12-13:
 
-- Qt/MSVC Release build and CodeQL C++ security analysis completed successfully.
+- Qt/MSVC Release build, native data-store regression tests and CodeQL C++ security analysis completed successfully.
 - Native feature-contract checks passed for M3U tvg-id, XMLTV mapping, YouTube separate stream selection and LRC/artwork code paths.
 - Synthetic HLS/AAC playback and HEVC software-decoding smoke tests passed using the VLC command-line runtime.
-- Inno Setup installer was created, silently installed, launched and uninstalled on the GitHub Windows runner.
+- Inno Setup installer was created, silently installed, launched and uninstalled on the GitHub Windows runner; the portable ZIP was also extracted and its launcher started the application.
 - Portable ZIP was extracted and its launcher successfully started the application.
 - yt-dlp and Deno binaries were checksum/version verified. The live YouTube extraction smoke test is best-effort and does not prove playback.
-- Installer and portable ZIP artifact uploads were skipped intentionally because `ALLOW_NATIVE_TEST_ARTIFACTS` is not enabled.
+- Installer and portable ZIP artifact uploads were skipped intentionally because `ALLOW_NATIVE_TEST_ARTIFACTS` is not enabled. No downloadable artifacts were published.
 
-CI success is not a substitute for testing the application with real IPTV providers, real YouTube DASH streams, the user's Windows audio device, or the user's GPU.
+Run #325 used a GitHub-hosted Windows Server 2022 runner. Its installer/portable tests verify package startup and uninstall behavior in that runner, not a clean Windows 11 PC. CI success is not a substitute for testing the application with real IPTV providers, real YouTube DASH streams, the user's Windows audio device, or the user's GPU.
 
 ## Remaining work and release blockers
 
