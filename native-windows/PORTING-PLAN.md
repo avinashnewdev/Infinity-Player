@@ -41,7 +41,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 
 ## Remaining implementation work
 
-1. **Visual parity:** the native navigation and main screens are an initial port, not a pixel-perfect conversion. Saved playlists now appear on Home; recreate original mood chips, Daily Mix/Continue Listening cards, richer Audio/Video browsing, artwork rails, animations and remaining profile/folder dialogs.
+1. **Visual parity:** the native navigation and main screens are an initial port, not a pixel-perfect conversion. Home now has mood shortcuts, Daily Mix and saved-playlist shortcuts; continue with the original Continue Listening hero, artwork rails, richer Audio/Video browsing, animations and remaining profile/folder dialogs.
 2. **Library/Profiles:** cancellable background folder indexing and versioned profile backup export/import are implemented; profile-specific preferences and complete embedded artwork/metadata management remain.
 3. **IPTV/HLS:** XMLTV EPG matching is isolated in a C++ helper with case-insensitive tvg-id priority, collision-safe normalized display-name fallback and Qt regression tests; reconnect handling and real HLS VOD/live validation remain.
 4. **Audio/visualizer:** verify equalizer, spectrum module and audio output against real local and network audio.

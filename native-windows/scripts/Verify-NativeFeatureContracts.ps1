@@ -45,6 +45,8 @@ $checks = @(
   @{ Name="Saved playlist rename and delete"; Pattern='(?s)renameNamedPlaylist.*deleteNamedPlaylist'; Text=$store },
   @{ Name="Saved playlist UI queue save/load"; Pattern='(?s)saveQueueAsNamedPlaylist.*loadNamedPlaylist'; Text=$main },
   @{ Name="Home shows profile saved playlists"; Pattern='homeSavedPlaylists.*savedPlaylistNames'; Text=$main },
+  @{ Name="Home mood shortcuts apply built-in EQ presets"; Pattern='(?s)homeMoods.*applyMusicPreset\(mood\.second\)'; Text=$main },
+  @{ Name="Daily Mix is audio-only and randomized"; Pattern='(?s)playDailyMix.*audioExtensions.*QRandomGenerator.*playPlaylistRow\(0\)'; Text=$main },
   @{ Name="Saved playlists included in profile backups"; Pattern='(?s)savedPlaylists.*saved-playlists\.json'; Text=$store },
   @{ Name="Profile backup import implementation"; Pattern='importProfileBackup'; Text=$store },
   @{ Name="Profile backup validates schema and size"; Pattern='(?s)InfinityPlayerProfileBackup.*20 \* 1024 \* 1024'; Text=$store },
