@@ -17,6 +17,8 @@
 #include <QJsonParseError>
 #include <QUuid>
 #include <QDebug>
+#include <QUrl>
+#include <algorithm>
 
 static bool isValidSavedPlaylistName(const QString &name);
 static bool isValidSavedPlaylistEntries(const QJsonArray &entries);
@@ -54,6 +56,45 @@ QJsonArray LibraryStore::readArray(const QString &key) const {
     const auto doc = QJsonDocument::fromJson(file.readAll());
     return doc.isObject() ? doc.object().value(key).toArray() : QJsonArray{};
 }
+QJsonObject LibraryStore::readStoreObject() const {
+    QFile file(dataFile());
+    if (!file.exists())
+        return {};
+    if (file.size() > 20 * 1024 * 1024 || !file.open(QIODevice::ReadOnly))
+        return {};
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
+    file.close();
+    if (parseError.error != QJsonParseError::NoError || !document.isObject())
+        return {};
+    return document.object();
+}
+
+bool LibraryStore::writeStoreObject(const QJsonObject &root) const {
+    const QByteArray bytes = QJsonDocument(root).toJson(QJsonDocument::Indented);
+    if (bytes.size() > 20 * 1024 * 1024)
+        return false;
+    const QString path = dataFile();
+    QFile existing(path);
+    if (existing.exists()) {
+        if (existing.size() > 20 * 1024 * 1024 || !existing.open(QIODevice::ReadOnly))
+            return false;
+        QJsonParseError parseError;
+        const QJsonDocument previous = QJsonDocument::fromJson(existing.readAll(), &parseError);
+        existing.close();
+        if (parseError.error != QJsonParseError::NoError || !previous.isObject())
+            return false;
+    }
+    QSaveFile output(path);
+    if (!output.open(QIODevice::WriteOnly))
+        return false;
+    if (output.write(bytes) != bytes.size() || !output.commit()) {
+        output.cancelWriting();
+        return false;
+    }
+    return true;
+}
+
 void LibraryStore::writeArray(const QString &key, const QJsonArray &items) const {
     const QString path = dataFile();
     QJsonObject root;
@@ -481,6 +522,137 @@ void LibraryStore::addManyToLibrary(const QStringList &locations) {
     if (changed) writeArray("library", items);
 }
 void LibraryStore::addToHistory(const QString &location) { appendUnique("history", location, 500); }
+void LibraryStore::recordPlayback(const QString &location) {
+    const QString clean = location.trimmed();
+    if (clean.isEmpty() || clean.size() > 8192)
+        return;
+    QJsonObject root = readStoreObject();
+    QJsonObject stats = root.value(QStringLiteral("playbackStats")).toObject();
+    const QString key = QString::fromLatin1(
+        QCryptographicHash::hash(clean.toUtf8(), QCryptographicHash::Sha256).toHex());
+    QJsonObject entry = stats.value(key).toObject();
+    entry.insert(QStringLiteral("location"), clean);
+    entry.insert(QStringLiteral("playCount"), qBound(0, entry.value(QStringLiteral("playCount")).toInt(), 1000000000) + 1);
+    entry.insert(QStringLiteral("lastPlayed"), QDateTime::currentMSecsSinceEpoch());
+    stats.insert(key, entry);
+
+    constexpr int maximumEntries = 5000;
+    if (stats.size() > maximumEntries) {
+        QVector<QPair<QString, qint64>> oldest;
+        oldest.reserve(stats.size());
+        for (auto it = stats.constBegin(); it != stats.constEnd(); ++it)
+            oldest.append(qMakePair(it.key(), static_cast<qint64>(it.value().toObject().value(QStringLiteral("lastPlayed")).toDouble())));
+        std::sort(oldest.begin(), oldest.end(), [](const auto &a, const auto &b) { return a.second < b.second; });
+        const int removeCount = stats.size() - maximumEntries;
+        for (int i = 0; i < removeCount; ++i)
+            stats.remove(oldest.at(i).first);
+    }
+    root.insert(QStringLiteral("playbackStats"), stats);
+    writeStoreObject(root);
+}
+
+void LibraryStore::savePlaybackProgress(const QString &location, qint64 positionMs, qint64 durationMs) {
+    const QString clean = location.trimmed();
+    if (clean.isEmpty() || clean.size() > 8192 || durationMs <= 0)
+        return;
+    QJsonObject root = readStoreObject();
+    QJsonObject stats = root.value(QStringLiteral("playbackStats")).toObject();
+    const QString key = QString::fromLatin1(
+        QCryptographicHash::hash(clean.toUtf8(), QCryptographicHash::Sha256).toHex());
+    QJsonObject entry = stats.value(key).toObject();
+    entry.insert(QStringLiteral("location"), clean);
+    if (positionMs < 5000 || positionMs >= durationMs - 10000) {
+        entry.remove(QStringLiteral("positionMs"));
+        entry.remove(QStringLiteral("durationMs"));
+    } else {
+        entry.insert(QStringLiteral("positionMs"), static_cast<double>(qBound<qint64>(0, positionMs, durationMs)));
+        entry.insert(QStringLiteral("durationMs"), static_cast<double>(durationMs));
+    }
+    stats.insert(key, entry);
+    root.insert(QStringLiteral("playbackStats"), stats);
+    writeStoreObject(root);
+}
+
+int LibraryStore::playCount(const QString &location) const {
+    const QString clean = location.trimmed();
+    if (clean.isEmpty())
+        return 0;
+    const QJsonObject stats = readStoreObject().value(QStringLiteral("playbackStats")).toObject();
+    const QString key = QString::fromLatin1(
+        QCryptographicHash::hash(clean.toUtf8(), QCryptographicHash::Sha256).toHex());
+    return qMax(0, stats.value(key).toObject().value(QStringLiteral("playCount")).toInt());
+}
+
+QJsonArray LibraryStore::mostPlayedItems(int limit, bool audioOnly) const {
+    struct Item { QString location; int plays; qint64 lastPlayed; qint64 position; qint64 duration; };
+    QVector<Item> items;
+    const QJsonObject stats = readStoreObject().value(QStringLiteral("playbackStats")).toObject();
+    static const QSet<QString> audioExtensions{
+        QStringLiteral("mp3"), QStringLiteral("flac"), QStringLiteral("wav"), QStringLiteral("aac"),
+        QStringLiteral("m4a"), QStringLiteral("ogg"), QStringLiteral("opus"), QStringLiteral("wma"),
+        QStringLiteral("aiff"), QStringLiteral("alac")
+    };
+    for (auto it = stats.constBegin(); it != stats.constEnd(); ++it) {
+        const QJsonObject entry = it.value().toObject();
+        const QString location = entry.value(QStringLiteral("location")).toString();
+        if (location.isEmpty())
+            continue;
+        if (audioOnly) {
+            const QUrl url(location);
+            const QString path = url.isLocalFile() ? url.toLocalFile() : (url.isValid() ? url.path() : location);
+            if (!audioExtensions.contains(QFileInfo(path).suffix().toLower()))
+                continue;
+        }
+        items.append({location,
+                      qMax(0, entry.value(QStringLiteral("playCount")).toInt()),
+                      static_cast<qint64>(entry.value(QStringLiteral("lastPlayed")).toDouble()),
+                      static_cast<qint64>(entry.value(QStringLiteral("positionMs")).toDouble()),
+                      static_cast<qint64>(entry.value(QStringLiteral("durationMs")).toDouble())});
+    }
+    std::sort(items.begin(), items.end(), [](const Item &a, const Item &b) {
+        return a.plays == b.plays ? a.lastPlayed > b.lastPlayed : a.plays > b.plays;
+    });
+    QJsonArray result;
+    const int count = qBound(0, limit, 100);
+    for (int i = 0; i < items.size() && i < count; ++i) {
+        const Item &item = items.at(i);
+        result.append(QJsonObject{
+            {QStringLiteral("location"), item.location},
+            {QStringLiteral("playCount"), item.plays},
+            {QStringLiteral("lastPlayed"), static_cast<double>(item.lastPlayed)},
+            {QStringLiteral("positionMs"), static_cast<double>(item.position)},
+            {QStringLiteral("durationMs"), static_cast<double>(item.duration)}
+        });
+    }
+    return result;
+}
+
+QJsonArray LibraryStore::dailyMixItems(int limit) const {
+    return mostPlayedItems(limit, true);
+}
+
+QJsonArray LibraryStore::resumableItems(int limit) const {
+    QVector<QJsonObject> items;
+    const QJsonObject stats = readStoreObject().value(QStringLiteral("playbackStats")).toObject();
+    for (auto it = stats.constBegin(); it != stats.constEnd(); ++it) {
+        const QJsonObject entry = it.value().toObject();
+        const QString location = entry.value(QStringLiteral("location")).toString();
+        const qint64 position = static_cast<qint64>(entry.value(QStringLiteral("positionMs")).toDouble());
+        const qint64 duration = static_cast<qint64>(entry.value(QStringLiteral("durationMs")).toDouble());
+        if (location.isEmpty() || duration <= 0 || position < 5000 || position >= duration - 10000)
+            continue;
+        items.append(entry);
+    }
+    std::sort(items.begin(), items.end(), [](const QJsonObject &a, const QJsonObject &b) {
+        return a.value(QStringLiteral("lastPlayed")).toDouble() > b.value(QStringLiteral("lastPlayed")).toDouble();
+    });
+    QJsonArray result;
+    const int count = qBound(0, limit, 100);
+    for (int i = 0; i < items.size() && i < count; ++i)
+        result.append(items.at(i));
+    return result;
+}
+
 bool LibraryStore::isFavourite(const QString &location) const {
     const auto items = favouriteItems();
     return items.contains(location);

@@ -25,6 +25,12 @@ public:
     void addToLibrary(const QString &location);
     void addManyToLibrary(const QStringList &locations);
     void addToHistory(const QString &location);
+    void recordPlayback(const QString &location);
+    void savePlaybackProgress(const QString &location, qint64 positionMs, qint64 durationMs);
+    int playCount(const QString &location) const;
+    QJsonArray mostPlayedItems(int limit = 10, bool audioOnly = false) const;
+    QJsonArray dailyMixItems(int limit = 12) const;
+    QJsonArray resumableItems(int limit = 8) const;
     bool isFavourite(const QString &location) const;
     bool toggleFavourite(const QString &location);
     QStringList libraryItems() const;
@@ -33,6 +39,8 @@ public:
 private:
     QString dataFile() const;
     QJsonArray readArray(const QString &key) const;
+    QJsonObject readStoreObject() const;
+    bool writeStoreObject(const QJsonObject &root) const;
     void writeArray(const QString &key, const QJsonArray &items) const;
     void appendUnique(const QString &key, const QString &location, int limit = 0);
     QString savedPlaylistsFile() const;
