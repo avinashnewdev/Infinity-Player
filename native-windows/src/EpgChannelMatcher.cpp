@@ -28,7 +28,6 @@ QMap<QString, EpgChannelMatch> matchXmltvChannels(
     QSet<QString> ambiguousTvgIds;
     QSet<QString> ambiguousPlaylistNames;
 
-    const int count = qMin(playlistPaths.size(), qMax(playlistTitles.size(), playlistTvgIds.size()));
     for (int index = 0; index < playlistPaths.size(); ++index) {
         const QString path = playlistPaths.at(index).trimmed();
         if (path.isEmpty())
@@ -80,6 +79,5 @@ QMap<QString, EpgChannelMatch> matchXmltvChannels(
             matches.insert(it.key(), EpgChannelMatch{});
         }
     }
-    Q_UNUSED(count);
     return matches;
 }

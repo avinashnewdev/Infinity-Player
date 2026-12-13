@@ -456,6 +456,23 @@ void MainWindow::importXmltvEpg(){
   if(!match.captured(2).isEmpty()){const int offset=(match.captured(3).toInt()*60+match.captured(4).toInt())*60;date=date.addSecs(match.captured(2)==QStringLiteral("+")?-offset:offset);}
   return date;
  };
+
+ while(!xml.atEnd()){
+  xml.readNext();if(!xml.isStartElement())continue;
+  if(xml.name()==QStringLiteral("channel")){
+   const QString id=xml.attributes().value(QStringLiteral("id")).toString();QString display;
+   while(xml.readNextStartElement()){if(xml.name()==QStringLiteral("display-name")){const QString candidate=xml.readElementText().trimmed();if(display.isEmpty())display=candidate;}else xml.skipCurrentElement();}
+   if(!id.isEmpty())channels.insert(id,display.isEmpty()?id:display);
+  }else if(xml.name()==QStringLiteral("programme")){
+   Programme item;item.channel=xml.attributes().value(QStringLiteral("channel")).toString();item.start=parseXmltvTime(xml.attributes().value(QStringLiteral("start")).toString());item.stop=parseXmltvTime(xml.attributes().value(QStringLiteral("stop")).toString());
+   while(xml.readNextStartElement()){if(xml.name()==QStringLiteral("title"))item.title=xml.readElementText().trimmed();else if(xml.name()==QStringLiteral("desc"))item.description=xml.readElementText().trimmed();else xml.skipCurrentElement();}
+   if(item.start.isValid()&&item.stop.isValid()&&item.stop>now&&item.start<now.addDays(2)&&!item.title.isEmpty()&&programmes.size()<20000)programmes.append(item);
+  }
+ }
+ file.close();
+ if(xml.hasError()){QMessageBox::warning(this,tr("XMLTV EPG"),tr("The guide contains invalid XML: %1").arg(xml.errorString()));return;}
+ if(programmes.isEmpty()){QMessageBox::information(this,tr("XMLTV EPG"),tr("No current or upcoming programmes were found in the next 48 hours."));return;}
+ std::sort(programmes.begin(),programmes.end(),[](const Programme &a,const Programme &b){return a.start<b.start;});
  const auto channelMatches=matchXmltvChannels(channels,m_playlistPaths,m_playlistTitles,m_playlistTvgIds);
  int matchedChannelCount=0,matchedByNameCount=0;
  for(auto it=channelMatches.cbegin();it!=channelMatches.cend();++it){if(!it.value().path.isEmpty()){++matchedChannelCount;if(it.value().matchedByName)++matchedByNameCount;}}
