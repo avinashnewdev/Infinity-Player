@@ -18,6 +18,9 @@
 #include <QUuid>
 #include <QDebug>
 
+static bool isValidSavedPlaylistName(const QString &name);
+static bool isValidSavedPlaylistEntries(const QJsonArray &entries);
+
 LibraryStore::LibraryStore() {
     if (profiles().isEmpty()) {
         QSettings settings;
@@ -345,7 +348,7 @@ bool LibraryStore::importProfileBackup(const QString &filePath, const QString &n
             const QJsonObject category = categoryValue.toObject();
             if (category.size() > 500)
                 return false;
-            for (auto it = category.cbegin(); it != category.cend(); ++it) {
+            for (auto it = category.constBegin(); it != category.constEnd(); ++it) {
                 if (!isValidSavedPlaylistName(it.key()) || !it.value().isArray()
                     || !isValidSavedPlaylistEntries(it.value().toArray()))
                     return false;
