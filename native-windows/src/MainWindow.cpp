@@ -780,6 +780,7 @@ void MainWindow::exportNamedPlaylist(const QString &name,bool video){
    logo=entry.value(QStringLiteral("logo")).toString();
    tvgId=entry.value(QStringLiteral("tvgId")).toString();
   }
+  url.remove(QLatin1Char('\r'));url.remove(QLatin1Char('\n'));
   if(url.trimmed().isEmpty())continue;
   if(title.isEmpty())title=QFileInfo(QUrl(url).isLocalFile()?QUrl(url).toLocalFile():url).fileName();
   title.replace(QLatin1Char('\r'),QLatin1Char(' '));title.replace(QLatin1Char('\n'),QLatin1Char(' '));
