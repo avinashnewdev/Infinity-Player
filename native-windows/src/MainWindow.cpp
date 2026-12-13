@@ -226,11 +226,12 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
  refreshSavedPlaylists();m_pageRefreshers.append(refreshSavedPlaylists);
  connect(savedPlaylistType,qOverload<int>(&QComboBox::currentIndexChanged),this,[refreshSavedPlaylists](int){refreshSavedPlaylists();});
  connect(savedPlaylistSearch,&QLineEdit::textChanged,this,[refreshSavedPlaylists]{refreshSavedPlaylists();});
- auto *savedPlaylistActions=new QHBoxLayout;auto *savedPlaylistLoad=new QPushButton(tr("Load"),savedPlaylistsPage);auto *savedPlaylistSave=new QPushButton(tr("Save current queue…"),savedPlaylistsPage);auto *savedPlaylistRename=new QPushButton(tr("Rename"),savedPlaylistsPage);auto *savedPlaylistDelete=new QPushButton(tr("Delete"),savedPlaylistsPage);auto *savedPlaylistManage=new QPushButton(tr("Manage…"),savedPlaylistsPage);
- savedPlaylistActions->addWidget(savedPlaylistLoad);savedPlaylistActions->addWidget(savedPlaylistSave);savedPlaylistActions->addWidget(savedPlaylistRename);savedPlaylistActions->addWidget(savedPlaylistDelete);savedPlaylistActions->addWidget(savedPlaylistManage);savedPlaylistsLayout->addLayout(savedPlaylistActions);
+ auto *savedPlaylistActions=new QHBoxLayout;auto *savedPlaylistLoad=new QPushButton(tr("Load"),savedPlaylistsPage);auto *savedPlaylistSave=new QPushButton(tr("Save current queue…"),savedPlaylistsPage);auto *savedPlaylistRename=new QPushButton(tr("Rename"),savedPlaylistsPage);auto *savedPlaylistDelete=new QPushButton(tr("Delete"),savedPlaylistsPage);auto *savedPlaylistExport=new QPushButton(tr("Export M3U8"),savedPlaylistsPage);auto *savedPlaylistManage=new QPushButton(tr("Manage…"),savedPlaylistsPage);
+ savedPlaylistActions->addWidget(savedPlaylistLoad);savedPlaylistActions->addWidget(savedPlaylistSave);savedPlaylistActions->addWidget(savedPlaylistRename);savedPlaylistActions->addWidget(savedPlaylistDelete);savedPlaylistActions->addWidget(savedPlaylistExport);savedPlaylistActions->addWidget(savedPlaylistManage);savedPlaylistsLayout->addLayout(savedPlaylistActions);
  connect(savedPlaylistLoad,&QPushButton::clicked,this,[this,savedPlaylistList]{if(!savedPlaylistList->currentItem())return;loadNamedPlaylist(savedPlaylistList->currentItem()->data(Qt::UserRole).toString(),savedPlaylistList->currentItem()->data(Qt::UserRole+1).toBool());});
  connect(savedPlaylistList,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)loadNamedPlaylist(item->data(Qt::UserRole).toString(),item->data(Qt::UserRole+1).toBool());});
  connect(savedPlaylistSave,&QPushButton::clicked,this,&MainWindow::saveQueueAsNamedPlaylist);
+ connect(savedPlaylistExport,&QPushButton::clicked,this,[this,savedPlaylistList,savedPlaylistType]{if(!savedPlaylistList->currentItem())return;exportNamedPlaylist(savedPlaylistList->currentItem()->data(Qt::UserRole).toString(),savedPlaylistType->currentData().toBool());});
  connect(savedPlaylistRename,&QPushButton::clicked,this,[this,savedPlaylistList,savedPlaylistType,refreshSavedPlaylists]{
   if(!savedPlaylistList->currentItem())return;const QString oldName=savedPlaylistList->currentItem()->data(Qt::UserRole).toString();bool ok=false;const QString newName=QInputDialog::getText(this,tr("Rename playlist"),tr("New playlist name:"),QLineEdit::Normal,oldName,&ok).trimmed();if(!ok||newName.isEmpty())return;
   if(!m_library.renameNamedPlaylist(oldName,newName,savedPlaylistType->currentData().toBool()))QMessageBox::warning(this,tr("Rename playlist"),tr("Could not rename this playlist. The new name may already exist or be invalid."));else{refreshSavedPlaylists();for(const auto &update:m_pageRefreshers)if(update)update();}
@@ -757,6 +758,42 @@ void MainWindow::showSavedPlaylistManager(){
  connect(rename,&QPushButton::clicked,&dialog,[this,list,typeBox,&refresh]{if(!list->currentItem())return;const QString oldName=list->currentItem()->data(Qt::UserRole).toString();bool ok=false;const QString newName=QInputDialog::getText(this,tr("Rename playlist"),tr("New playlist name:"),QLineEdit::Normal,oldName,&ok).trimmed();if(!ok||newName.isEmpty())return;if(!m_library.renameNamedPlaylist(oldName,newName,typeBox->currentData().toBool()))QMessageBox::warning(this,tr("Rename playlist"),tr("Could not rename this playlist. The new name may already exist."));else{refresh();for(const auto &pageRefresh:m_pageRefreshers)if(pageRefresh)pageRefresh();}});
  connect(remove,&QPushButton::clicked,&dialog,[this,list,typeBox,&refresh]{if(!list->currentItem())return;const QString name=list->currentItem()->data(Qt::UserRole).toString();if(QMessageBox::question(this,tr("Delete playlist"),tr("Delete “%1”?").arg(name))!=QMessageBox::Yes)return;if(!m_library.deleteNamedPlaylist(name,typeBox->currentData().toBool()))QMessageBox::warning(this,tr("Delete playlist"),tr("Could not delete this playlist."));else{refresh();for(const auto &pageRefresh:m_pageRefreshers)if(pageRefresh)pageRefresh();}});
  connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);dialog.exec();
+}
+
+void MainWindow::exportNamedPlaylist(const QString &name,bool video){
+ const QJsonArray entries=m_library.savedPlaylistEntries(name,video);
+ if(entries.isEmpty()){QMessageBox::information(this,tr("Export saved playlist"),tr("This playlist is empty or unavailable."));return;}
+ QString suggested=name; suggested.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")),QStringLiteral("_"));
+ const QString path=QFileDialog::getSaveFileName(this,tr("Export saved playlist"),suggested+QStringLiteral(".m3u8"),tr("M3U8 playlist (*.m3u8);;M3U playlist (*.m3u)"));
+ if(path.isEmpty())return;
+ QSaveFile file(path);
+ if(!file.open(QIODevice::WriteOnly|QIODevice::Text)){QMessageBox::warning(this,tr("Export saved playlist"),tr("Could not write the selected file."));return;}
+ QTextStream stream(&file);stream<<QStringLiteral("#EXTM3U\n");
+ for(const QJsonValue &value:entries){
+  QString url,title,group,logo,tvgId;
+  if(value.isString()){url=value.toString();title=QFileInfo(url).fileName();}
+  else if(value.isObject()){
+   const QJsonObject entry=value.toObject();
+   url=entry.value(QStringLiteral("url")).toString();
+   title=entry.value(QStringLiteral("title")).toString();
+   group=entry.value(QStringLiteral("group")).toString();
+   logo=entry.value(QStringLiteral("logo")).toString();
+   tvgId=entry.value(QStringLiteral("tvgId")).toString();
+  }
+  if(url.trimmed().isEmpty())continue;
+  if(title.isEmpty())title=QFileInfo(QUrl(url).isLocalFile()?QUrl(url).toLocalFile():url).fileName();
+  title.replace(QLatin1Char('\r'),QLatin1Char(' '));title.replace(QLatin1Char('\n'),QLatin1Char(' '));
+  group.remove(QLatin1Char('"'));group.replace(QLatin1Char('\r'),QLatin1Char(' '));group.replace(QLatin1Char('\n'),QLatin1Char(' '));
+  logo.remove(QLatin1Char('"'));logo.remove(QLatin1Char('\r'));logo.remove(QLatin1Char('\n'));
+  tvgId.remove(QLatin1Char('"'));tvgId.remove(QLatin1Char('\r'));tvgId.remove(QLatin1Char('\n'));
+  stream<<QStringLiteral("#EXTINF:-1");
+  if(!group.isEmpty())stream<<QStringLiteral(" group-title=\"")<<group<<QLatin1Char('"');
+  if(!logo.isEmpty())stream<<QStringLiteral(" tvg-logo=\"")<<logo<<QLatin1Char('"');
+  if(!tvgId.isEmpty())stream<<QStringLiteral(" tvg-id=\"")<<tvgId<<QLatin1Char('"');
+  stream<<QLatin1Char(',')<<title<<QLatin1Char('\n')<<url<<QLatin1Char('\n');
+ }
+ if(!file.commit()){QMessageBox::warning(this,tr("Export saved playlist"),tr("Could not finish writing the playlist."));return;}
+ m_status->setText(tr("Saved playlist exported: %1").arg(path));
 }
 
 void MainWindow::exportPlaylist(){
