@@ -1,6 +1,6 @@
 # Infinity Player — Original UI to Native Windows parity matrix
 
-Audit baseline: `native-windows` code at commit `7a1fdc2831e6b488d6efd6a519e8181bce67849b` (2026-12-13).
+Audit baseline: `native-windows` code at commit `26ab9bc0e072364a9319de497e5cb29bfb3640b8` (2026-12-13).
 Reference UI: `main/index.html` at `0fb9e6cfbe94491c392e46f007af3f71610d33a7`.
 This is an engineering gap list, not a completion claim. The original web/PWA branch is read-only for this work.
 
