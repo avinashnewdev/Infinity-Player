@@ -78,6 +78,8 @@ $checks = @(
   @{ Name="libVLC equalizer preamp API is used"; Pattern='libvlc_audio_equalizer_set_preamp'; Text=$media },
   @{ Name="Custom EQ presets retain preamp and bands"; Pattern='(?s)audio/customEqPresets.*preamp.*bands'; Text=$main },
   @{ Name="Persistent playlist shuffle preference"; Pattern='playlist/shuffle'; Text=$main },
+  @{ Name="Shuffle avoids repeats until a cycle ends"; Pattern='(?s)m_shufflePlayedRows.*Playback finished'; Text=$main },
+  @{ Name="Shuffle repeats only when repeat playlist is enabled"; Pattern='(?s)m_repeatPlaylist.*m_shufflePlayedRows'; Text=$main },
   @{ Name="Randomized next-item selection"; Pattern='QRandomGenerator::global\(\)->bounded'; Text=$main },
   @{ Name="Shuffle advances to a different queue item"; Pattern='m_shufflePlaylist&&m_playlistPaths.size\(\)>1'; Text=$main }
 )
