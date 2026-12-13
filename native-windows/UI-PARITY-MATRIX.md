@@ -1,6 +1,6 @@
 # Infinity Player — Original UI to Native Windows parity matrix
 
-Audit baseline: `native-windows` at commit `0ec3c7e4e4575ff31f496113ff4e03e84da52ce6` (2026-12-12).
+Audit baseline: `native-windows` at commit `271b121f0da9180e8467d2c29afc17bd7890a140` (2026-12-13).
 Reference UI: `main/index.html` at `0fb9e6cfbe94491c392e46f007af3f71610d33a7`.
 This is an engineering gap list, not a completion claim. The original web/PWA branch is read-only for this work.
 
@@ -17,12 +17,12 @@ This is an engineering gap list, not a completion claim. The original web/PWA br
 | Lyrics | Native same-name LRC display | Add original lyric browsing/fetch workflows and broader formats; verify synchronized display and empty/error states | Partial |
 | Equalizer | Native 10-band libVLC equalizer and persistence | Match presets, custom preset save/delete, preamp, bypass, test signal and original controls | Partial |
 | Settings — General & Appearance | Native appearance, glass surface, accent and visual-effects settings | Match all original general controls, wallpaper/custom background, animations, transitions and persisted settings | Partial |
-| Settings — Music | No full dedicated parity screen confirmed | Port original music settings and connect each control to real playback behavior | Missing / audit |
-| Settings — Profile & Folders | Native create/switch/delete profile dialog and profile-isolated stores | Add profile avatar/photo, bio, edit profile, folder management, import/export and complete profile settings parity | Partial |
+| Settings — Music | Native Music Settings page with 7 EQ presets (Flat, Bass Boost, Vocal, Rock, Pop, Classical, Night Mode), Custom mode and session sleep timer | Match all original music controls; add custom preset save/delete, preamp and verify supported behavior for crossfade/pitch controls before exposing them | Partial |
+| Settings — Profile & Folders | Native create/switch/delete profile dialog, profile-isolated stores, editable display name, avatar image and bio; avatar/metadata shown in profile selector and list | Match original profile modal and folder management, import/export and complete profile settings parity | Partial |
 | IPTV / M3U / M3U8 | Native local/remote M3U import, export, channel metadata, playlist actions | Match original IPTV management UI; validate real provider audio, multi-audio renditions, subtitles, reconnect and channel artwork | Partial |
 | XMLTV / EPG | Native XMLTV import and guide view | Complete reliable channel matching, search/filter and guide-to-channel interaction; validate time zones and malformed feeds | Partial |
 | Online Video / YouTube | Native yt-dlp resolver, resolution cap and optional caption download | Validate separate DASH audio/video, sync, quality changes, playlists, captions and upstream extractor failures on Windows 11 | Partial |
-| Profile dialogs / login-switch / edit | Native profile selector and basic create/delete/switch | Recreate original profile modal, avatar, bio, edit/save and switch/logout flows | Partial |
+| Profile dialogs / login-switch / edit | Native profile selector, create/delete/switch, edit/save display name, avatar and bio | Recreate original profile modal and remaining logout/folder flows; verify persistence across clean restart | Partial |
 | Visual effects / transitions | Native appearance setting exists | Compare every original animation, visual effect, hover/click state and reduced-motion behavior | Partial |
 | Install / app identity | Native Windows EXE, installer and portable package built in CI | Sign packages, finalize dependency allowlist and complete clean-machine acceptance after licensing clearance | Partial |
 
@@ -30,9 +30,9 @@ This is an engineering gap list, not a completion claim. The original web/PWA br
 
 | Area | Automated evidence | Real-device evidence still required |
 |---|---|---|
-| Qt/C++ build | Windows Release build passed in Actions run [#306](https://github.com/avinashnewdev/Infinity-Player/actions/runs/48972105095) | Run and operate on a clean Windows 11 x64 PC |
-| Code security | CodeQL C++ analysis and review steps passed in run #325 | Review dependency advisories and release SBOM; this is not a full security certification |
-| M3U / XMLTV / YouTube / LRC contracts | Feature-contract script passed in run #325 | Real playlists, provider streams, live EPG and real YouTube DASH playback |
+| Qt/C++ build | Windows Release build passed in Actions run [#337](https://github.com/avinashnewdev/Infinity-Player/actions/runs/49078323722) | Run and operate on a clean Windows 11 x64 PC |
+| Code security | CodeQL C++ analysis and review steps passed in run #337 | Review dependency advisories and release SBOM; this is not a full security certification |
+| M3U / XMLTV / YouTube / LRC contracts | Feature-contract script passed in run #337 | Real playlists, provider streams, live EPG and real YouTube DASH playback |
 | HLS / HEVC | Synthetic HLS/AAC and HEVC software decode smoke tests passed in run #325 | Real IPTV streams, alternate audio renditions, Main/Main10 samples and audio output on target hardware |
 | YouTube captions / DASH | Resolver and best-effort extraction smoke step passed in run #325 | Real playback, audio/video synchronization, resolution switching and caption timing |
 | GPU hardware decoding | Build supports automatic/hardware decode request and software-only mode | Record actual decoder path, GPU model, driver, codec profile, bit depth and chroma format |
@@ -49,4 +49,4 @@ This is an engineering gap list, not a completion claim. The original web/PWA br
 4. Rebuild and retest the minimal approved dependency set; generate a final SHA-256 manifest and notices.
 5. Only then enable artifact publication, sign the installer, publish the portable ZIP and create a release.
 
-**Current decision: NOT RELEASE-READY.** Run #325 (commit `e20ed3931428de6a0b42d9b535068bb9bfe2ae55`) passed the Qt/MSVC Release build, native data-store regression tests, CodeQL analysis, synthetic HLS/AAC and HEVC software-decoding smoke tests, and installer/portable extraction plus GUI-startup checks. Artifact uploads were intentionally skipped. It does not prove original UI parity, real IPTV/YouTube playback, audible audio output, GPU hardware decoding, clean Windows 11 device acceptance or licensing clearance.
+**Current decision: NOT RELEASE-READY.** Run #337 (commit `e20ed3931428de6a0b42d9b535068bb9bfe2ae55`) passed the Qt/MSVC Release build, native data-store regression tests, CodeQL analysis, synthetic HLS/AAC and HEVC software-decoding smoke tests, and installer/portable extraction plus GUI-startup checks. Artifact uploads were intentionally skipped. It does not prove original UI parity, real IPTV/YouTube playback, audible audio output, GPU hardware decoding, clean Windows 11 device acceptance or licensing clearance.
