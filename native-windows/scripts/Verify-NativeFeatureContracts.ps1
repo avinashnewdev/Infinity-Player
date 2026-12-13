@@ -7,7 +7,7 @@ $header = Get-Content (Join-Path $SourceRoot "src/MainWindow.h") -Raw
 $media = Get-Content (Join-Path $SourceRoot "src/MediaController.cpp") -Raw
 $cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
 $checks = @(
-  @{ Name="LibraryStore regression test registered with CTest"; Pattern="add_test\\(NAME LibraryStoreTests"; Text=$cmake },
+  @{ Name="LibraryStore regression test registered with CTest"; Pattern="add_test\(NAME LibraryStoreTests"; Text=$cmake },
   @{ Name="Qt Network component linked by CMake"; Pattern="Qt6::Network"; Text=$cmake },
   @{ Name="QNetworkAccessManager implementation include"; Pattern="#include\s+<QNetworkAccessManager>"; Text=$main },
   @{ Name="QNetworkRequest implementation include"; Pattern="#include\s+<QNetworkRequest>"; Text=$main },
