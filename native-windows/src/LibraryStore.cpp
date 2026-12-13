@@ -235,7 +235,7 @@ bool LibraryStore::importProfileBackup(const QString &filePath, const QString &n
         || clean.size() > 64 || clean == QStringLiteral(".") || clean == QStringLiteral(".."))
         return false;
     for (const QChar character : clean) {
-        if (character.isControl() || character == QLatin1Char('/') || character == QLatin1Char('\\'))
+        if (character.category() == QChar::Other_Control || character == QLatin1Char('/') || character == QLatin1Char('\\'))
             return false;
     }
 
