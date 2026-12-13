@@ -62,6 +62,10 @@ void LibraryStore::writeArray(const QString &key, const QJsonArray &items) const
                 const QString backup = path + QStringLiteral(".corrupt-")
                     + QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss-zzz"))
                     + QStringLiteral(".json");
+                // Windows does not permit QFile::copy to read a file while this
+                // QFile still holds it open. Close it before preserving the
+                // damaged bytes; otherwise recovery silently aborts every write.
+                existing.close();
                 if (!QFile::copy(path, backup)) {
                     qWarning() << "Infinity Player: could not back up damaged library store" << path;
                     return;
