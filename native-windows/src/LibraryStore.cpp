@@ -18,6 +18,7 @@
 #include <QUuid>
 #include <QDebug>
 #include <QUrl>
+#include <QVector>
 #include <algorithm>
 
 static bool isValidSavedPlaylistName(const QString &name);
@@ -339,6 +340,36 @@ bool LibraryStore::importProfileBackup(const QString &filePath, const QString &n
         return false;
 
     const QJsonObject libraryObject = backup.value(QStringLiteral("library")).toObject();
+    const QJsonValue playbackStatsValue = libraryObject.value(QStringLiteral("playbackStats"));
+    if (!playbackStatsValue.isUndefined()) {
+        if (!playbackStatsValue.isObject() || playbackStatsValue.toObject().size() > 5000)
+            return false;
+        const QJsonObject playbackStats = playbackStatsValue.toObject();
+        for (auto it = playbackStats.constBegin(); it != playbackStats.constEnd(); ++it) {
+            if (!it.value().isObject())
+                return false;
+            const QJsonObject entry = it.value().toObject();
+            const QString location = entry.value(QStringLiteral("location")).toString();
+            const QJsonValue plays = entry.value(QStringLiteral("playCount"));
+            const QJsonValue lastPlayed = entry.value(QStringLiteral("lastPlayed"));
+            if (location.trimmed().isEmpty() || location.size() > 8192
+                || !plays.isDouble() || plays.toDouble() < 0 || plays.toDouble() > 1000000000
+                || !lastPlayed.isDouble() || lastPlayed.toDouble() < 0)
+                return false;
+            const bool hasPosition = entry.contains(QStringLiteral("positionMs"));
+            const bool hasDuration = entry.contains(QStringLiteral("durationMs"));
+            if (hasPosition != hasDuration)
+                return false;
+            if (hasPosition) {
+                const QJsonValue position = entry.value(QStringLiteral("positionMs"));
+                const QJsonValue duration = entry.value(QStringLiteral("durationMs"));
+                if (!position.isDouble() || !duration.isDouble()
+                    || position.toDouble() < 0 || duration.toDouble() <= 0
+                    || position.toDouble() >= duration.toDouble() || duration.toDouble() > 604800000)
+                    return false;
+            }
+        }
+    }
     const auto validStringArray = [](const QJsonValue &value, int maximum) {
         if (!value.isArray() || value.toArray().size() > maximum)
             return false;
