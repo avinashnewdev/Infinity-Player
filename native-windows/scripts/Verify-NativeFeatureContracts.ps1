@@ -78,6 +78,7 @@ $checks = @(
   @{ Name="Dedicated Playlists navigation and page mapping"; Pattern='(?s)savedPlaylistsPage.*navigation->addItem\(tr\("Playlists"\)\).*pageMap\[\]=\{1,2,3,4,5,0,6,7,8,9,10,11,12,13\}'; Text=$main },
   @{ Name="Dedicated Playlists page supports queue actions"; Pattern='(?s)Saved Playlists.*Load.*Save current queue.*Rename.*Delete'; Text=$main },
   @{ Name="Saved playlist M3U8 export button is wired"; Pattern='savedPlaylistExport.*Export M3U8.*exportNamedPlaylist'; Text=$main },
+  @{ Name="Saving existing playlist confirms case-insensitive replacement"; Pattern='(?s)saveQueueAsNamedPlaylist.*savedPlaylistNames.*compare.*Replace saved playlist.*saveNamedPlaylist.*overwrite'; Text=$main },
   @{ Name="Saved playlist M3U8 export preserves EXTINF metadata"; Pattern='(?s)exportNamedPlaylist.*savedPlaylistEntries.*QSaveFile.*#EXTM3U.*group-title.*tvg-logo.*tvg-id.*file.commit'; Text=$main },
   @{ Name="Saved playlist export strips URL line breaks"; Pattern='(?s)exportNamedPlaylist.*url.remove.*QLatin1Char'; Text=$main },
   @{ Name="Dedicated Playlists page filters by type and name"; Pattern='(?s)savedPlaylistType.*savedPlaylistSearch.*savedPlaylistNames'; Text=$main },
