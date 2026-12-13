@@ -70,7 +70,7 @@ The app requests --avcodec-hw=any; that is a preference, not proof of GPU decodi
 
 ## Latest automated evidence
 
-Actions run [#337](https://github.com/avinashnewdev/Infinity-Player/actions/runs/49078323722), commit `271b121f0da9180e8467d2c29afc17bd7890a140`: Release build, native data-store tests, CodeQL analysis, feature-contract checks, synthetic HLS/HEVC software-decoding smoke tests, yt-dlp extraction smoke test, dependency inventory, installer build, installer install/launch/uninstall and portable extraction/launch all passed. Installer and portable artifact uploads were intentionally skipped because licensing clearance is not complete.
+Actions run [#341](https://github.com/avinashnewdev/Infinity-Player/actions/runs/49079251486), commit `7a1fdc2831e6b488d6efd6a519e8181bce67849b`: Release build, native data-store tests, CodeQL analysis, feature-contract checks, synthetic HLS/HEVC software-decoding smoke tests, yt-dlp extraction smoke test, dependency inventory, installer build, installer install/launch/uninstall and portable extraction/launch all passed. Installer and portable artifact uploads were intentionally skipped because licensing clearance is not complete.
 
 ## What CI cannot prove
 
