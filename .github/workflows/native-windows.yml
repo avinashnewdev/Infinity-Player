@@ -244,6 +244,18 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or !$output) { Write-Warning "YouTube extraction was blocked or unavailable on this runner; no stream URL was logged." }
           else { Write-Host "YouTube extraction succeeded; signed stream URL intentionally redacted." }
 
+      - name: Remove native test executables from release staging
+        shell: pwsh
+        run: |
+          $release = (Resolve-Path "native-windows/build/Release").Path
+          foreach ($name in @("LibraryStoreTests.exe", "EpgChannelMatcherTests.exe", "LibraryStoreTests.pdb", "EpgChannelMatcherTests.pdb")) {
+            $candidate = Join-Path $release $name
+            if (Test-Path $candidate) { Remove-Item -LiteralPath $candidate -Force }
+          }
+          $leftovers = @(Get-ChildItem $release -Filter "*Tests.exe" -File)
+          if ($leftovers.Count -gt 0) { throw "Native test executables must not be distributed: $($leftovers.Name -join ', ')" }
+          Write-Host "Regression test binaries excluded from portable ZIP and installer staging."
+
       - name: Generate dependency inventory and package notices
         shell: pwsh
         run: |
