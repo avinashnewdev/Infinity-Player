@@ -51,6 +51,7 @@ $checks = @(
   @{ Name="Resume position is saved with throttling"; Pattern='(?s)savePlaybackResume.*8000.*resume/durationMs'; Text=$main },
   @{ Name="Resume seek waits for known duration"; Pattern='(?s)refreshPlaybackUi.*m_pendingResumeSeek.*m_media->seek'; Text=$main },
   @{ Name="Resume button reopens the last media"; Pattern='(?s)continueLastPlayback.*openFile\(location\)'; Text=$main },
+  @{ Name="Continue preserves the selected saved position"; Pattern='(?s)m_pendingResumeSeek.*p==m_pendingResumeLocation.*savePlaybackResume\(true\)'; Text=$main },
   @{ Name="HLS reconnect is capped at three backoff attempts"; Pattern='(?s)scheduleNetworkReconnect.*m_reconnectAttempts>=3.*1<<m_reconnectAttempts'; Text=$main },
   @{ Name="Reconnect retries the same HLS location"; Pattern='(?s)m_reconnectTimer.*endsWith\(QStringLiteral\("\.m3u8"\)\).*m_media->open\(location\)'; Text=$main },
   @{ Name="Manual Stop cancels HLS reconnect"; Pattern='(?s)barStop.*m_reconnectTimer->stop\(\).*m_media->stop\(\)'; Text=$main },
