@@ -8,7 +8,10 @@ $media = Get-Content (Join-Path $SourceRoot "src/MediaController.cpp") -Raw
 $matcher = Get-Content (Join-Path $SourceRoot "src/EpgChannelMatcher.cpp") -Raw
 $store = Get-Content (Join-Path $SourceRoot "src/LibraryStore.cpp") -Raw
 $cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
+$installer = Get-Content (Join-Path $SourceRoot "installer/InfinityPlayer.iss") -Raw
 $checks = @(
+  @{ Name="Installer only allows x64-compatible Windows"; Pattern='ArchitecturesAllowed=x64compatible'; Text=$installer },
+  @{ Name="Installer enables 64-bit mode on x64-compatible Windows"; Pattern='ArchitecturesInstallIn64BitMode=x64compatible'; Text=$installer },
   @{ Name="LibraryStore regression test registered with CTest"; Pattern="add_test\(NAME LibraryStoreTests"; Text=$cmake },
   @{ Name="Qt Network component linked by CMake"; Pattern="Qt6::Network"; Text=$cmake },
   @{ Name="QNetworkAccessManager implementation include"; Pattern="#include\s+<QNetworkAccessManager>"; Text=$main },
