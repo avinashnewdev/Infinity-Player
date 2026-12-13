@@ -10,6 +10,8 @@
 #include <QSettings>
 #include <QRegularExpression>
 #include <QCryptographicHash>
+#include <QDateTime>
+#include <QDebug>
 
 LibraryStore::LibraryStore() {
     if (profiles().isEmpty()) {
@@ -45,17 +47,39 @@ QJsonArray LibraryStore::readArray(const QString &key) const {
     return doc.isObject() ? doc.object().value(key).toArray() : QJsonArray{};
 }
 void LibraryStore::writeArray(const QString &key, const QJsonArray &items) const {
+    const QString path = dataFile();
     QJsonObject root;
-    QFile existing(dataFile());
+    QFile existing(path);
     if (existing.open(QIODevice::ReadOnly)) {
-        const auto doc = QJsonDocument::fromJson(existing.readAll());
-        if (doc.isObject()) root = doc.object();
+        const QByteArray bytes = existing.readAll();
+        if (!bytes.trimmed().isEmpty()) {
+            QJsonParseError parseError;
+            const QJsonDocument doc = QJsonDocument::fromJson(bytes, &parseError);
+            if (parseError.error == QJsonParseError::NoError && doc.isObject()) {
+                root = doc.object();
+            } else {
+                // Preserve a damaged store before replacing it with a valid one.
+                const QString backup = path + QStringLiteral(".corrupt-")
+                    + QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss-zzz"))
+                    + QStringLiteral(".json");
+                if (!QFile::copy(path, backup)) {
+                    qWarning() << "Infinity Player: could not back up damaged library store" << path;
+                    return;
+                }
+                qWarning() << "Infinity Player: damaged library store backed up to" << backup;
+            }
+        }
     }
     root.insert(key, items);
-    QSaveFile file(dataFile());
-    if (file.open(QIODevice::WriteOnly)) {
-        file.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
-        file.commit();
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
+        qWarning() << "Infinity Player: could not open library store for writing" << path << file.errorString();
+        return;
+    }
+    const QByteArray json = QJsonDocument(root).toJson(QJsonDocument::Indented);
+    if (file.write(json) != json.size() || !file.commit()) {
+        qWarning() << "Infinity Player: failed to commit library store" << path << file.errorString();
+        file.cancelWriting();
     }
 }
 void LibraryStore::appendUnique(const QString &key, const QString &location, int limit) {
