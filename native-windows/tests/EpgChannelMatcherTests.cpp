@@ -18,11 +18,11 @@ int main(int argc, char **argv) {
 
     {
         const auto matches = matchXmltvChannels(
-            {{QStringLiteral("xmltv-bbc"), QStringLiteral("BBC One")}},
+            {{QStringLiteral("bbc.one"), QStringLiteral("BBC One")}},
             {QStringLiteral("https://iptv.example/bbc.m3u8")},
             {QStringLiteral("BBC One HD")},
             {QStringLiteral(" BBC.ONE ")});
-        const auto match = matches.value(QStringLiteral("xmltv-bbc"));
+        const auto match = matches.value(QStringLiteral("bbc.one"));
         expect(match.path == QStringLiteral("https://iptv.example/bbc.m3u8"),
                "case-insensitive tvg-id match connects the intended channel");
         expect(!match.matchedByName, "tvg-id matching takes priority over display-name matching");

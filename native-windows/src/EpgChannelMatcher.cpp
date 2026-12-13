@@ -6,9 +6,11 @@
 
 namespace {
 QString normalizeChannelName(QString value) {
+    static const QRegularExpression combiningMarks(QStringLiteral("\\p{M}"));
+    static const QRegularExpression nonLettersOrNumbers(QStringLiteral("[^\\p{L}\\p{N}]"));
     value = value.normalized(QString::NormalizationForm_KD).toCaseFolded();
-    value.remove(QRegularExpression(QStringLiteral("\\p{M}")));
-    value.remove(QRegularExpression(QStringLiteral("[^\\p{L}\\p{N}]")));
+    value.remove(combiningMarks);
+    value.remove(nonLettersOrNumbers);
     return value;
 }
 
