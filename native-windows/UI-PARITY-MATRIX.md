@@ -8,12 +8,12 @@ This is an engineering gap list, not a completion claim. The original web/PWA br
 
 | Original screen / workflow | Native implementation found | Remaining parity work | Status |
 |---|---|---|---|
-| Home / greeting / moods / recently-added / recently-played / playlist cards | Native Home welcome, Library/History/Favourites counts, recent lists, named Audio/Video saved-playlist list, nine mood-to-EQ shortcuts, randomized Daily Mix and persisted Continue Listening/Watching tile | Add original artwork rails, rich hero card treatment and responsive visual parity | Partial |
+| Home / greeting / moods / recently-added / recently-played / playlist cards | Native Home welcome, Library/History/Favourites counts, recent lists with bounded local sidecar thumbnails, named Audio/Video saved-playlist list, nine mood-to-EQ shortcuts, randomized Daily Mix and persisted Continue Listening/Watching tile | Add embedded metadata artwork, original rich hero treatment and responsive visual parity | Partial |
 | Master Search | Native searchable library view | Match original global search scope, chips/filters, grouped results and empty/loading states | Partial |
 | Audio | Native audio navigation/list support | Match original audio browsing, artists/albums, cover cards, folder navigation and playlist actions | Partial |
 | Video | Native video navigation/list support | Match original video browsing, poster/artwork cards, folder navigation and playback actions | Partial |
 | Now Playing / full player | Native libVLC video surface, playback bar, track selection, fullscreen and mini-player | Match original player layout, artwork/lyrics states, overlay controls, gestures, fit/fill/stretch, PiP and all menu states | Partial |
-| Queue / playlists | Native playlist dock, M3U import/export, reorder, repeat, next/previous, shuffle and profile-scoped named Audio/Video playlists with save/load/rename/delete | Match original playlist-card artwork, cover editing, filters and full queue interactions | Partial |
+| Queue / playlists | Native playlist dock, M3U import/export, reorder, repeat, next/previous, shuffle, profile-scoped named Audio/Video playlists and dedicated Playlists navigation page with type/search/load/save/rename/delete/M3U8 export | Match original playlist-card artwork, cover editing and full queue interaction parity | Partial |
 | Lyrics | Native same-name LRC display | Add original lyric browsing/fetch workflows and broader formats; verify synchronized display and empty/error states | Partial |
 | Equalizer | Native 10-band libVLC equalizer, persistent preamp and sliders, bounded custom preset save/load/delete | Match bypass and test signal; validate with physical audio output | Partial |
 | Settings — General & Appearance | Native appearance, glass surface, accent and visual-effects settings | Match all original general controls, wallpaper/custom background, animations, transitions and persisted settings | Partial |

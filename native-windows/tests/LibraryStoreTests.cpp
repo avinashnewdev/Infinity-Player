@@ -84,6 +84,21 @@ int main(int argc, char **argv) {
     expect(store.savedPlaylistNames(false).contains(QStringLiteral("Morning Mix")),
            "renamed saved playlist appears in profile list");
 
+    const QJsonArray updatedAudioEntries{QJsonObject{{QStringLiteral("url"), QStringLiteral("file:///music/track-a.flac")},
+                                                    {QStringLiteral("title"), QStringLiteral("Track A - Updated")}}};
+    expect(store.saveNamedPlaylist(QStringLiteral("Morning Mix"), false, updatedAudioEntries, true),
+           "existing named playlist can be replaced when overwrite is explicit");
+    expect(store.savedPlaylistEntries(QStringLiteral("Morning Mix"), false).first().toObject()
+               .value(QStringLiteral("title")).toString() == QStringLiteral("Track A - Updated"),
+           "saved playlist overwrite replaces its entries");
+
+    const QJsonArray videoEntries{QJsonObject{{QStringLiteral("url"), QStringLiteral("file:///videos/demo.mp4")},
+                                              {QStringLiteral("title"), QStringLiteral("Demo video")}}};
+    expect(store.saveNamedPlaylist(QStringLiteral("Road Trip"), true, videoEntries),
+           "video playlist can reuse an audio playlist name");
+    expect(store.savedPlaylistNames(true).contains(QStringLiteral("Road Trip")),
+           "audio and video playlist collections are stored separately");
+
     QFile playlistFixture(defaultDirectory + QStringLiteral("/playlist.json"));
     expect(playlistFixture.open(QIODevice::WriteOnly | QIODevice::Truncate), "playlist backup fixture can be created");
     if (playlistFixture.isOpen()) {
@@ -131,13 +146,22 @@ int main(int argc, char **argv) {
            "profile backup restores named playlists");
     expect(store.savedPlaylistEntries(QStringLiteral("Morning Mix"), false).size() == 1,
            "profile backup restores named playlist items");
+    expect(store.savedPlaylistNames(true).contains(QStringLiteral("Road Trip")),
+           "profile backup restores the separate video playlist collection");
+    expect(store.savedPlaylistEntries(QStringLiteral("Road Trip"), true).first().toObject()
+               .value(QStringLiteral("title")).toString() == QStringLiteral("Demo video"),
+           "profile backup preserves video playlist metadata independently");
     expect(store.savedPlaylistEntries(QStringLiteral("Morning Mix"), false).first().toObject()
-               .value(QStringLiteral("title")).toString() == QStringLiteral("Track A"),
-           "profile backup retains named playlist metadata");
+               .value(QStringLiteral("title")).toString() == QStringLiteral("Track A - Updated"),
+           "profile backup retains updated named playlist metadata");
     expect(store.deleteNamedPlaylist(QStringLiteral("Morning Mix"), false),
-           "named playlist can be deleted");
+           "audio named playlist can be deleted independently");
+    expect(store.savedPlaylistNames(true).contains(QStringLiteral("Road Trip")),
+           "deleting audio playlist leaves same-name video playlist intact");
     expect(!store.savedPlaylistNames(false).contains(QStringLiteral("Morning Mix")),
-           "deleted named playlist is removed from the profile");
+           "deleted audio named playlist is removed from the profile");
+    expect(store.deleteNamedPlaylist(QStringLiteral("Road Trip"), true),
+           "video named playlist can be deleted independently");
     const QString restoredKey = QStringLiteral("Restored-")
         + QString::fromLatin1(QCryptographicHash::hash(QByteArrayLiteral("Restored"), QCryptographicHash::Sha256).toHex().left(10));
     const QString restoredAvatarPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
