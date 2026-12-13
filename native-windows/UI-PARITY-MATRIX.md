@@ -1,6 +1,6 @@
 # Infinity Player — Original UI to Native Windows parity matrix
 
-Audit baseline: `native-windows` at commit `271b121f0da9180e8467d2c29afc17bd7890a140` (2026-12-13).
+Audit baseline: `native-windows` code at commit `7a1fdc2831e6b488d6efd6a519e8181bce67849b` (2026-12-13).
 Reference UI: `main/index.html` at `0fb9e6cfbe94491c392e46f007af3f71610d33a7`.
 This is an engineering gap list, not a completion claim. The original web/PWA branch is read-only for this work.
 
@@ -30,15 +30,15 @@ This is an engineering gap list, not a completion claim. The original web/PWA br
 
 | Area | Automated evidence | Real-device evidence still required |
 |---|---|---|
-| Qt/C++ build | Windows Release build passed in Actions run [#337](https://github.com/avinashnewdev/Infinity-Player/actions/runs/49078323722) | Run and operate on a clean Windows 11 x64 PC |
-| Code security | CodeQL C++ analysis and review steps passed in run #337 | Review dependency advisories and release SBOM; this is not a full security certification |
-| M3U / XMLTV / YouTube / LRC contracts | Feature-contract script passed in run #337 | Real playlists, provider streams, live EPG and real YouTube DASH playback |
-| HLS / HEVC | Synthetic HLS/AAC and HEVC software decode smoke tests passed in run #325 | Real IPTV streams, alternate audio renditions, Main/Main10 samples and audio output on target hardware |
-| YouTube captions / DASH | Resolver and best-effort extraction smoke step passed in run #325 | Real playback, audio/video synchronization, resolution switching and caption timing |
+| Qt/C++ build | Windows Release build passed in Actions run [#341](https://github.com/avinashnewdev/Infinity-Player/actions/runs/49079251486) | Run and operate on a clean Windows 11 x64 PC |
+| Code security | CodeQL C++ analysis and review steps passed in run #341 | Review dependency advisories and release SBOM; this is not a full security certification |
+| M3U / XMLTV / YouTube / LRC contracts | Feature-contract script passed in run #341 | Real playlists, provider streams, live EPG and real YouTube DASH playback |
+| HLS / HEVC | Synthetic HLS/AAC and HEVC software decode smoke tests passed in run #341 | Real IPTV streams, alternate audio renditions, Main/Main10 samples and audio output on target hardware |
+| YouTube captions / DASH | Resolver and best-effort extraction smoke step passed in run #341 | Real playback, audio/video synchronization, resolution switching and caption timing |
 | GPU hardware decoding | Build supports automatic/hardware decode request and software-only mode | Record actual decoder path, GPU model, driver, codec profile, bit depth and chroma format |
-| Installer | CI silently installed, launched and uninstalled package in run #325 | Clean Windows 11 acceptance with real playback and no preinstalled developer SDK |
-| Portable ZIP | CI extracted and launched package in run #325 | Test from non-admin writable path and a clean Windows 11 machine |
-| Public package delivery | Upload steps were intentionally skipped; no artifacts were uploaded by run #325 | Enable only after licensing gate is approved |
+| Installer | CI silently installed, launched and uninstalled package in run #341 | Clean Windows 11 acceptance with real playback and no preinstalled developer SDK |
+| Portable ZIP | CI extracted and launched package in run #341 | Test from non-admin writable path and a clean Windows 11 machine |
+| Public package delivery | Upload steps were intentionally skipped; no artifacts were uploaded by run #341 | Enable only after licensing gate is approved |
 | Licensing | Notices and dependency inventory generated | Resolve Qt/libVLC/VLC plugins/FFmpeg/yt-dlp/Deno/MSVC redistribution obligations and codec patent review |
 
 ## Release gates
