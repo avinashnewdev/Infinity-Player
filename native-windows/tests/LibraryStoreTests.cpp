@@ -41,6 +41,9 @@ int main(int argc, char **argv) {
     expect(store.isFavourite(QStringLiteral("file:///music/track-a.flac")), "favourite lookup finds added item");
     expect(!store.toggleFavourite(QStringLiteral("file:///music/track-a.flac")), "favourite toggle removes item");
     expect(!store.isFavourite(QStringLiteral("file:///music/track-a.flac")), "favourite lookup reflects removal");
+    // Re-add the item so the profile-switch assertion verifies persistence,
+    // rather than expecting an item that the test explicitly removed.
+    expect(store.toggleFavourite(QStringLiteral("file:///music/track-a.flac")), "favourite can be re-added before profile switch");
 
     expect(store.setActiveProfile(QStringLiteral("Work")), "named profile can be activated");
     expect(store.libraryItems().isEmpty(), "profiles isolate library contents");
