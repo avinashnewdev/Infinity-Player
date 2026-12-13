@@ -563,7 +563,7 @@ void LibraryStore::recordPlayback(const QString &location) {
         QCryptographicHash::hash(clean.toUtf8(), QCryptographicHash::Sha256).toHex());
     QJsonObject entry = stats.value(key).toObject();
     entry.insert(QStringLiteral("location"), clean);
-    entry.insert(QStringLiteral("playCount"), qBound(0, entry.value(QStringLiteral("playCount")).toInt(), 1000000000) + 1);
+    entry.insert(QStringLiteral("playCount"), qMin(1000000000, qBound(0, entry.value(QStringLiteral("playCount")).toInt(), 1000000000) + 1));
     entry.insert(QStringLiteral("lastPlayed"), QDateTime::currentMSecsSinceEpoch());
     stats.insert(key, entry);
 
@@ -584,7 +584,7 @@ void LibraryStore::recordPlayback(const QString &location) {
 
 void LibraryStore::savePlaybackProgress(const QString &location, qint64 positionMs, qint64 durationMs) {
     const QString clean = location.trimmed();
-    if (clean.isEmpty() || clean.size() > 8192 || durationMs <= 0)
+    if (clean.isEmpty() || clean.size() > 8192 || durationMs <= 0 || durationMs > 604800000)
         return;
     QJsonObject root = readStoreObject();
     QJsonObject stats = root.value(QStringLiteral("playbackStats")).toObject();
