@@ -44,6 +44,20 @@ int main(int argc, char **argv) {
     store.addToHistory(QStringLiteral("file:///music/track-a.flac"));
     expect(store.historyItems().size() == 1, "history records playback");
 
+    store.recordPlayback(QStringLiteral("file:///music/track-a.flac"));
+    store.recordPlayback(QStringLiteral("file:///music/track-a.flac"));
+    expect(store.playCount(QStringLiteral("file:///music/track-a.flac")) == 2,
+           "playback counts increment and persist");
+    store.savePlaybackProgress(QStringLiteral("file:///music/track-a.flac"), 60000, 180000);
+    const QJsonArray resumeItems = store.resumableItems();
+    expect(!resumeItems.isEmpty()
+               && resumeItems.first().toObject().value(QStringLiteral("positionMs")).toDouble() == 60000,
+           "resume checkpoint is stored for Continue Listening");
+    expect(!store.dailyMixItems().isEmpty()
+               && store.dailyMixItems().first().toObject().value(QStringLiteral("location")).toString()
+                   == QStringLiteral("file:///music/track-a.flac"),
+           "Daily Mix is derived from audio play counts");
+
     expect(store.toggleFavourite(QStringLiteral("file:///music/track-a.flac")), "favourite toggle adds item");
     expect(store.isFavourite(QStringLiteral("file:///music/track-a.flac")), "favourite lookup finds added item");
     expect(!store.toggleFavourite(QStringLiteral("file:///music/track-a.flac")), "favourite toggle removes item");
@@ -137,32 +151,7 @@ int main(int argc, char **argv) {
     QFile::remove(invalidStatsPath);
 
 
-    const QString invalidStatsPath = QDir::tempPath() + QStringLiteral("/InfinityPlayer-invalid-playback-stats.ipprofile");
-    QFile backupForStatsTamper(backupPath);
-    expect(backupForStatsTamper.open(QIODevice::ReadOnly), "valid backup can be read for playback stats validation");
-    QJsonParseError statsDocumentError;
-    const QJsonDocument statsDocument = QJsonDocument::fromJson(backupForStatsTamper.readAll(), &statsDocumentError);
-    backupForStatsTamper.close();
-    expect(statsDocumentError.error == QJsonParseError::NoError && statsDocument.isObject(),
-           "valid profile backup remains parseable for stats validation");
-    QJsonObject corruptedStatsBackup = statsDocument.object();
-    QJsonObject corruptedStatsLibrary = corruptedStatsBackup.value(QStringLiteral("library")).toObject();
-    corruptedStatsLibrary.insert(QStringLiteral("playbackStats"),
-        QJsonObject{{QStringLiteral("bad"), QJsonObject{
-            {QStringLiteral("location"), QStringLiteral("file:///bad.mp3")},
-            {QStringLiteral("playCount"), -1},
-            {QStringLiteral("lastPlayed"), 1}}}});
-    corruptedStatsBackup.insert(QStringLiteral("library"), corruptedStatsLibrary);
-    QFile corruptedStatsFile(invalidStatsPath);
-    expect(corruptedStatsFile.open(QIODevice::WriteOnly | QIODevice::Truncate),
-           "invalid playback stats backup can be written");
-    if (corruptedStatsFile.isOpen()) {
-        corruptedStatsFile.write(QJsonDocument(corruptedStatsBackup).toJson(QJsonDocument::Compact));
-        corruptedStatsFile.close();
-    }
-    expect(!store.importProfileBackup(invalidStatsPath, QStringLiteral("CorruptPlaybackStats")),
-           "profile backup rejects negative play counters");
-    QFile::remove(invalidStatsPath);
+
 
     QFile::remove(invalidBackupPath);
 
@@ -190,12 +179,7 @@ int main(int argc, char **argv) {
                && restoredResume.first().toObject().value(QStringLiteral("positionMs")).toDouble() == 60000,
            "profile backup restores continue-listening position");
 
-    expect(store.playCount(QStringLiteral("file:///music/track-a.flac")) == 2,
-           "profile backup restores playback counts");
-    const QJsonArray restoredResume = store.resumableItems();
-    expect(!restoredResume.isEmpty()
-               && restoredResume.first().toObject().value(QStringLiteral("positionMs")).toDouble() == 60000,
-           "profile backup restores continue-listening position");
+
 
     expect(store.savedPlaylistNames(false).contains(QStringLiteral("Morning Mix")),
            "profile backup restores named playlists");
