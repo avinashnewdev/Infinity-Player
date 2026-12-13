@@ -56,6 +56,8 @@ $checks = @(
   @{ Name="Manual Stop cancels HLS reconnect"; Pattern='(?s)barStop.*m_reconnectTimer->stop\(\).*m_media->stop\(\)'; Text=$main },
   @{ Name="Manual Stop suppresses delayed reconnect errors"; Pattern='barStop.*m_reconnectSuppressed=true'; Text=$main },
   @{ Name="Opening new media re-enables reconnect"; Pattern='(?s)openFile.*m_reconnectSuppressed=false.*m_reconnectAttempts=0'; Text=$main },
+  @{ Name="Failed HLS open does not retry the previous URL"; Pattern='(?s)previousLocation.*m_currentMediaLocation=p.*m_media->open.*m_currentMediaLocation=previousLocation'; Text=$main },
+  @{ Name="Failed initial HLS open shows a clear error"; Pattern='IPTV playback.*HLS stream could not be opened'; Text=$main },
   @{ Name="Saved playlists included in profile backups"; Pattern='(?s)savedPlaylists.*saved-playlists\.json'; Text=$store },
   @{ Name="Profile backup import implementation"; Pattern='importProfileBackup'; Text=$store },
   @{ Name="Profile backup validates schema and size"; Pattern='(?s)InfinityPlayerProfileBackup.*20 \* 1024 \* 1024'; Text=$store },
