@@ -130,9 +130,17 @@ bool LibraryStore::removeProfile(const QString &name) {
         + QStringLiteral("/profile-avatars");
     const QString canonicalRoot = QDir(avatarRoot).canonicalPath();
     const QString canonicalAvatar = QFileInfo(avatar).canonicalFilePath();
-    if (!canonicalRoot.isEmpty() && !canonicalAvatar.isEmpty()
-        && canonicalAvatar.startsWith(canonicalRoot + QDir::separator())) {
-        QFile::remove(canonicalAvatar);
+    if (!canonicalRoot.isEmpty() && !canonicalAvatar.isEmpty()) {
+#ifdef Q_OS_WIN
+        const Qt::CaseSensitivity pathCase = Qt::CaseInsensitive;
+#else
+        const Qt::CaseSensitivity pathCase = Qt::CaseSensitive;
+#endif
+        const QString ownedPrefix = QDir::cleanPath(canonicalRoot) + QDir::separator();
+        const QString candidate = QDir::cleanPath(canonicalAvatar);
+        if (candidate.startsWith(ownedPrefix, pathCase)) {
+            QFile::remove(candidate);
+        }
     }
 
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
