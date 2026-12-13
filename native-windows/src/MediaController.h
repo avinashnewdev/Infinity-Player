@@ -35,6 +35,8 @@ public:
     static QString equalizerBandName(int index);
     void setEqualizerEnabled(bool enabled);
     bool setEqualizerBand(int index, float gainDb);
+    bool setEqualizerPreamp(float gainDb);
+    float equalizerPreamp() const;
     void resetEqualizer();
 signals:
     void playbackEnded();

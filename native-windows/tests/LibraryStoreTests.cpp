@@ -7,6 +7,8 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonParseError>
+#include <QImage>
+#include <QImageReader>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStringList>
@@ -57,6 +59,31 @@ int main(int argc, char **argv) {
     const QString defaultDirectory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
         + QStringLiteral("/profiles/") + defaultKey;
     expect(QDir().mkpath(defaultDirectory), "default profile directory exists for playlist backup fixture");
+    const QString avatarFixturePath = defaultDirectory + QStringLiteral("/profile-avatar-source.png");
+    QImage avatarFixture(64, 64, QImage::Format_ARGB32);
+    avatarFixture.fill(qRgba(40, 90, 150, 255));
+    expect(avatarFixture.save(avatarFixturePath, "PNG"), "avatar backup fixture can be written");
+    QSettings avatarMetadata;
+    avatarMetadata.beginGroup(QStringLiteral("profiles/metadata/Default"));
+    avatarMetadata.setValue(QStringLiteral("displayName"), QStringLiteral("Default profile"));
+    avatarMetadata.setValue(QStringLiteral("bio"), QStringLiteral("Profile backup regression"));
+    avatarMetadata.setValue(QStringLiteral("avatar"), avatarFixturePath);
+    avatarMetadata.endGroup();
+    avatarMetadata.sync();
+
+    const QJsonArray namedEntries{QJsonObject{{QStringLiteral("url"), QStringLiteral("file:///music/track-a.flac")},
+                                             {QStringLiteral("title"), QStringLiteral("Track A")}}};
+    expect(store.saveNamedPlaylist(QStringLiteral("Road Trip"), false, namedEntries),
+           "profile-scoped saved playlist can be created");
+    expect(!store.saveNamedPlaylist(QStringLiteral("road trip"), false, namedEntries),
+           "saved playlist names are unique case-insensitively");
+    expect(store.savedPlaylistEntries(QStringLiteral("Road Trip"), false).size() == 1,
+           "saved playlist entries can be retrieved");
+    expect(store.renameNamedPlaylist(QStringLiteral("Road Trip"), QStringLiteral("Morning Mix"), false),
+           "saved playlist can be renamed");
+    expect(store.savedPlaylistNames(false).contains(QStringLiteral("Morning Mix")),
+           "renamed saved playlist appears in profile list");
+
     QFile playlistFixture(defaultDirectory + QStringLiteral("/playlist.json"));
     expect(playlistFixture.open(QIODevice::WriteOnly | QIODevice::Truncate), "playlist backup fixture can be created");
     if (playlistFixture.isOpen()) {
@@ -67,6 +94,10 @@ int main(int argc, char **argv) {
            "profile backup export cannot overwrite the live library store");
     expect(!store.exportActiveProfileBackup(defaultDirectory + QStringLiteral("/playlist.json")),
            "profile backup export cannot overwrite the live playlist store");
+    expect(!store.exportActiveProfileBackup(defaultDirectory + QStringLiteral("/saved-playlists.json")),
+           "profile backup export cannot overwrite the saved playlist collection");
+    expect(!store.exportActiveProfileBackup(avatarFixturePath),
+           "profile backup export cannot overwrite the source avatar image");
     expect(store.exportActiveProfileBackup(backupPath), "active profile backup exports successfully");
     expect(QFileInfo::exists(backupPath), "profile backup file is created");
     const QString invalidBackupPath = QDir::tempPath() + QStringLiteral("/InfinityPlayer-invalid-profile-backup.json");
@@ -84,6 +115,7 @@ int main(int argc, char **argv) {
     expect(store.libraryItems().isEmpty(), "profiles isolate library contents");
     expect(store.historyItems().isEmpty(), "profiles isolate history contents");
     expect(store.favouriteItems().isEmpty(), "profiles isolate favourites");
+    expect(store.savedPlaylistNames(false).isEmpty(), "profiles isolate saved playlist collections");
     store.addToLibrary(QStringLiteral("file:///work/demo.mp4"));
     expect(!store.removeProfile(QStringLiteral("Default")), "Default profile cannot be deleted");
     expect(store.setActiveProfile(QStringLiteral("Default")), "Default profile can be restored");
@@ -95,8 +127,32 @@ int main(int argc, char **argv) {
     expect(store.libraryItems().contains(QStringLiteral("file:///music/track-a.flac")), "profile backup restores library entries");
     expect(store.historyItems().contains(QStringLiteral("file:///music/track-a.flac")), "profile backup restores playback history");
     expect(store.favouriteItems().contains(QStringLiteral("file:///music/track-a.flac")), "profile backup restores favourites");
+    expect(store.savedPlaylistNames(false).contains(QStringLiteral("Morning Mix")),
+           "profile backup restores named playlists");
+    expect(store.savedPlaylistEntries(QStringLiteral("Morning Mix"), false).size() == 1,
+           "profile backup restores named playlist items");
+    expect(store.savedPlaylistEntries(QStringLiteral("Morning Mix"), false).first().toObject()
+               .value(QStringLiteral("title")).toString() == QStringLiteral("Track A"),
+           "profile backup retains named playlist metadata");
+    expect(store.deleteNamedPlaylist(QStringLiteral("Morning Mix"), false),
+           "named playlist can be deleted");
+    expect(!store.savedPlaylistNames(false).contains(QStringLiteral("Morning Mix")),
+           "deleted named playlist is removed from the profile");
     const QString restoredKey = QStringLiteral("Restored-")
         + QString::fromLatin1(QCryptographicHash::hash(QByteArrayLiteral("Restored"), QCryptographicHash::Sha256).toHex().left(10));
+    const QString restoredAvatarPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        + QStringLiteral("/profiles/") + restoredKey + QStringLiteral("/avatar.png");
+    QImageReader restoredAvatarReader(restoredAvatarPath);
+    expect(!restoredAvatarReader.read().isNull(), "profile backup restores a validated avatar image");
+    QSettings restoredMetadata;
+    restoredMetadata.beginGroup(QStringLiteral("profiles/metadata/Restored"));
+    expect(restoredMetadata.value(QStringLiteral("displayName")).toString() == QStringLiteral("Default profile")
+               && restoredMetadata.value(QStringLiteral("bio")).toString() == QStringLiteral("Profile backup regression"),
+           "profile backup restores display name and bio");
+    expect(restoredMetadata.value(QStringLiteral("avatar")).toString() == restoredAvatarPath,
+           "restored profile avatar points to its app-owned image");
+    restoredMetadata.endGroup();
+
     const QString restoredPlaylistPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
         + QStringLiteral("/profiles/") + restoredKey + QStringLiteral("/playlist.json");
     QFile restoredPlaylist(restoredPlaylistPath);

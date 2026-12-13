@@ -23,7 +23,7 @@ Run from the repository root in PowerShell:
 - Native Qt window and libVLC video output surface; no embedded browser runtime.
 - Local media picker and network URL input; play, pause, stop, seek, volume and playback speed.
 - Audio, video and subtitle track selection; external subtitle loading.
-- Native 10-band audio equalizer with persistent band/enable settings, seven built-in presets and up to 32 saved custom EQ presets.
+- Native 10-band audio equalizer with persistent band/enable settings, seven built-in presets, persistent preamp and up to 32 saved custom EQ presets (including preamp values).
 - Video zoom in 0.1x steps, aspect-ratio presets and crop-geometry presets; zoom, aspect ratio and crop selection persist across restarts.
 - Automatic hardware decode request or software-only decode mode (applies to subsequently opened media).
 - VLC audio spectrum visualizer toggle (runtime/plugin validation on target hardware remains pending).
@@ -31,9 +31,9 @@ Run from the repository root in PowerShell:
 - Searchable Library, Recently Played and Favourites manager; recursive folder scanning (up to 10,000 media files per scan).
 - Dedicated native navigation pages for Recently Played history and Favourites, with searchable lists and double-click / Play selected actions.
 - Profile selector with create/delete controls; media Library, History and Favourites lists include play, favourite-toggle and remove actions.
-- Profile manager with create, switch and delete (Default protected); profile-isolated library, history, favourites and playlist JSON stores. Versioned `.ipprofile` backup export/import creates a new profile without overwriting existing data; it includes library, history, favourites, playlist data and text metadata, not media files or avatar images.
+- Profile manager with create, switch and delete (Default protected); profile-isolated library, history, favourites and playlist JSON stores. Versioned `.ipprofile` backup export/import creates a new profile without overwriting existing data; it includes library, history, favourites, playlist data, text metadata and a validated 512 px PNG avatar; media files themselves are not copied.
 - M3U/M3U8 import with EXTINF titles, group-title, tvg-logo, tvg-id, relative URL resolution, bounded logo downloads and backward-compatible playlist persistence.
-- M3U export preserves tvg-id; playlist reorder, remove, previous/next, repeat, persistent shuffle mode, clear and profile-specific persistence.
+- Profile-scoped named Audio and Video playlists can be saved from the current queue, loaded, renamed and deleted; Home shows saved playlists and profile backup preserves them. M3U export preserves tvg-id; queue reorder, remove, previous/next, repeat, persistent shuffle mode and clear.
 - Playlist context menu edits channel name, group, logo URL/local path and `tvg-id`; edits persist to the active profile and refresh channel artwork.
 - XMLTV current/upcoming guide maps programme channel IDs to M3U tvg-id values first, then uses normalized display-name matching only when the playlist name is unique; ambiguous duplicate names are left unmatched. This matching logic has dedicated Qt unit tests. Double-clicking a matched programme opens its channel.
 - YouTube single-video resolution and playlist import through a separately launched, checksum-pinned yt-dlp helper with bundled Deno JavaScript runtime.

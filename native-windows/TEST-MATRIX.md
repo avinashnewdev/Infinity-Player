@@ -40,7 +40,8 @@ Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL
 | HLS-01 | HLS VOD with AAC audio | HTTP(S) M3U8 | Stable video and audible audio, no repeated buffering | Not run on target PC |
 | HLS-02 | HLS live with alternate audio renditions | HTTP(S) M3U8 | Track list refreshes when ES tracks appear; each selectable track produces audio | Not run on target PC |
 | IPTV-03 | M3U playlist with EXTINF and relative URLs | Local and hosted M3U | Channel names/groups/logos retained; relative URLs resolve; double-click plays | Not run on target PC |
-| PLAYLIST-02 | Shuffle mode | Toggle Shuffle and restart app | Shuffle setting persists; Next and end-of-track choose a different random item when at least two entries exist | Automated source contract; manual playback pending |
+| PLAYLIST-02 | Shuffle mode | Toggle Shuffle and restart app | Shuffle setting persists; Next and end-of-track choose a different random item when at least two entries exist | Automated source contract; manual playback pending |\n| PLAYLIST-03 | Named Audio/Video playlists | Save current queue, load, rename and delete named playlists | Collections remain isolated by profile and type; Home quick access loads a saved queue | Qt storage CRUD tests and source contracts added; UI validation pending |
+| PLAYLIST-13 | Saved Audio/Video playlists | Create, rename, load, delete and switch active profile | Named playlist metadata persists per profile; current queue is restored on load; duplicate/unsafe names rejected | Qt regression tests added; CI pending |
 | IPTV-04 | HLS master playlist | HTTP(S) M3U8 | Master manifest is treated as one stream; playback selects a rendition | Not run on target PC |
 | IPTV-05 | Remote M3U URL import | HTTP(S) M3U | Network request completes, channels appear in visible playlist dock, selected channel plays in Now Playing | Not run on target PC |
 | IPTV-06 | Remote playlist logo URL | HTTP(S) M3U | Remote `file://` and non-HTTP(S) logo references are rejected; downloads abort above 256 KB and max 40 requests | Not run on target PC |
@@ -52,9 +53,9 @@ Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL
 | HEVC-SW-06 | HEVC Main/Main10 sample | Force software decode | Video plays or explicit decoder error recorded; CPU use captured | Not run on target PC |
 | HEVC-GPU-07 | Same HEVC sample | Hardware decode any | GPU/video decode engine identified in Windows Task Manager/GPU diagnostics | Not run on target PC |
 | AUDIO-08 | MP3/FLAC/WAV local | Local file | Audible output, seek, EQ and spectrum checked | Not run on target PC |
-| EQ-04 | Custom EQ presets | Save, load, overwrite and delete a custom preset | Custom band values round-trip through QSettings; maximum of 32 presets | Source contract added; manual UI validation pending |
+| EQ-04 | Custom EQ presets | Save, load, overwrite and delete a custom preset | All 10 bands and preamp round-trip through QSettings; maximum of 32 presets | Source contract added; manual UI validation pending |
 | LIB-11 | Recursive folder scan | Local folder tree | Supported media files are indexed once (max 10,000) without duplicate entries; library persists after restart | Not run on target PC |
-| PROFILE-12 | Profile backup migration | Export profile, import under new name | Library, history, favourites and playlist restore; duplicate name, unsafe names and invalid JSON are rejected; live stores cannot be overwritten | Qt regression test added; CI pending |
+| PROFILE-12 | Profile backup migration | Export profile, import under new name | Library, history, favourites and playlist restore; duplicate name, unsafe names, invalid JSON and live-store overwrite are rejected; avatar and text metadata are restored | Qt regression test added; CI pending |
 | INSTALL-09 | Clean Windows 11 x64 VM/PC | Installer | Install, launch, play local sample, uninstall cleanly | Not run on target PC |
 | PORTABLE-10 | Clean Windows 11 x64 VM/PC | Portable ZIP | Extract to non-admin folder, launch, play local sample | Not run on target PC |
 

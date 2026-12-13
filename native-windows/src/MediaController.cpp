@@ -1,4 +1,5 @@
 #include "MediaController.h"
+#include <cmath>
 #include <QFileInfo>
 #include <QUrl>
 #include <QDateTime>
@@ -112,8 +113,18 @@ bool MediaController::setEqualizerBand(int index,float gainDb){
  if(m_player&&m_equalizerEnabled)libvlc_media_player_set_equalizer(m_player,m_equalizer);
  return true;
 }
+bool MediaController::setEqualizerPreamp(float gainDb){
+ if(!m_equalizer||!std::isfinite(gainDb))return false;
+ if(libvlc_audio_equalizer_set_preamp(m_equalizer,qBound(-20.0f,gainDb,20.0f))!=0)return false;
+ if(m_player&&m_equalizerEnabled)libvlc_media_player_set_equalizer(m_player,m_equalizer);
+ return true;
+}
+float MediaController::equalizerPreamp()const{
+ return m_equalizer?libvlc_audio_equalizer_get_preamp(m_equalizer):0.0f;
+}
 void MediaController::resetEqualizer(){
  if(!m_equalizer)return;
+ libvlc_audio_equalizer_set_preamp(m_equalizer,0.0f);
  for(int i=0;i<equalizerBandCount();++i)
   libvlc_audio_equalizer_set_amp_at_index(m_equalizer,0.0f,static_cast<unsigned>(i));
  if(m_player&&m_equalizerEnabled)libvlc_media_player_set_equalizer(m_player,m_equalizer);
