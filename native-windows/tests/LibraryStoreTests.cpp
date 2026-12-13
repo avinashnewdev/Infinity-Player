@@ -136,6 +136,34 @@ int main(int argc, char **argv) {
            "profile backup rejects negative play counters");
     QFile::remove(invalidStatsPath);
 
+
+    const QString invalidStatsPath = QDir::tempPath() + QStringLiteral("/InfinityPlayer-invalid-playback-stats.ipprofile");
+    QFile backupForStatsTamper(backupPath);
+    expect(backupForStatsTamper.open(QIODevice::ReadOnly), "valid backup can be read for playback stats validation");
+    QJsonParseError statsDocumentError;
+    const QJsonDocument statsDocument = QJsonDocument::fromJson(backupForStatsTamper.readAll(), &statsDocumentError);
+    backupForStatsTamper.close();
+    expect(statsDocumentError.error == QJsonParseError::NoError && statsDocument.isObject(),
+           "valid profile backup remains parseable for stats validation");
+    QJsonObject corruptedStatsBackup = statsDocument.object();
+    QJsonObject corruptedStatsLibrary = corruptedStatsBackup.value(QStringLiteral("library")).toObject();
+    corruptedStatsLibrary.insert(QStringLiteral("playbackStats"),
+        QJsonObject{{QStringLiteral("bad"), QJsonObject{
+            {QStringLiteral("location"), QStringLiteral("file:///bad.mp3")},
+            {QStringLiteral("playCount"), -1},
+            {QStringLiteral("lastPlayed"), 1}}}});
+    corruptedStatsBackup.insert(QStringLiteral("library"), corruptedStatsLibrary);
+    QFile corruptedStatsFile(invalidStatsPath);
+    expect(corruptedStatsFile.open(QIODevice::WriteOnly | QIODevice::Truncate),
+           "invalid playback stats backup can be written");
+    if (corruptedStatsFile.isOpen()) {
+        corruptedStatsFile.write(QJsonDocument(corruptedStatsBackup).toJson(QJsonDocument::Compact));
+        corruptedStatsFile.close();
+    }
+    expect(!store.importProfileBackup(invalidStatsPath, QStringLiteral("CorruptPlaybackStats")),
+           "profile backup rejects negative play counters");
+    QFile::remove(invalidStatsPath);
+
     QFile::remove(invalidBackupPath);
 
 
@@ -155,6 +183,13 @@ int main(int argc, char **argv) {
     expect(store.libraryItems().contains(QStringLiteral("file:///music/track-a.flac")), "profile backup restores library entries");
     expect(store.historyItems().contains(QStringLiteral("file:///music/track-a.flac")), "profile backup restores playback history");
     expect(store.favouriteItems().contains(QStringLiteral("file:///music/track-a.flac")), "profile backup restores favourites");
+    expect(store.playCount(QStringLiteral("file:///music/track-a.flac")) == 2,
+           "profile backup restores playback counts");
+    const QJsonArray restoredResume = store.resumableItems();
+    expect(!restoredResume.isEmpty()
+               && restoredResume.first().toObject().value(QStringLiteral("positionMs")).toDouble() == 60000,
+           "profile backup restores continue-listening position");
+
     expect(store.playCount(QStringLiteral("file:///music/track-a.flac")) == 2,
            "profile backup restores playback counts");
     const QJsonArray restoredResume = store.resumableItems();
