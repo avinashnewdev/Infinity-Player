@@ -4,6 +4,7 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStringList>
@@ -57,7 +58,24 @@ int main(int argc, char **argv) {
 
     expect(store.setActiveProfile(QStringLiteral("Disposable")), "temporary profile can be created");
     store.addToLibrary(QStringLiteral("file:///temporary/discard-me.mp3"));
+    const QString avatarDirectory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        + QStringLiteral("/profile-avatars");
+    expect(QDir().mkpath(avatarDirectory), "profile avatar directory can be created");
+    const QString avatarPath = avatarDirectory + QStringLiteral("/disposable-avatar.png");
+    QFile avatarFile(avatarPath);
+    expect(avatarFile.open(QIODevice::WriteOnly), "test avatar can be created");
+    if (avatarFile.isOpen()) { avatarFile.write(QByteArrayLiteral("test-avatar")); avatarFile.close(); }
+    settings.beginGroup(QStringLiteral("profiles/metadata/Disposable"));
+    settings.setValue(QStringLiteral("displayName"), QStringLiteral("Disposable Profile"));
+    settings.setValue(QStringLiteral("avatar"), avatarPath);
+    settings.setValue(QStringLiteral("bio"), QStringLiteral("Temporary bio"));
+    settings.endGroup();
+    settings.sync();
     expect(store.removeProfile(QStringLiteral("Disposable")), "non-default profile can be deleted");
+    settings.beginGroup(QStringLiteral("profiles/metadata/Disposable"));
+    expect(settings.allKeys().isEmpty(), "deleting a profile removes its saved metadata");
+    settings.endGroup();
+    expect(!QFileInfo::exists(avatarPath), "deleting a profile removes its app-owned avatar file");
     expect(store.activeProfile() == QStringLiteral("Default"), "deleting active profile returns to Default");
     expect(!store.profiles().contains(QStringLiteral("Disposable")), "deleted profile is removed from profile list");
     expect(store.libraryItems() == QStringList{QStringLiteral("file:///music/track-a.flac")},
