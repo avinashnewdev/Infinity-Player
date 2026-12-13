@@ -15,7 +15,7 @@ This matrix separates automated build checks from real playback checks. A green 
 | Portable package | ZIP contains `Launch-InfinityPlayer.cmd` and signed VC++ prerequisite | Compress-Archive step |
 | Installer package | Inno Setup EXE created with Microsoft-signed VC++ prerequisite | ISCC.exe step |
 | VC++ runtime prerequisite | Authenticode signature verified; installer installs it when absent; registry confirms x64 runtime | Download/signature validation and silent installer smoke test |
-| x64-compatible installer mode | Build and launch installer on x64-compatible Windows; include Windows 11 ARM64 x64 emulation | Installer is restricted to x64-compatible Windows and uses 64-bit install mode | Source contract added; ARM64 emulation not manually tested |
+| x64-compatible installer mode | Restricts install to x64-compatible systems and enables 64-bit install mode | Source contract added; Windows 11 ARM64 x64 emulation not manually tested |
 
 ## Native music settings checks
 
