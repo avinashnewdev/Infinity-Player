@@ -233,7 +233,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
  connect(savedPlaylistSave,&QPushButton::clicked,this,&MainWindow::saveQueueAsNamedPlaylist);
  connect(savedPlaylistRename,&QPushButton::clicked,this,[this,savedPlaylistList,savedPlaylistType,refreshSavedPlaylists]{
   if(!savedPlaylistList->currentItem())return;const QString oldName=savedPlaylistList->currentItem()->data(Qt::UserRole).toString();bool ok=false;const QString newName=QInputDialog::getText(this,tr("Rename playlist"),tr("New playlist name:"),QLineEdit::Normal,oldName,&ok).trimmed();if(!ok||newName.isEmpty())return;
-  if(!m_library.renameNamedPlaylist(oldName,newName,savedPlaylistType->currentData().toBool()))QMessageBox::warning(this,tr("Rename playlist"),tr("Could not rename this playlist. The new name may already exist or be invalid."));else refreshSavedPlaylists();
+  if(!m_library.renameNamedPlaylist(oldName,newName,savedPlaylistType->currentData().toBool()))QMessageBox::warning(this,tr("Rename playlist"),tr("Could not rename this playlist. The new name may already exist or be invalid."));else{refreshSavedPlaylists();for(const auto &refreshPage:m_pageRefreshers)if(refreshPage)refreshPage();}
  });
  connect(savedPlaylistDelete,&QPushButton::clicked,this,[this,savedPlaylistList,savedPlaylistType,refreshSavedPlaylists]{
   if(!savedPlaylistList->currentItem())return;const QString name=savedPlaylistList->currentItem()->data(Qt::UserRole).toString();if(QMessageBox::question(this,tr("Delete saved playlist"),tr("Delete “%1”?").arg(name))!=QMessageBox::Yes)return;
