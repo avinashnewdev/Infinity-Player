@@ -53,7 +53,9 @@ $checks = @(
   @{ Name="Resume button reopens the last media"; Pattern='(?s)continueLastPlayback.*openFile\(location\)'; Text=$main },
   @{ Name="HLS reconnect is capped at three backoff attempts"; Pattern='(?s)scheduleNetworkReconnect.*m_reconnectAttempts>=3.*1<<m_reconnectAttempts'; Text=$main },
   @{ Name="Reconnect retries the same HLS location"; Pattern='(?s)m_reconnectTimer.*endsWith\(QStringLiteral\("\.m3u8"\)\).*m_media->open\(location\)'; Text=$main },
-  @{ Name="Manual Stop cancels HLS reconnect"; Pattern='(?s)barStop.*m_reconnectTimer->stop\(\).*m_media->stop\(\)'; Text=$main }
+  @{ Name="Manual Stop cancels HLS reconnect"; Pattern='(?s)barStop.*m_reconnectTimer->stop\(\).*m_media->stop\(\)'; Text=$main ,
+  @{ Name="Manual Stop suppresses delayed reconnect errors"; Pattern='barStop.*m_reconnectSuppressed=true'; Text=$main },
+  @{ Name="Opening new media re-enables reconnect"; Pattern='(?s)openFile.*m_reconnectSuppressed=false.*m_reconnectAttempts=0'; Text=$main }
   @{ Name="Saved playlists included in profile backups"; Pattern='(?s)savedPlaylists.*saved-playlists\.json'; Text=$store },
   @{ Name="Profile backup import implementation"; Pattern='importProfileBackup'; Text=$store },
   @{ Name="Profile backup validates schema and size"; Pattern='(?s)InfinityPlayerProfileBackup.*20 \* 1024 \* 1024'; Text=$store },
