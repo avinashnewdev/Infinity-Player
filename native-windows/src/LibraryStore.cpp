@@ -74,6 +74,9 @@ void LibraryStore::writeArray(const QString &key, const QJsonArray &items) const
             }
         }
     }
+    // QSaveFile commits by replacing the destination. Release the read handle
+    // first so this atomic replacement also works on Windows.
+    existing.close();
     root.insert(key, items);
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly)) {
