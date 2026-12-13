@@ -87,7 +87,7 @@ $checks = @(
   @{ Name="Built-in equalizer presets reset preamp"; Pattern='(?s)setEqualizerPreamp\(0\.0f\).*audio/eqPreamp.*setEqualizerBand'; Text=$main },
   @{ Name="libVLC equalizer preamp API is used"; Pattern='libvlc_audio_equalizer_set_preamp'; Text=$media },
   @{ Name="Custom EQ presets retain preamp and bands"; Pattern='(?s)audio/customEqPresets.*preamp.*bands'; Text=$main },
-  @{ Name="Native test binaries excluded from release packages"; Pattern='Remove native test executables from release staging.*LibraryStoreTests\.exe.*EpgChannelMatcherTests\.exe'; Text=$workflow },
+  @{ Name="Native test binaries excluded from release packages"; Pattern='(?s)Remove native test executables from release staging.*LibraryStoreTests\.exe.*EpgChannelMatcherTests\.exe'; Text=$workflow },
   @{ Name="Persistent playlist shuffle preference"; Pattern='playlist/shuffle'; Text=$main },
   @{ Name="Randomized next-item selection"; Pattern='QRandomGenerator::global\(\)->bounded'; Text=$main },
   @{ Name="Shuffle advances to a different queue item"; Pattern='m_shufflePlaylist&&m_playlistPaths.size\(\)>1'; Text=$main }
