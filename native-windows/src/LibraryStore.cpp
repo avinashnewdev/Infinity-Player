@@ -115,8 +115,30 @@ bool LibraryStore::removeProfile(const QString &name) {
     names.removeAll(clean);
     settings.setValue("profiles/names", names);
     if (activeProfile() == clean) settings.setValue("profiles/active", QStringLiteral("Default"));
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/profiles/") + profileDirectoryKey(clean);
+
+    // Profile metadata is stored in QSettings rather than the per-profile JSON.
+    // Remove it together with the profile so deleted avatars/bios are not left behind.
+    const QString metadataGroup = QStringLiteral("profiles/metadata/") + clean;
+    settings.beginGroup(metadataGroup);
+    const QString avatar = settings.value(QStringLiteral("avatar")).toString();
+    settings.endGroup();
+    settings.remove(metadataGroup);
+
+    // Only delete avatar files owned by this application. Never remove an
+    // arbitrary external file path that may have been selected as the source.
+    const QString avatarRoot = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        + QStringLiteral("/profile-avatars");
+    const QString canonicalRoot = QDir(avatarRoot).canonicalPath();
+    const QString canonicalAvatar = QFileInfo(avatar).canonicalFilePath();
+    if (!canonicalRoot.isEmpty() && !canonicalAvatar.isEmpty()
+        && canonicalAvatar.startsWith(canonicalRoot + QDir::separator())) {
+        QFile::remove(canonicalAvatar);
+    }
+
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        + QStringLiteral("/profiles/") + profileDirectoryKey(clean);
     QDir(dir).removeRecursively();
+    settings.sync();
     return true;
 }
 bool LibraryStore::setActiveProfile(const QString &name) {
