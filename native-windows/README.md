@@ -27,7 +27,7 @@ Run from the repository root in PowerShell:
 - Video zoom in 0.1x steps, aspect-ratio presets and crop-geometry presets; zoom, aspect ratio and crop selection persist across restarts.
 - Automatic hardware decode request or software-only decode mode (applies to subsequently opened media).
 - VLC audio spectrum visualizer toggle (runtime/plugin validation on target hardware remains pending).
-- Native navigation pages for Home, Master Search, Audio, Video, Now Playing, Library, Equalizer, Settings, IPTV and Online Video.
+- Native navigation pages for Home, Master Search, Audio, Video, Now Playing, Library, Equalizer, Settings, IPTV and Online Video. Home includes nine mood-to-EQ shortcuts, a randomized Daily Mix built from audio tracks in Favourites, History and Library, and a Continue Listening/Watching tile that resumes the last saved media position after restart.
 - Searchable Library, Recently Played and Favourites manager; recursive folder scanning (up to 10,000 media files per scan).
 - Dedicated native navigation pages for Recently Played history and Favourites, with searchable lists and double-click / Play selected actions.
 - Profile selector with create/delete controls; media Library, History and Favourites lists include play, favourite-toggle and remove actions.
