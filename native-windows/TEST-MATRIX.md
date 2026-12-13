@@ -16,6 +16,14 @@ This matrix separates automated build checks from real playback checks. A green 
 | Installer package | Inno Setup EXE created with Microsoft-signed VC++ prerequisite | ISCC.exe step |
 | VC++ runtime prerequisite | Authenticode signature verified; installer installs it when absent; registry confirms x64 runtime | Download/signature validation and silent installer smoke test |
 
+## Native music settings checks
+
+| Test ID | Action | Pass condition | State |
+|---|---|---|---|
+| MUSIC-01 | Select each built-in equalizer preset | Ten bands update, values persist, playback EQ is enabled | Automated build passed; manual audio check pending |
+| MUSIC-02 | Select Custom | Existing user bands remain unchanged and are not overwritten by a preset | Not run on target PC |
+| MUSIC-03 | Set 15/30/60/90 minute sleep timer | Timer stops active playback at the selected time; Off cancels it | Not run on target PC |
+
 ## Manual Windows 11 playback matrix
 
 Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL (redact tokens), result, audible output, selected audio track, decoder path and logs.
@@ -59,6 +67,10 @@ Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL
 ## HEVC decoder verification
 
 The app requests --avcodec-hw=any; that is a preference, not proof of GPU decoding. Confirm the active decoder from VLC/libavcodec logs and Windows GPU Video Decode engine. Test a known-good HEVC sample in both software and hardware modes and record the actual result. Hardware capability depends on GPU model, driver, profile, bit depth, chroma format and resolution.
+
+## Latest automated evidence
+
+Actions run [#337](https://github.com/avinashnewdev/Infinity-Player/actions/runs/49078323722), commit `271b121f0da9180e8467d2c29afc17bd7890a140`: Release build, native data-store tests, CodeQL analysis, feature-contract checks, synthetic HLS/HEVC software-decoding smoke tests, yt-dlp extraction smoke test, dependency inventory, installer build, installer install/launch/uninstall and portable extraction/launch all passed. Installer and portable artifact uploads were intentionally skipped because licensing clearance is not complete.
 
 ## What CI cannot prove
 
