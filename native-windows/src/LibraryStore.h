@@ -10,6 +10,8 @@ public:
     QString activeProfile() const;
     bool setActiveProfile(const QString &name);
     bool removeProfile(const QString &name);
+    bool exportActiveProfileBackup(const QString &filePath) const;
+    bool importProfileBackup(const QString &filePath, const QString &newProfileName);
     void removeFromLibrary(const QString &location);
     void removeFromHistory(const QString &location);
     void clearHistory();

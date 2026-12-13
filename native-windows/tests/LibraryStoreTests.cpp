@@ -5,6 +5,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonParseError>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStringList>
@@ -25,6 +27,8 @@ int main(int argc, char **argv) {
     QCoreApplication::setOrganizationName(QStringLiteral("InfinityPlayerTests"));
     QCoreApplication::setApplicationName(QStringLiteral("LibraryStoreTests"));
     QStandardPaths::setTestModeEnabled(true);
+    const QString testDataRoot = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QDir(testDataRoot).removeRecursively();
 
     QSettings settings;
     settings.clear();
@@ -46,6 +50,36 @@ int main(int argc, char **argv) {
     // rather than expecting an item that the test explicitly removed.
     expect(store.toggleFavourite(QStringLiteral("file:///music/track-a.flac")), "favourite can be re-added before profile switch");
 
+    const QString backupPath = QDir::tempPath() + QStringLiteral("/InfinityPlayer-profile-backup-test.ipprofile");
+    QFile::remove(backupPath);
+    const QString defaultKey = QStringLiteral("Default-")
+        + QString::fromLatin1(QCryptographicHash::hash(QByteArrayLiteral("Default"), QCryptographicHash::Sha256).toHex().left(10));
+    const QString defaultDirectory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        + QStringLiteral("/profiles/") + defaultKey;
+    expect(QDir().mkpath(defaultDirectory), "default profile directory exists for playlist backup fixture");
+    QFile playlistFixture(defaultDirectory + QStringLiteral("/playlist.json"));
+    expect(playlistFixture.open(QIODevice::WriteOnly | QIODevice::Truncate), "playlist backup fixture can be created");
+    if (playlistFixture.isOpen()) {
+        playlistFixture.write(QByteArrayLiteral("[{\"url\":\"file:///music/track-a.flac\",\"title\":\"Track A\"}]"));
+        playlistFixture.close();
+    }
+    expect(!store.exportActiveProfileBackup(defaultDirectory + QStringLiteral("/library.json")),
+           "profile backup export cannot overwrite the live library store");
+    expect(!store.exportActiveProfileBackup(defaultDirectory + QStringLiteral("/playlist.json")),
+           "profile backup export cannot overwrite the live playlist store");
+    expect(store.exportActiveProfileBackup(backupPath), "active profile backup exports successfully");
+    expect(QFileInfo::exists(backupPath), "profile backup file is created");
+    const QString invalidBackupPath = QDir::tempPath() + QStringLiteral("/InfinityPlayer-invalid-profile-backup.json");
+    QFile invalidBackup(invalidBackupPath);
+    expect(invalidBackup.open(QIODevice::WriteOnly | QIODevice::Truncate), "invalid backup fixture can be created");
+    if (invalidBackup.isOpen()) { invalidBackup.write(QByteArrayLiteral("{invalid")); invalidBackup.close(); }
+    expect(!store.importProfileBackup(invalidBackupPath, QStringLiteral("InvalidRestore")),
+           "malformed profile backup is rejected");
+    expect(!store.importProfileBackup(backupPath, QStringLiteral("../Unsafe")),
+           "path-like profile name is rejected");
+    QFile::remove(invalidBackupPath);
+
+
     expect(store.setActiveProfile(QStringLiteral("Work")), "named profile can be activated");
     expect(store.libraryItems().isEmpty(), "profiles isolate library contents");
     expect(store.historyItems().isEmpty(), "profiles isolate history contents");
@@ -55,6 +89,32 @@ int main(int argc, char **argv) {
     expect(store.setActiveProfile(QStringLiteral("Default")), "Default profile can be restored");
     expect(store.isFavourite(QStringLiteral("file:///music/track-a.flac")),
            "switching profiles restores original profile favourites");
+
+    expect(store.importProfileBackup(backupPath, QStringLiteral("Restored")), "valid profile backup imports under a new name");
+    expect(store.activeProfile() == QStringLiteral("Restored"), "import activates the newly restored profile");
+    expect(store.libraryItems().contains(QStringLiteral("file:///music/track-a.flac")), "profile backup restores library entries");
+    expect(store.historyItems().contains(QStringLiteral("file:///music/track-a.flac")), "profile backup restores playback history");
+    expect(store.favouriteItems().contains(QStringLiteral("file:///music/track-a.flac")), "profile backup restores favourites");
+    const QString restoredKey = QStringLiteral("Restored-")
+        + QString::fromLatin1(QCryptographicHash::hash(QByteArrayLiteral("Restored"), QCryptographicHash::Sha256).toHex().left(10));
+    const QString restoredPlaylistPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        + QStringLiteral("/profiles/") + restoredKey + QStringLiteral("/playlist.json");
+    QFile restoredPlaylist(restoredPlaylistPath);
+    expect(restoredPlaylist.open(QIODevice::ReadOnly), "profile backup restores playlist storage");
+    if (restoredPlaylist.isOpen()) {
+        QJsonParseError playlistError;
+        const QJsonDocument playlistDoc = QJsonDocument::fromJson(restoredPlaylist.readAll(), &playlistError);
+        expect(playlistError.error == QJsonParseError::NoError && playlistDoc.isArray()
+                   && playlistDoc.array().size() == 1,
+               "restored playlist JSON remains valid");
+        restoredPlaylist.close();
+    }
+    expect(!store.importProfileBackup(backupPath, QStringLiteral("Restored")),
+           "existing profile cannot be overwritten by profile import");
+    expect(store.setActiveProfile(QStringLiteral("Default")), "original Default profile remains accessible after import");
+    expect(store.removeProfile(QStringLiteral("Restored")), "temporary restored profile can be removed cleanly");
+    QFile::remove(backupPath);
+
 
     expect(store.setActiveProfile(QStringLiteral("Disposable")), "temporary profile can be created");
     store.addToLibrary(QStringLiteral("file:///temporary/discard-me.mp3"));

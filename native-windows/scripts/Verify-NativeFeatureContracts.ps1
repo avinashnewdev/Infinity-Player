@@ -6,6 +6,7 @@ $main = Get-Content (Join-Path $SourceRoot "src/MainWindow.cpp") -Raw
 $header = Get-Content (Join-Path $SourceRoot "src/MainWindow.h") -Raw
 $media = Get-Content (Join-Path $SourceRoot "src/MediaController.cpp") -Raw
 $matcher = Get-Content (Join-Path $SourceRoot "src/EpgChannelMatcher.cpp") -Raw
+$store = Get-Content (Join-Path $SourceRoot "src/LibraryStore.cpp") -Raw
 $cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
 $checks = @(
   @{ Name="LibraryStore regression test registered with CTest"; Pattern="add_test\(NAME LibraryStoreTests"; Text=$cmake },
@@ -39,9 +40,17 @@ $checks = @(
   @{ Name="Profile selector"; Pattern='profileBox->addItems\(m_library\.profiles\(\)\)'; Text=$main },
   @{ Name="Create profile action"; Pattern='setActiveProfile\(name\)'; Text=$main },
   @{ Name="Delete profile action"; Pattern='removeProfile\(name\)'; Text=$main },
+  @{ Name="Profile backup export implementation"; Pattern='exportActiveProfileBackup'; Text=$store },
+  @{ Name="Profile backup import implementation"; Pattern='importProfileBackup'; Text=$store },
+  @{ Name="Profile backup validates schema and size"; Pattern='(?s)InfinityPlayerProfileBackup.*20 \* 1024 \* 1024'; Text=$store },
+  @{ Name="Profile backup stages files before import"; Pattern='(?s)\.import-.*QSaveFile.*profilesDirectory\.rename'; Text=$store },
+  @{ Name="Profile backup UI actions"; Pattern='Export profile.*Import profile'; Text=$main },
   @{ Name="Editable IPTV channel metadata"; Pattern='Edit channel metadata'; Text=$main },
   @{ Name="Playlist tvg-id editor"; Pattern='TVG ID \(XMLTV match\)'; Text=$main },
   @{ Name="Playlist metadata persistence"; Pattern='m_playlistTvgIds\[row\]=tvgId->text\(\)\.trimmed\(\).*savePlaylist\(\)'; Text=$main },
+  @{ Name="Custom equalizer presets persist across launches"; Pattern='(?s)audio/customEqPresets.*QJsonDocument\(customPresets\)'; Text=$main },
+  @{ Name="Custom equalizer presets can be saved and deleted"; Pattern='Save preset.*Delete preset'; Text=$main },
+  @{ Name="Custom equalizer preset count is bounded"; Pattern='customPresets\.size\(\)>=32'; Text=$main },
   @{ Name="Persistent playlist shuffle preference"; Pattern='playlist/shuffle'; Text=$main },
   @{ Name="Randomized next-item selection"; Pattern='QRandomGenerator::global\(\)->bounded'; Text=$main },
   @{ Name="Shuffle advances to a different queue item"; Pattern='m_shufflePlaylist&&m_playlistPaths.size\(\)>1'; Text=$main }

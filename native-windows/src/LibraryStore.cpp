@@ -11,6 +11,8 @@
 #include <QRegularExpression>
 #include <QCryptographicHash>
 #include <QDateTime>
+#include <QJsonParseError>
+#include <QUuid>
 #include <QDebug>
 
 LibraryStore::LibraryStore() {
@@ -153,6 +155,210 @@ bool LibraryStore::removeProfile(const QString &name) {
     settings.sync();
     return true;
 }
+bool LibraryStore::exportActiveProfileBackup(const QString &filePath) const {
+    if (filePath.trimmed().isEmpty())
+        return false;
+
+    const QString currentDataPath = dataFile();
+    const QString playlistPath = QFileInfo(currentDataPath).absolutePath() + QStringLiteral("/playlist.json");
+    const QString outputPath = QDir::cleanPath(QFileInfo(filePath).absoluteFilePath());
+#ifdef Q_OS_WIN
+    const Qt::CaseSensitivity pathCase = Qt::CaseInsensitive;
+#else
+    const Qt::CaseSensitivity pathCase = Qt::CaseSensitive;
+#endif
+    if (QString::compare(outputPath, QDir::cleanPath(QFileInfo(currentDataPath).absoluteFilePath()), pathCase) == 0
+        || QString::compare(outputPath, QDir::cleanPath(QFileInfo(playlistPath).absoluteFilePath()), pathCase) == 0)
+        return false;
+
+    QJsonObject libraryObject;
+    QFile libraryFile(currentDataPath);
+    if (libraryFile.exists()) {
+        if (libraryFile.size() > 20 * 1024 * 1024 || !libraryFile.open(QIODevice::ReadOnly))
+            return false;
+        QJsonParseError parseError;
+        const QJsonDocument libraryDocument = QJsonDocument::fromJson(libraryFile.readAll(), &parseError);
+        libraryFile.close();
+        if (parseError.error != QJsonParseError::NoError || !libraryDocument.isObject())
+            return false;
+        libraryObject = libraryDocument.object();
+    }
+    for (const QString &key : {QStringLiteral("library"), QStringLiteral("history"), QStringLiteral("favourites")}) {
+        if (!libraryObject.value(key).isArray())
+            libraryObject.insert(key, QJsonArray{});
+    }
+
+    QJsonArray playlist;
+    QFile playlistFile(playlistPath);
+    if (playlistFile.exists()) {
+        if (playlistFile.size() > 20 * 1024 * 1024 || !playlistFile.open(QIODevice::ReadOnly))
+            return false;
+        QJsonParseError parseError;
+        const QJsonDocument playlistDocument = QJsonDocument::fromJson(playlistFile.readAll(), &parseError);
+        playlistFile.close();
+        if (parseError.error != QJsonParseError::NoError || !playlistDocument.isArray())
+            return false;
+        playlist = playlistDocument.array();
+    }
+
+    QSettings settings;
+    settings.beginGroup(QStringLiteral("profiles/metadata/") + activeProfile());
+    QJsonObject metadata;
+    metadata.insert(QStringLiteral("displayName"), settings.value(QStringLiteral("displayName"), activeProfile()).toString().left(128));
+    metadata.insert(QStringLiteral("bio"), settings.value(QStringLiteral("bio")).toString().left(4096));
+    settings.endGroup();
+
+    QJsonObject backup;
+    backup.insert(QStringLiteral("format"), QStringLiteral("InfinityPlayerProfileBackup"));
+    backup.insert(QStringLiteral("version"), 1);
+    backup.insert(QStringLiteral("profileName"), activeProfile());
+    backup.insert(QStringLiteral("library"), libraryObject);
+    backup.insert(QStringLiteral("playlist"), playlist);
+    backup.insert(QStringLiteral("metadata"), metadata);
+
+    const QByteArray bytes = QJsonDocument(backup).toJson(QJsonDocument::Indented);
+    if (bytes.size() > 20 * 1024 * 1024)
+        return false;
+    QSaveFile output(filePath);
+    if (!output.open(QIODevice::WriteOnly))
+        return false;
+    if (output.write(bytes) != bytes.size() || !output.commit()) {
+        output.cancelWriting();
+        return false;
+    }
+    return true;
+}
+
+bool LibraryStore::importProfileBackup(const QString &filePath, const QString &newProfileName) {
+    const QString clean = newProfileName.trimmed();
+    if (filePath.trimmed().isEmpty() || clean.isEmpty() || clean == QStringLiteral("Default")
+        || clean.size() > 64 || clean == QStringLiteral(".") || clean == QStringLiteral(".."))
+        return false;
+    for (const QChar character : clean) {
+        if (character.isControl() || character == QLatin1Char('/') || character == QLatin1Char('\\'))
+            return false;
+    }
+
+    QSettings settings;
+    const QString previousActiveProfile = activeProfile();
+    if (profiles().contains(clean))
+        return false;
+
+    QFile input(filePath);
+    if (!input.open(QIODevice::ReadOnly) || input.size() <= 0 || input.size() > 20 * 1024 * 1024)
+        return false;
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(input.readAll(), &parseError);
+    input.close();
+    if (parseError.error != QJsonParseError::NoError || !document.isObject())
+        return false;
+
+    const QJsonObject backup = document.object();
+    if (backup.value(QStringLiteral("format")).toString() != QStringLiteral("InfinityPlayerProfileBackup")
+        || backup.value(QStringLiteral("version")).toInt(-1) != 1)
+        return false;
+
+    const QJsonObject libraryObject = backup.value(QStringLiteral("library")).toObject();
+    const auto validStringArray = [](const QJsonValue &value, int maximum) {
+        if (!value.isArray() || value.toArray().size() > maximum)
+            return false;
+        for (const QJsonValue &entry : value.toArray()) {
+            if (!entry.isString() || entry.toString().size() > 8192)
+                return false;
+        }
+        return true;
+    };
+    if (!validStringArray(libraryObject.value(QStringLiteral("library")), 10000)
+        || !validStringArray(libraryObject.value(QStringLiteral("history")), 500)
+        || !validStringArray(libraryObject.value(QStringLiteral("favourites")), 10000))
+        return false;
+
+    const QJsonValue playlistValue = backup.value(QStringLiteral("playlist"));
+    if (!playlistValue.isArray() || playlistValue.toArray().size() > 10000)
+        return false;
+    for (const QJsonValue &entry : playlistValue.toArray()) {
+        if (entry.isString()) {
+            if (entry.toString().isEmpty() || entry.toString().size() > 8192)
+                return false;
+            continue;
+        }
+        if (!entry.isObject())
+            return false;
+        const QJsonObject object = entry.toObject();
+        if (!object.value(QStringLiteral("url")).isString()
+            || object.value(QStringLiteral("url")).toString().trimmed().isEmpty()
+            || object.value(QStringLiteral("url")).toString().size() > 8192)
+            return false;
+        for (const QString &key : {QStringLiteral("title"), QStringLiteral("group"),
+                                   QStringLiteral("logo"), QStringLiteral("tvgId")}) {
+            if (object.contains(key) && (!object.value(key).isString() || object.value(key).toString().size() > 2048))
+                return false;
+        }
+    }
+
+    const QJsonObject metadata = backup.value(QStringLiteral("metadata")).toObject();
+    const QString displayName = metadata.value(QStringLiteral("displayName")).toString(clean).left(128);
+    const QString bio = metadata.value(QStringLiteral("bio")).toString().left(4096);
+
+    const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString profilesRoot = appData + QStringLiteral("/profiles");
+    if (!QDir().mkpath(profilesRoot))
+        return false;
+    const QString finalDirectory = profilesRoot + QLatin1Char('/') + profileDirectoryKey(clean);
+    if (QFileInfo::exists(finalDirectory))
+        return false;
+    const QString stagingName = QStringLiteral(".import-") + QUuid::createUuid().toString(QUuid::WithoutBraces);
+    const QString stagingDirectory = profilesRoot + QLatin1Char('/') + stagingName;
+    if (!QDir().mkpath(stagingDirectory))
+        return false;
+
+    const auto writeJson = [](const QString &path, const QByteArray &bytes) {
+        QSaveFile output(path);
+        if (!output.open(QIODevice::WriteOnly))
+            return false;
+        if (output.write(bytes) != bytes.size() || !output.commit()) {
+            output.cancelWriting();
+            return false;
+        }
+        return true;
+    };
+    const QByteArray libraryBytes = QJsonDocument(libraryObject).toJson(QJsonDocument::Indented);
+    const QByteArray playlistBytes = QJsonDocument(playlistValue.toArray()).toJson(QJsonDocument::Indented);
+    if (!writeJson(stagingDirectory + QStringLiteral("/library.json"), libraryBytes)
+        || !writeJson(stagingDirectory + QStringLiteral("/playlist.json"), playlistBytes)) {
+        QDir(stagingDirectory).removeRecursively();
+        return false;
+    }
+
+    QDir profilesDirectory(profilesRoot);
+    if (!profilesDirectory.rename(stagingName, profileDirectoryKey(clean))) {
+        QDir(stagingDirectory).removeRecursively();
+        return false;
+    }
+
+    QStringList names = profiles();
+    names.append(clean);
+    settings.setValue(QStringLiteral("profiles/names"), names);
+    settings.setValue(QStringLiteral("profiles/active"), clean);
+    settings.beginGroup(QStringLiteral("profiles/metadata/") + clean);
+    settings.setValue(QStringLiteral("displayName"), displayName);
+    settings.setValue(QStringLiteral("bio"), bio);
+    settings.remove(QStringLiteral("avatar"));
+    settings.endGroup();
+    settings.sync();
+    if (settings.status() != QSettings::NoError) {
+        settings.remove(QStringLiteral("profiles/metadata/") + clean);
+        QStringList restoredNames = profiles();
+        restoredNames.removeAll(clean);
+        settings.setValue(QStringLiteral("profiles/names"), restoredNames);
+        settings.setValue(QStringLiteral("profiles/active"), previousActiveProfile);
+        settings.sync();
+        QDir(finalDirectory).removeRecursively();
+        return false;
+    }
+    return true;
+}
+
 bool LibraryStore::setActiveProfile(const QString &name) {
     const QString clean = name.trimmed();
     if (clean.isEmpty()) return false;

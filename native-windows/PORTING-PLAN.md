@@ -21,13 +21,13 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 - Native left navigation pages: Home, Search, Audio, Video, Now Playing, Library, Equalizer, Settings, IPTV and Online Video.
 - Native local-file and supported network playback with play/pause/stop, seek, volume, fullscreen and playback speed.
 - Audio/video/subtitle track selection, external subtitle loading and track-menu refresh when libVLC reports elementary-stream add/remove events.
-- libVLC 10-band equalizer with enable/disable, reset and persistent band settings.
+- libVLC 10-band equalizer with enable/disable, reset, persistent band settings and up to 32 saved custom presets.
 - VLC spectrum visualizer option for subsequent media.
 - Video zoom, aspect-ratio and crop-geometry controls.
 - Persistent Dark/Light theme setting, glass surface intensity (full/reduced/solid) and Aurora Purple/Mint/Rose accent selection.
 - Automatic hardware decode or software-only decode mode selection for subsequently opened media. The selected mode is not proof of the actual GPU path.
 - Searchable Media Library, Recently Played and Favourites management with add/remove/clear actions, plus recursive folder indexing capped at 10,000 media files per scan.
-- Profile manager: create, switch and delete profiles; Default is protected. Library, history, favourites and playlists are isolated by profile. Profile directory keys include a hash to avoid sanitized-name collisions.
+- Profile manager: create, switch and delete profiles; Default is protected. Library, history, favourites and playlists are isolated by profile. Versioned profile backup export/import restores library, history, favourites, playlists and text metadata into a new profile without overwriting an existing one.
 - Migration of the earlier shared library JSON into the Default profile.
 - Persistent playlist dock, local M3U/M3U8 import, remote HTTP(S) M3U/M3U8 import, EXTINF channel names, relative URL resolution, HLS manifest entries, add/remove, drag-and-drop reorder, previous/next, repeat, persistent shuffle mode, automatic next-track and M3U export.
 - Remote playlist import has a transfer timeout, response-size limit and rejects remote playlist references to local file URLs; the Network Manager is initialized and imported entries are shown in the visible Now Playing playlist dock.
@@ -42,8 +42,8 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 ## Remaining implementation work
 
 1. **Visual parity:** the native navigation and main screens are an initial port, not a pixel-perfect conversion. Finish all original panels, modals, settings, animations, artwork, lyrics and profile avatar/bio features; the compact mini-player is implemented.
-2. **Library/Profiles:** cancellable background folder indexing is implemented; add profile data export/import, profile-specific preferences and complete embedded artwork/metadata management.
-3. **IPTV/HLS:** XMLTV EPG import/search now matches channels by normalized tvg-id, with a collision-safe normalized display-name fallback; reconnect handling and real HLS VOD/live validation remain.
+2. **Library/Profiles:** cancellable background folder indexing and versioned profile backup export/import are implemented; avatar-image transfer, profile-specific preferences and complete embedded artwork/metadata management remain.
+3. **IPTV/HLS:** XMLTV EPG matching is isolated in a C++ helper with case-insensitive tvg-id priority, collision-safe normalized display-name fallback and Qt regression tests; reconnect handling and real HLS VOD/live validation remain.
 4. **Audio/visualizer:** verify equalizer, spectrum module and audio output against real local and network audio.
 5. **Video controls:** verify zoom, crop, aspect ratio, fullscreen and remaining original player functions on target hardware.
 6. **Online video:** add separate DASH audio/video merging and robust handling of upstream extractor changes. Optional English/Hindi subtitle-only download and muxed-format quality selection are implemented. The resolver is an external yt-dlp helper, not an official YouTube API integration; complete terms/licensing review before public distribution.
