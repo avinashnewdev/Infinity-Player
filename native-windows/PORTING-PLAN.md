@@ -41,7 +41,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 
 ## Remaining implementation work
 
-1. **Visual parity:** the native navigation and main screens are an initial port, not a pixel-perfect conversion. Home now has mood shortcuts, Daily Mix, saved-playlist shortcuts and a persisted Continue Listening/Watching action; continue with the original artwork rails, richer Audio/Video browsing, animations and remaining profile/folder dialogs.
+1. **Visual parity:** the native navigation and main screens are an initial port, not a pixel-perfect conversion. Home now has mood shortcuts, Daily Mix, saved-playlist shortcuts and persisted Continue Listening/Watching; a dedicated Playlists page now manages Audio/Video collections. Original artwork rails, richer Audio/Video browsing, animations and remaining profile/folder dialogs remain.
 2. **Library/Profiles:** cancellable background folder indexing and versioned profile backup export/import are implemented; profile-specific preferences and complete embedded artwork/metadata management remain.
 3. **IPTV/HLS:** XMLTV EPG matching is isolated in a C++ helper with case-insensitive tvg-id priority, collision-safe normalized display-name fallback and Qt regression tests. Bounded HLS reconnect retries are implemented; live-stream audio, alternate renditions, timing and reconnect recovery still require Windows 11 validation.
 4. **Audio/visualizer:** verify equalizer, spectrum module and audio output against real local and network audio.
