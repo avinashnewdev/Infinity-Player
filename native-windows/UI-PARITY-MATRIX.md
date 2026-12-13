@@ -1,0 +1,52 @@
+# Infinity Player — Original UI to Native Windows parity matrix
+
+Audit baseline: `native-windows` at commit `0ec3c7e4e4575ff31f496113ff4e03e84da52ce6` (2026-12-12).
+Reference UI: `main/index.html` at `0fb9e6cfbe94491c392e46f007af3f71610d33a7`.
+This is an engineering gap list, not a completion claim. The original web/PWA branch is read-only for this work.
+
+## Screen-by-screen comparison
+
+| Original screen / workflow | Native implementation found | Remaining parity work | Status |
+|---|---|---|---|
+| Home / greeting / moods / recently-added / recently-played / playlist cards | Native Home welcome page and library/history access | Recreate original home content rails, mood shortcuts, recent media cards, playlist cards, artwork and responsive layout | Partial |
+| Master Search | Native searchable library view | Match original global search scope, chips/filters, grouped results and empty/loading states | Partial |
+| Audio | Native audio navigation/list support | Match original audio browsing, artists/albums, cover cards, folder navigation and playlist actions | Partial |
+| Video | Native video navigation/list support | Match original video browsing, poster/artwork cards, folder navigation and playback actions | Partial |
+| Now Playing / full player | Native libVLC video surface, playback bar, track selection, fullscreen and mini-player | Match original player layout, artwork/lyrics states, overlay controls, gestures, fit/fill/stretch, PiP and all menu states | Partial |
+| Queue / playlists | Native playlist dock, M3U import/export, reorder, repeat and next/previous | Match playlist creation/rename/delete, playlist collections, queue management, shuffle and all original actions | Partial |
+| Lyrics | Native same-name LRC display | Add original lyric browsing/fetch workflows and broader formats; verify synchronized display and empty/error states | Partial |
+| Equalizer | Native 10-band libVLC equalizer and persistence | Match presets, custom preset save/delete, preamp, bypass, test signal and original controls | Partial |
+| Settings — General & Appearance | Native appearance, glass surface, accent and visual-effects settings | Match all original general controls, wallpaper/custom background, animations, transitions and persisted settings | Partial |
+| Settings — Music | No full dedicated parity screen confirmed | Port original music settings and connect each control to real playback behavior | Missing / audit |
+| Settings — Profile & Folders | Native create/switch/delete profile dialog and profile-isolated stores | Add profile avatar/photo, bio, edit profile, folder management, import/export and complete profile settings parity | Partial |
+| IPTV / M3U / M3U8 | Native local/remote M3U import, export, channel metadata, playlist actions | Match original IPTV management UI; validate real provider audio, multi-audio renditions, subtitles, reconnect and channel artwork | Partial |
+| XMLTV / EPG | Native XMLTV import and guide view | Complete reliable channel matching, search/filter and guide-to-channel interaction; validate time zones and malformed feeds | Partial |
+| Online Video / YouTube | Native yt-dlp resolver, resolution cap and optional caption download | Validate separate DASH audio/video, sync, quality changes, playlists, captions and upstream extractor failures on Windows 11 | Partial |
+| Profile dialogs / login-switch / edit | Native profile selector and basic create/delete/switch | Recreate original profile modal, avatar, bio, edit/save and switch/logout flows | Partial |
+| Visual effects / transitions | Native appearance setting exists | Compare every original animation, visual effect, hover/click state and reduced-motion behavior | Partial |
+| Install / app identity | Native Windows EXE, installer and portable package built in CI | Sign packages, finalize dependency allowlist and complete clean-machine acceptance after licensing clearance | Partial |
+
+## Functional validation matrix
+
+| Area | Automated evidence | Real-device evidence still required |
+|---|---|---|
+| Qt/C++ build | Windows Release build passed in Actions run [#306](https://github.com/avinashnewdev/Infinity-Player/actions/runs/48972105095) | Run and operate on a clean Windows 11 x64 PC |
+| Code security | CodeQL C++ analysis and review steps passed in run #306 | Review dependency advisories and release SBOM; this is not a full security certification |
+| M3U / XMLTV / YouTube / LRC contracts | Feature-contract script passed in run #306 | Real playlists, provider streams, live EPG and real YouTube DASH playback |
+| HLS / HEVC | Synthetic HLS/AAC and HEVC software decode smoke tests passed in run #306 | Real IPTV streams, alternate audio renditions, Main/Main10 samples and audio output on target hardware |
+| YouTube captions / DASH | Resolver and best-effort extraction smoke step passed in run #306 | Real playback, audio/video synchronization, resolution switching and caption timing |
+| GPU hardware decoding | Build supports automatic/hardware decode request and software-only mode | Record actual decoder path, GPU model, driver, codec profile, bit depth and chroma format |
+| Installer | CI silently installed, launched and uninstalled package in run #306 | Clean Windows 11 acceptance with real playback and no preinstalled developer SDK |
+| Portable ZIP | CI extracted and launched package in run #306 | Test from non-admin writable path and a clean Windows 11 machine |
+| Public package delivery | Upload steps were intentionally skipped; no artifacts were uploaded by run #306 | Enable only after licensing gate is approved |
+| Licensing | Notices and dependency inventory generated | Resolve Qt/libVLC/VLC plugins/FFmpeg/yt-dlp/Deno/MSVC redistribution obligations and codec patent review |
+
+## Release gates
+
+1. Complete the screen-by-screen UI and interaction parity rows above without changing `main`.
+2. Complete real Windows 11 playback acceptance for local files, IPTV/HLS audio, YouTube DASH/captions, equalizer and HEVC software/hardware paths.
+3. Complete the exact dependency/plugin allowlist and legal redistribution review. Do not ship the current all-VLC-plugins package under a proprietary licence.
+4. Rebuild and retest the minimal approved dependency set; generate a final SHA-256 manifest and notices.
+5. Only then enable artifact publication, sign the installer, publish the portable ZIP and create a release.
+
+**Current decision: NOT RELEASE-READY.** Run #306 proves CI build, static security analysis, synthetic media smoke tests and package install/launch checks. It does not prove original UI parity, real IPTV/YouTube playback, GPU hardware decoding, clean-device acceptance or licensing clearance.
