@@ -470,18 +470,19 @@ void MainWindow::importXmltvEpg(){
  if(programmes.isEmpty()){QMessageBox::information(this,tr("XMLTV EPG"),tr("No current or upcoming programmes were found in the next 48 hours."));return;}
  std::sort(programmes.begin(),programmes.end(),[](const Programme &a,const Programme &b){return a.start<b.start;});
  QMap<QString,QString> playlistPathByTvgId,playlistTitleByTvgId;
- for(int i=0;i<m_playlistTvgIds.size()&&i<m_playlistPaths.size();++i){const QString id=m_playlistTvgIds.at(i).trimmed();if(!id.isEmpty()&&!playlistPathByTvgId.contains(id)){playlistPathByTvgId.insert(id,m_playlistPaths.at(i));playlistTitleByTvgId.insert(id,i<m_playlistTitles.size()?m_playlistTitles.at(i):QString());}}
+ for(int i=0;i<m_playlistTvgIds.size()&&i<m_playlistPaths.size();++i){const QString id=m_playlistTvgIds.at(i).trimmed().toCaseFolded();if(!id.isEmpty()&&!playlistPathByTvgId.contains(id)){playlistPathByTvgId.insert(id,m_playlistPaths.at(i));playlistTitleByTvgId.insert(id,i<m_playlistTitles.size()?m_playlistTitles.at(i):QString());}}
+ int matchedChannelCount=0;for(auto it=channels.cbegin();it!=channels.cend();++it)if(playlistPathByTvgId.contains(it.key().trimmed().toCaseFolded()))++matchedChannelCount;
  QDialog dialog(this);dialog.setWindowTitle(tr("TV Guide · XMLTV"));dialog.resize(820,640);auto *layout=new QVBoxLayout(&dialog);
  auto *heading=new QLabel(tr("Current and upcoming programmes · next 48 hours"),&dialog);heading->setStyleSheet(QStringLiteral("font-size:20px;font-weight:800;"));layout->addWidget(heading);
- auto *summary=new QLabel(tr("%1 XMLTV channels · %2 matched to imported M3U tvg-id entries").arg(channels.size()).arg(playlistPathByTvgId.size()),&dialog);layout->addWidget(summary);
+ auto *summary=new QLabel(tr("%1 XMLTV channels · %2 matched to imported M3U tvg-id entries").arg(channels.size()).arg(matchedChannelCount),&dialog);layout->addWidget(summary);
  auto *search=new QLineEdit(&dialog);search->setPlaceholderText(tr("Search channel or programme…"));layout->addWidget(search);
  auto *list=new QListWidget(&dialog);layout->addWidget(list,1);
  for(const Programme &item:programmes){
-  const QString channel=channels.value(item.channel,item.channel);const QString playlistTitle=playlistTitleByTvgId.value(item.channel);
-  const QString channelLabel=playlistTitle.isEmpty()?channel:playlistTitle;const bool matched=playlistPathByTvgId.contains(item.channel);
+  const QString channel=channels.value(item.channel,item.channel);const QString matchId=item.channel.trimmed().toCaseFolded();const QString playlistTitle=playlistTitleByTvgId.value(matchId);
+  const QString channelLabel=playlistTitle.isEmpty()?channel:playlistTitle;const bool matched=playlistPathByTvgId.contains(matchId);
   const QString state=item.start<=now?tr("NOW"):tr("UP NEXT");
   const QString line=QStringLiteral("%1  %2–%3  ·  %4  ·  %5%6").arg(state).arg(item.start.toLocalTime().toString(QStringLiteral("HH:mm"))).arg(item.stop.toLocalTime().toString(QStringLiteral("HH:mm"))).arg(channelLabel).arg(item.title).arg(matched?tr("  ✓ IPTV"):tr("  · guide only"));
-  auto *entry=new QListWidgetItem(line,list);entry->setToolTip(item.description);entry->setData(Qt::UserRole,item.channel);if(matched)entry->setData(Qt::UserRole+1,playlistPathByTvgId.value(item.channel));
+  auto *entry=new QListWidgetItem(line,list);entry->setToolTip(item.description);entry->setData(Qt::UserRole,item.channel);if(matched)entry->setData(Qt::UserRole+1,playlistPathByTvgId.value(matchId));
  }
  connect(search,&QLineEdit::textChanged,list,[list](const QString &query){for(int i=0;i<list->count();++i)list->item(i)->setHidden(!list->item(i)->text().contains(query,Qt::CaseInsensitive));});
  connect(list,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){const QString media=item->data(Qt::UserRole+1).toString();if(!media.isEmpty())openFile(media);else m_status->setText(tr("This programme has no matching M3U tvg-id entry."));});
