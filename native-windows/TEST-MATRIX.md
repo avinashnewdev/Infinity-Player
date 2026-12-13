@@ -31,6 +31,7 @@ Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL
 | Test ID | Media | Path to test | Pass condition | State |
 |---|---|---|---|---|
 | HOME-14 | Home mood shortcuts and Daily Mix | Tap each mood, build Daily Mix with audio, video and favourites in library | Mood applies mapped EQ preset; Sleep starts 30-minute timer; Daily Mix includes only audio, deduplicates items and randomizes order | Source contract added; manual UI validation pending |
+| RESUME-15 | Continue Listening / Watching | Play local file or direct HTTP(S) media for 10+ seconds, close app, relaunch | Home shows last title/progress; Continue reopens media and seeks only after duration is available; missing files and completed items are hidden | Source contract added; manual Windows 11 validation pending |
 | APP-01 | GUI startup | Launch from Windows Explorer | Application opens without a console window; closing a separate terminal does not terminate it | Not run on target PC |
 | APP-02 | Fullscreen auto-hide | Enter fullscreen, leave cursor idle 5 seconds, then move it | Controls and cursor hide; moving mouse reveals controls; Esc exits fullscreen | Not run on target PC |
 | UI-01 | Video surface binding | Open a local video and a direct HTTP(S) stream | libVLC binds to the native HWND before playback; video appears in the player surface | Not run on target PC |
