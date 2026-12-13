@@ -317,7 +317,6 @@ jobs:
           Write-Host "Portable extraction, prerequisites and GUI startup smoke test passed."
 
       - name: Upload Windows installer (smallest download)
-        if: vars.ALLOW_NATIVE_TEST_ARTIFACTS == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: InfinityPlayer-Windows-Installer-x64
