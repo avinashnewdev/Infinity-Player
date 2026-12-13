@@ -31,14 +31,14 @@ This is an engineering gap list, not a completion claim. The original web/PWA br
 | Area | Automated evidence | Real-device evidence still required |
 |---|---|---|
 | Qt/C++ build | Windows Release build passed in Actions run [#306](https://github.com/avinashnewdev/Infinity-Player/actions/runs/48972105095) | Run and operate on a clean Windows 11 x64 PC |
-| Code security | CodeQL C++ analysis and review steps passed in run #306 | Review dependency advisories and release SBOM; this is not a full security certification |
-| M3U / XMLTV / YouTube / LRC contracts | Feature-contract script passed in run #306 | Real playlists, provider streams, live EPG and real YouTube DASH playback |
-| HLS / HEVC | Synthetic HLS/AAC and HEVC software decode smoke tests passed in run #306 | Real IPTV streams, alternate audio renditions, Main/Main10 samples and audio output on target hardware |
-| YouTube captions / DASH | Resolver and best-effort extraction smoke step passed in run #306 | Real playback, audio/video synchronization, resolution switching and caption timing |
+| Code security | CodeQL C++ analysis and review steps passed in run #325 | Review dependency advisories and release SBOM; this is not a full security certification |
+| M3U / XMLTV / YouTube / LRC contracts | Feature-contract script passed in run #325 | Real playlists, provider streams, live EPG and real YouTube DASH playback |
+| HLS / HEVC | Synthetic HLS/AAC and HEVC software decode smoke tests passed in run #325 | Real IPTV streams, alternate audio renditions, Main/Main10 samples and audio output on target hardware |
+| YouTube captions / DASH | Resolver and best-effort extraction smoke step passed in run #325 | Real playback, audio/video synchronization, resolution switching and caption timing |
 | GPU hardware decoding | Build supports automatic/hardware decode request and software-only mode | Record actual decoder path, GPU model, driver, codec profile, bit depth and chroma format |
-| Installer | CI silently installed, launched and uninstalled package in run #306 | Clean Windows 11 acceptance with real playback and no preinstalled developer SDK |
-| Portable ZIP | CI extracted and launched package in run #306 | Test from non-admin writable path and a clean Windows 11 machine |
-| Public package delivery | Upload steps were intentionally skipped; no artifacts were uploaded by run #306 | Enable only after licensing gate is approved |
+| Installer | CI silently installed, launched and uninstalled package in run #325 | Clean Windows 11 acceptance with real playback and no preinstalled developer SDK |
+| Portable ZIP | CI extracted and launched package in run #325 | Test from non-admin writable path and a clean Windows 11 machine |
+| Public package delivery | Upload steps were intentionally skipped; no artifacts were uploaded by run #325 | Enable only after licensing gate is approved |
 | Licensing | Notices and dependency inventory generated | Resolve Qt/libVLC/VLC plugins/FFmpeg/yt-dlp/Deno/MSVC redistribution obligations and codec patent review |
 
 ## Release gates
@@ -49,4 +49,4 @@ This is an engineering gap list, not a completion claim. The original web/PWA br
 4. Rebuild and retest the minimal approved dependency set; generate a final SHA-256 manifest and notices.
 5. Only then enable artifact publication, sign the installer, publish the portable ZIP and create a release.
 
-**Current decision: NOT RELEASE-READY.** Run #306 proves CI build, static security analysis, synthetic media smoke tests and package install/launch checks. It does not prove original UI parity, real IPTV/YouTube playback, GPU hardware decoding, clean-device acceptance or licensing clearance.
+**Current decision: NOT RELEASE-READY.** Run #325 (commit `e20ed3931428de6a0b42d9b535068bb9bfe2ae55`) passed the Qt/MSVC Release build, native data-store regression tests, CodeQL analysis, synthetic HLS/AAC and HEVC software-decoding smoke tests, and installer/portable extraction plus GUI-startup checks. Artifact uploads were intentionally skipped. It does not prove original UI parity, real IPTV/YouTube playback, audible audio output, GPU hardware decoding, clean Windows 11 device acceptance or licensing clearance.
