@@ -40,6 +40,7 @@ Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL
 | HLS-01 | HLS VOD with AAC audio | HTTP(S) M3U8 | Stable video and audible audio, no repeated buffering | Not run on target PC |
 | HLS-02 | HLS live with alternate audio renditions | HTTP(S) M3U8 | Track list refreshes when ES tracks appear; each selectable track produces audio | Not run on target PC |
 | IPTV-03 | M3U playlist with EXTINF and relative URLs | Local and hosted M3U | Channel names/groups/logos retained; relative URLs resolve; double-click plays | Not run on target PC |
+| PLAYLIST-02 | Shuffle mode | Toggle Shuffle and restart app | Shuffle setting persists; Next and end-of-track choose a different random item when at least two entries exist | Automated source contract; manual playback pending |
 | IPTV-04 | HLS master playlist | HTTP(S) M3U8 | Master manifest is treated as one stream; playback selects a rendition | Not run on target PC |
 | IPTV-05 | Remote M3U URL import | HTTP(S) M3U | Network request completes, channels appear in visible playlist dock, selected channel plays in Now Playing | Not run on target PC |
 | IPTV-06 | Remote playlist logo URL | HTTP(S) M3U | Remote `file://` and non-HTTP(S) logo references are rejected; downloads abort above 256 KB and max 40 requests | Not run on target PC |

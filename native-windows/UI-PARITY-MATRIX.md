@@ -1,6 +1,6 @@
 # Infinity Player — Original UI to Native Windows parity matrix
 
-Audit baseline: `native-windows` code at commit `26ab9bc0e072364a9319de497e5cb29bfb3640b8` (2026-12-13).
+A report updated against native branch commit `0b16ca0d2e7abb673b40d870bb30dac6ab01c958` (2026-12-13); later commits may add fixes.
 Reference UI: `main/index.html` at `0fb9e6cfbe94491c392e46f007af3f71610d33a7`.
 This is an engineering gap list, not a completion claim. The original web/PWA branch is read-only for this work.
 
@@ -13,14 +13,14 @@ This is an engineering gap list, not a completion claim. The original web/PWA br
 | Audio | Native audio navigation/list support | Match original audio browsing, artists/albums, cover cards, folder navigation and playlist actions | Partial |
 | Video | Native video navigation/list support | Match original video browsing, poster/artwork cards, folder navigation and playback actions | Partial |
 | Now Playing / full player | Native libVLC video surface, playback bar, track selection, fullscreen and mini-player | Match original player layout, artwork/lyrics states, overlay controls, gestures, fit/fill/stretch, PiP and all menu states | Partial |
-| Queue / playlists | Native playlist dock, M3U import/export, reorder, repeat and next/previous | Match playlist creation/rename/delete, playlist collections, queue management, shuffle and all original actions | Partial |
+| Queue / playlists | Native playlist dock, M3U import/export, reorder, repeat, next/previous and persistent shuffle mode | Match playlist creation/rename/delete, playlist collections, queue management and all original actions | Partial |
 | Lyrics | Native same-name LRC display | Add original lyric browsing/fetch workflows and broader formats; verify synchronized display and empty/error states | Partial |
 | Equalizer | Native 10-band libVLC equalizer and persistence | Match presets, custom preset save/delete, preamp, bypass, test signal and original controls | Partial |
 | Settings — General & Appearance | Native appearance, glass surface, accent and visual-effects settings | Match all original general controls, wallpaper/custom background, animations, transitions and persisted settings | Partial |
 | Settings — Music | Native Music Settings page with 7 EQ presets (Flat, Bass Boost, Vocal, Rock, Pop, Classical, Night Mode), Custom mode and session sleep timer | Match all original music controls; add custom preset save/delete, preamp and verify supported behavior for crossfade/pitch controls before exposing them | Partial |
 | Settings — Profile & Folders | Native create/switch/delete profile dialog, profile-isolated stores, editable display name, avatar image and bio; avatar/metadata shown in profile selector and list | Match original profile modal and folder management, import/export and complete profile settings parity | Partial |
 | IPTV / M3U / M3U8 | Native local/remote M3U import, export, channel metadata, playlist actions | Match original IPTV management UI; validate real provider audio, multi-audio renditions, subtitles, reconnect and channel artwork | Partial |
-| XMLTV / EPG | Native XMLTV import and guide view | Complete reliable channel matching, search/filter and guide-to-channel interaction; validate time zones and malformed feeds | Partial |
+| XMLTV / EPG | Native XMLTV import; exact case-insensitive tvg-id matching plus unique normalized channel-name fallback; ambiguous names are not auto-matched | Validate live feeds, time-zone edge cases, malformed-feed handling and guide-to-channel playback on Windows 11 | Partial |
 | Online Video / YouTube | Native yt-dlp resolver, resolution cap and optional caption download | Validate separate DASH audio/video, sync, quality changes, playlists, captions and upstream extractor failures on Windows 11 | Partial |
 | Profile dialogs / login-switch / edit | Native profile selector, create/delete/switch, edit/save display name, avatar and bio | Recreate original profile modal and remaining logout/folder flows; verify persistence across clean restart | Partial |
 | Visual effects / transitions | Native appearance setting exists | Compare every original animation, visual effect, hover/click state and reduced-motion behavior | Partial |

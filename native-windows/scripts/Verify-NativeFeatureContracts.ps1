@@ -15,7 +15,7 @@ $checks = @(
   @{ Name="M3U tvg-id parser"; Pattern='tvg-id='; Text=$main },
   @{ Name="Profile playlist tvg-id persistence"; Pattern='tvgId'; Text=$main },
   @{ Name="XMLTV to M3U channel mapping"; Pattern='playlistPathByTvgId'; Text=$main },
-  @{ Name="XMLTV normalized channel-name fallback"; Pattern='normalizeChannelName.*playlistPathByName'; Text=$main },
+  @{ Name="XMLTV normalized channel-name fallback"; Pattern='(?s)normalizeChannelName.*playlistPathByName'; Text=$main },
   @{ Name="Ambiguous duplicate channel names are not auto-matched"; Pattern='ambiguousPlaylistNames'; Text=$main },
   @{ Name="EPG programme launches matched channel"; Pattern='itemDoubleClicked.*openFile'; Text=$main },
   @{ Name="YouTube DASH separate audio/video selection"; Pattern='bestvideo.*bestaudio'; Text=$main },
@@ -39,7 +39,9 @@ $checks = @(
   @{ Name="Delete profile action"; Pattern='removeProfile\(name\)'; Text=$main },
   @{ Name="Editable IPTV channel metadata"; Pattern='Edit channel metadata'; Text=$main },
   @{ Name="Playlist tvg-id editor"; Pattern='TVG ID \(XMLTV match\)'; Text=$main },
-  @{ Name="Playlist metadata persistence"; Pattern='m_playlistTvgIds\[row\]=tvgId->text\(\)\.trimmed\(\).*savePlaylist\(\)'; Text=$main }
+  @{ Name="Playlist metadata persistence"; Pattern='m_playlistTvgIds\[row\]=tvgId->text\(\)\.trimmed\(\).*savePlaylist\(\)'; Text=$main },
+  @{ Name="Persistent playlist shuffle toggle"; Pattern='playlist/shuffle.*QRandomGenerator'; Text=$main },
+  @{ Name="Shuffle advances to a different queue item"; Pattern='m_shufflePlaylist&&m_playlistPaths.size\(\)>1'; Text=$main }
 )
 $failed = @()
 foreach ($check in $checks) {

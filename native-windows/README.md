@@ -33,7 +33,7 @@ Run from the repository root in PowerShell:
 - Profile selector with create/delete controls; media Library, History and Favourites lists include play, favourite-toggle and remove actions.
 - Profile manager with create, switch and delete (Default protected); profile-isolated library, history, favourites and playlist JSON stores.
 - M3U/M3U8 import with EXTINF titles, group-title, tvg-logo, tvg-id, relative URL resolution, bounded logo downloads and backward-compatible playlist persistence.
-- M3U export preserves tvg-id; playlist reorder, remove, previous/next, repeat, clear and profile-specific persistence.
+- M3U export preserves tvg-id; playlist reorder, remove, previous/next, repeat, persistent shuffle mode, clear and profile-specific persistence.
 - Playlist context menu edits channel name, group, logo URL/local path and `tvg-id`; edits persist to the active profile and refresh channel artwork.
 - XMLTV current/upcoming guide maps programme channel IDs to M3U tvg-id values first, then uses normalized display-name matching only when the playlist name is unique; ambiguous duplicate names are left unmatched. Double-clicking a matched programme opens its channel.
 - YouTube single-video resolution and playlist import through a separately launched, checksum-pinned yt-dlp helper with bundled Deno JavaScript runtime.
