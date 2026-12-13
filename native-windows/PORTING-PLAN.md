@@ -29,7 +29,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 - Searchable Media Library, Recently Played and Favourites management with add/remove/clear actions, plus recursive folder indexing capped at 10,000 media files per scan.
 - Profile manager: create, switch and delete profiles; Default is protected. Library, history, favourites and playlists are isolated by profile. Profile directory keys include a hash to avoid sanitized-name collisions.
 - Migration of the earlier shared library JSON into the Default profile.
-- Persistent playlist dock, local M3U/M3U8 import, remote HTTP(S) M3U/M3U8 import, EXTINF channel names, relative URL resolution, HLS manifest entries, add/remove, drag-and-drop reorder, previous/next, repeat, automatic next-track and M3U export.
+- Persistent playlist dock, local M3U/M3U8 import, remote HTTP(S) M3U/M3U8 import, EXTINF channel names, relative URL resolution, HLS manifest entries, add/remove, drag-and-drop reorder, previous/next, repeat, persistent shuffle mode, automatic next-track and M3U export.
 - Remote playlist import has a transfer timeout, response-size limit and rejects remote playlist references to local file URLs; the Network Manager is initialized and imported entries are shown in the visible Now Playing playlist dock.
 - IPTV EXTINF title/group-title/tvg-logo metadata is preserved in profile playlist storage, with bounded logo downloads and backward compatibility for earlier URL-only playlist JSON.
 - YouTube single-video URLs and flat playlist URLs are resolved through a separate yt-dlp process with a pinned binary and bundled Deno JavaScript runtime; no WebView/Electron is embedded.
