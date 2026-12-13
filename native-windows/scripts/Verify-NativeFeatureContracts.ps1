@@ -48,6 +48,8 @@ $checks = @(
   @{ Name="Home mood shortcuts apply built-in EQ presets"; Pattern='(?s)homeMoods.*applyMusicPreset\(mood\.second\)'; Text=$main },
   @{ Name="Daily Mix is audio-only and randomized"; Pattern='(?s)playDailyMix.*audioExtensions.*QRandomGenerator.*playPlaylistRow\(0\)'; Text=$main },
   @{ Name="Home Continue tile reads persisted playback state"; Pattern='(?s)Continue Listening.*resume/positionMs'; Text=$main },
+  @{ Name="Home local artwork uses bounded image reads"; Pattern='(?s)localMediaArtworkIcon.*8 \* 1024 \* 1024.*20000000.*QImageReader'; Text=$main },
+  @{ Name="Home recent media thumbnails use sidecar artwork"; Pattern='(?s)homeAdded.*localMediaArtworkIcon.*homeRecent.*localMediaArtworkIcon'; Text=$main },
   @{ Name="Resume position is saved with throttling"; Pattern='(?s)savePlaybackResume.*8000.*resume/durationMs'; Text=$main },
   @{ Name="Resume seek waits for known duration"; Pattern='(?s)refreshPlaybackUi.*m_pendingResumeSeek.*m_media->seek'; Text=$main },
   @{ Name="Resume button reopens the last media"; Pattern='(?s)continueLastPlayback.*openFile\(location\)'; Text=$main },

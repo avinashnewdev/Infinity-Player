@@ -98,16 +98,19 @@ static QIcon localMediaArtworkIcon(const QString &location, const QSize &targetS
     for (const QString &candidate : candidates) {
         const QFileInfo artworkInfo(candidate);
         if (!artworkInfo.exists() || !artworkInfo.isFile()
-            || artworkInfo.size() <= 0 || artworkInfo.size() > 12 * 1024 * 1024)
+            || artworkInfo.size() <= 0 || artworkInfo.size() > 8 * 1024 * 1024)
             continue;
 
         QImageReader reader(candidate);
         reader.setAutoTransform(true);
         const QSize dimensions = reader.size();
         if (!dimensions.isValid() || dimensions.width() > 8192 || dimensions.height() > 8192
-            || static_cast<qint64>(dimensions.width()) * dimensions.height() > 40000000)
+            || static_cast<qint64>(dimensions.width()) * dimensions.height() > 20000000)
             continue;
 
+        const QSize scaledSize = dimensions.scaled(targetSize, Qt::KeepAspectRatio);
+        if (scaledSize.isValid())
+            reader.setScaledSize(scaledSize);
         const QImage image = reader.read();
         if (image.isNull())
             continue;
