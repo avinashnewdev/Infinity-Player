@@ -40,7 +40,8 @@ $checks = @(
   @{ Name="Editable IPTV channel metadata"; Pattern='Edit channel metadata'; Text=$main },
   @{ Name="Playlist tvg-id editor"; Pattern='TVG ID \(XMLTV match\)'; Text=$main },
   @{ Name="Playlist metadata persistence"; Pattern='m_playlistTvgIds\[row\]=tvgId->text\(\)\.trimmed\(\).*savePlaylist\(\)'; Text=$main },
-  @{ Name="Persistent playlist shuffle toggle"; Pattern='(?s)playlist/shuffle.*QRandomGenerator'; Text=$main },
+  @{ Name="Persistent playlist shuffle preference"; Pattern='playlist/shuffle'; Text=$main },
+  @{ Name="Randomized next-item selection"; Pattern='QRandomGenerator::global\(\)->bounded'; Text=$main },
   @{ Name="Shuffle advances to a different queue item"; Pattern='m_shufflePlaylist&&m_playlistPaths.size\(\)>1'; Text=$main }
 )
 $failed = @()
