@@ -45,8 +45,18 @@ int main(int argc, char **argv) {
     expect(store.setActiveProfile(QStringLiteral("Work")), "named profile can be activated");
     expect(store.libraryItems().isEmpty(), "profiles isolate library contents");
     expect(store.historyItems().isEmpty(), "profiles isolate history contents");
+    expect(store.favouriteItems().isEmpty(), "profiles isolate favourites");
     store.addToLibrary(QStringLiteral("file:///work/demo.mp4"));
+    expect(!store.removeProfile(QStringLiteral("Default")), "Default profile cannot be deleted");
     expect(store.setActiveProfile(QStringLiteral("Default")), "Default profile can be restored");
+    expect(store.isFavourite(QStringLiteral("file:///music/track-a.flac")),
+           "switching profiles restores original profile favourites");
+
+    expect(store.setActiveProfile(QStringLiteral("Disposable")), "temporary profile can be created");
+    store.addToLibrary(QStringLiteral("file:///temporary/discard-me.mp3"));
+    expect(store.removeProfile(QStringLiteral("Disposable")), "non-default profile can be deleted");
+    expect(store.activeProfile() == QStringLiteral("Default"), "deleting active profile returns to Default");
+    expect(!store.profiles().contains(QStringLiteral("Disposable")), "deleted profile is removed from profile list");
     expect(store.libraryItems() == QStringList{QStringLiteral("file:///music/track-a.flac")},
            "switching back restores original profile library");
 
