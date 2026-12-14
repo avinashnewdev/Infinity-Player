@@ -519,7 +519,16 @@ void MainWindow::loadNowPlayingMetadata(const QString &location){
  const QFileInfo mediaInfo(location);if(!mediaInfo.exists()||!mediaInfo.isFile())return;
  const QString directory=mediaInfo.absolutePath(),base=mediaInfo.completeBaseName();
  QStringList artworkCandidates{directory+QLatin1Char('/')+base+QStringLiteral(".jpg"),directory+QLatin1Char('/')+base+QStringLiteral(".png"),directory+QLatin1Char('/')+base+QStringLiteral(".jpeg"),directory+QStringLiteral("/cover.jpg"),directory+QStringLiteral("/folder.jpg"),directory+QStringLiteral("/front.jpg")};
- for(const QString &candidate:artworkCandidates){QFileInfo info(candidate);if(!info.exists()||!info.isFile()||info.size()>12*1024*1024)continue;QPixmap image(candidate);if(!image.isNull()){m_artworkLabel->setPixmap(image.scaled(m_artworkLabel->size(),Qt::KeepAspectRatio,Qt::SmoothTransformation));break;}}
+ bool sidecarArtworkLoaded=false;
+ for(const QString &candidate:artworkCandidates){
+  QFileInfo info(candidate);
+  if(!info.exists()||!info.isFile()||info.size()<=0||info.size()>8*1024*1024)continue;
+  QFile imageFile(candidate);
+  if(!imageFile.open(QIODevice::ReadOnly))continue;
+  const QIcon icon=boundedImageIcon(&imageFile,m_artworkLabel?m_artworkLabel->size():QSize(88,88));
+  if(!icon.isNull()&&m_artworkLabel){m_artworkLabel->setPixmap(icon.pixmap(m_artworkLabel->size()));sidecarArtworkLoaded=true;break;}
+ }
+ if(!sidecarArtworkLoaded)loadEmbeddedArtwork(location,3);
  const QString lrcPath=directory+QLatin1Char('/')+base+QStringLiteral(".lrc");QFile lyrics(lrcPath);if(!lyrics.open(QIODevice::ReadOnly|QIODevice::Text))return;
  if(lyrics.size()>2*1024*1024){lyrics.close();m_lyricsLabel->setText(tr("Lyrics file exceeds the 2 MB safety limit."));return;}
  const QString content=QString::fromUtf8(lyrics.readAll());lyrics.close();
@@ -534,6 +543,34 @@ void MainWindow::loadNowPlayingMetadata(const QString &location){
  if(m_lyricsLines.isEmpty())m_lyricsLabel->setText(tr("No timestamped lyrics found in the matching .lrc file."));
  else refreshSynchronizedLyrics();
 }
+
+void MainWindow::loadEmbeddedArtwork(const QString &location,int attemptsRemaining){
+ if(!m_artworkLabel||!m_media||m_currentMediaLocation!=location||attemptsRemaining<0)return;
+ const QString artworkUrl=m_media->embeddedArtworkUrl();
+ if(!artworkUrl.isEmpty()){
+  const QUrl parsed(artworkUrl);
+  QString localPath;
+  if(parsed.isLocalFile())localPath=parsed.toLocalFile();
+  else if(parsed.scheme().isEmpty())localPath=artworkUrl;
+  // Embedded metadata may contain a remote artwork URL. Do not fetch arbitrary
+  // network locations from untrusted media tags; local VLC artwork cache paths only.
+  if(!localPath.isEmpty()){
+   const QFileInfo info(localPath);
+   if(info.exists()&&info.isFile()&&info.size()>0&&info.size()<=8*1024*1024){
+    QFile imageFile(localPath);
+    if(imageFile.open(QIODevice::ReadOnly)){
+     const QIcon icon=boundedImageIcon(&imageFile,m_artworkLabel->size());
+     if(!icon.isNull()&&m_currentMediaLocation==location)m_artworkLabel->setPixmap(icon.pixmap(m_artworkLabel->size()));
+    }
+   }
+  }
+  return;
+ }
+ if(attemptsRemaining>0){
+  QTimer::singleShot(1200,this,[this,location,attemptsRemaining]{loadEmbeddedArtwork(location,attemptsRemaining-1);});
+ }
+}
+
 void MainWindow::refreshSynchronizedLyrics(){
  if(!m_lyricsLabel||m_lyricsLines.isEmpty())return;
  const qint64 position=m_media?m_media->currentTime():0;int current=-1;
