@@ -111,3 +111,5 @@ GitHub-hosted Windows runners do not represent the user's GPU, audio device, IPT
 
 | ART-01 | Open local audio/video with embedded cover art and no sidecar image | libVLC embedded artwork is shown after metadata parse; sidecar cover remains preferred when present | Source contract added; Windows file test pending |
 | ART-02 | Open media with invalid, oversized or remote artwork metadata URL | Invalid/oversized artwork is ignored; remote metadata artwork is not fetched automatically | Source contract added; Windows file test pending |
+
+| AUD-10 | Connect/disconnect Windows Bluetooth or USB headset, refresh device list and select each output | Player routes audio to the selected output; system default remains usable after device removal/restart | Source contract added; physical Windows 11 audio test pending |
