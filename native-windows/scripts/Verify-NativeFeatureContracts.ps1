@@ -46,7 +46,7 @@ $checks = @(
   @{ Name="Profile selection uses case-insensitive canonical names"; Pattern='(?s)bool LibraryStore::setActiveProfile.*isValidProfileName.*matchingProfileName.*settings\.sync'; Text=$store },
   @{ Name="Profile removal resolves canonical stored name"; Pattern='(?s)bool LibraryStore::removeProfile.*matchingProfileName.*storedName.*profileDirectoryKey\(storedName\)'; Text=$store },
   @{ Name="Profile import rejects case-insensitive duplicate names"; Pattern='(?s)bool LibraryStore::importProfileBackup.*matchingProfileName\(clean, profiles\(\)\)'; Text=$store },
-  @{ Name="Profile creation reports invalid name and selects canonical profile"; Pattern='(?s)Create profile.*Profile names must be 1.*profileBox->setCurrentText\(m_library\.activeProfile\(\)\)'; Text=$main },
+  @{ Name="Profile creation reports invalid name and selects canonical profile"; Pattern='(?s)Create profile.*profileBox->setCurrentText\(m_library\.activeProfile\(\)\).*Profile names must be 1'; Text=$main },
   @{ Name="Create profile action"; Pattern='setActiveProfile\(name\)'; Text=$main },
   @{ Name="Delete profile action"; Pattern='removeProfile\(name\)'; Text=$main },
   @{ Name="Profile backup export implementation"; Pattern='exportActiveProfileBackup'; Text=$store },
