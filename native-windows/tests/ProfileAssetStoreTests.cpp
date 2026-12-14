@@ -54,7 +54,7 @@ int main(int argc, char **argv) {
     QImageReader savedReader(destination);
     const QImage saved = savedReader.read();
     const QByteArray originalAvatar = readBytes(destination);
-    const QByteArray pngSignature("\x89PNG\r\n\x1a\n", 8);
+    const QByteArray pngSignature = QByteArray::fromHex("89504e470d0a1a0a");
     const qint64 savedBytes = QFileInfo(destination).size();
     if (saved.isNull() || !originalAvatar.startsWith(pngSignature)
         || saved.size() != QSize(512, 256) || savedBytes <= 0
