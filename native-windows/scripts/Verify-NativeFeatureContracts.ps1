@@ -51,6 +51,7 @@ $checks = @(
   @{ Name="Profile resume settings use hashed profile identity"; Pattern='(?s)static QString profileSettingsKey.*QCryptographicHash::Sha256'; Text=$main },
   @{ Name="Legacy shared resume values migrate into Default profile"; Pattern='(?s)migrateLegacyResumeSettings.*resume/location.*profileSettingsKey\(defaultProfile'; Text=$main },
   @{ Name="Home Continue tile reads only the active profile resume state"; Pattern='(?s)refreshHome=.*profileSettingsKey\(m_library\.activeProfile\(\),QStringLiteral\("resume/location"\)\).*profileSettingsKey\(m_library\.activeProfile\(\),QStringLiteral\("resume/positionMs"\)\)'; Text=$main },
+  @{ Name="Background playback from another profile does not overwrite active Home resume tile"; Pattern='(?s)savePlaybackResume.*updatesVisibleResume.*m_library\.activeProfile\(\).*m_continueButton&&updatesVisibleResume'; Text=$main },
   @{ Name="Playback resume is attributed to the profile that opened the media"; Pattern='(?s)savePlaybackResume.*m_currentMediaProfile.*profileSettingsKey\(resumeProfile'; Text=$main },
   @{ Name="Continue playback reads the active profile state"; Pattern='(?s)continueLastPlayback.*m_library\.activeProfile\(\).*profileSettingsKey\(resumeProfile'; Text=$main },
   @{ Name="Profile avatars reject oversized source files"; Pattern='(?s)saveValidatedProfileAvatar.*8\s*\*\s*1024\s*\*\s*1024'; Text=$main },
