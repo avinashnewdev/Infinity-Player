@@ -108,3 +108,6 @@ GitHub-hosted Windows runners do not represent the user's GPU, audio device, IPT
 | PROFILE-18 | Switch profiles while media continues playing | Current media keeps its original profile resume record and does not replace the new profile's Continue tile | Automated source contract added; manual UI check pending |
 
 | PROFILE-19 | Run ProfileStateStoreTests | Profile keys remain distinct; legacy data migrates to Default once, old shared keys are removed, and existing Default data is preserved | Qt unit test added |
+
+| ART-01 | Open local audio/video with embedded cover art and no sidecar image | libVLC embedded artwork is shown after metadata parse; sidecar cover remains preferred when present | Source contract added; Windows file test pending |
+| ART-02 | Open media with invalid, oversized or remote artwork metadata URL | Invalid/oversized artwork is ignored; remote metadata artwork is not fetched automatically | Source contract added; Windows file test pending |
