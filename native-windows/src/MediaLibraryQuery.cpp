@@ -35,6 +35,27 @@ QString folderScopeForCandidate(const QString &path, const QUrl &url) {
 QString folderScopeIdentity(const QString &scope) {
     return scope.toCaseFolded();
 }
+
+const QSet<QString> &audioExtensions() {
+    static const QSet<QString> extensions{
+        QStringLiteral("mp3"), QStringLiteral("flac"), QStringLiteral("wav"),
+        QStringLiteral("aac"), QStringLiteral("m4a"), QStringLiteral("ogg"),
+        QStringLiteral("opus"), QStringLiteral("wma"), QStringLiteral("aiff"),
+        QStringLiteral("alac")
+    };
+    return extensions;
+}
+
+const QSet<QString> &videoExtensions() {
+    static const QSet<QString> extensions{
+        QStringLiteral("mp4"), QStringLiteral("mkv"), QStringLiteral("mov"),
+        QStringLiteral("avi"), QStringLiteral("wmv"), QStringLiteral("flv"),
+        QStringLiteral("webm"), QStringLiteral("m4v"), QStringLiteral("ts"),
+        QStringLiteral("m2ts"), QStringLiteral("mpg"), QStringLiteral("mpeg"),
+        QStringLiteral("m3u8"), QStringLiteral("mpd")
+    };
+    return extensions;
+}
 } // namespace
 
 QStringList folderScopes(const QStringList &candidates) {
@@ -70,25 +91,26 @@ QString folderScopeLabel(const QString &scope) {
     return name.isEmpty() ? scope : name;
 }
 
+bool matchesMediaType(const QString &candidate, const QString &mediaType) {
+    const QString kind = mediaType.trimmed().toLower();
+    const QUrl url(candidate);
+    const QString extension = candidateExtension(candidate, url);
+    const bool audio = audioExtensions().contains(extension);
+    const bool video = videoExtensions().contains(extension);
+    if (kind == QStringLiteral("audio"))
+        return audio;
+    if (kind == QStringLiteral("video"))
+        return video;
+    if (kind == QStringLiteral("other"))
+        return !audio && !video;
+    return true;
+}
+
 QStringList filterItems(const QStringList &candidates,
                         const QString &query,
                         const QString &mediaType,
                         const QString &sortOrder,
                         const QString &folderScope) {
-    static const QSet<QString> audioExtensions{
-        QStringLiteral("mp3"), QStringLiteral("flac"), QStringLiteral("wav"),
-        QStringLiteral("aac"), QStringLiteral("m4a"), QStringLiteral("ogg"),
-        QStringLiteral("opus"), QStringLiteral("wma"), QStringLiteral("aiff"),
-        QStringLiteral("alac")
-    };
-    static const QSet<QString> videoExtensions{
-        QStringLiteral("mp4"), QStringLiteral("mkv"), QStringLiteral("mov"),
-        QStringLiteral("avi"), QStringLiteral("wmv"), QStringLiteral("flv"),
-        QStringLiteral("webm"), QStringLiteral("m4v"), QStringLiteral("ts"),
-        QStringLiteral("m2ts"), QStringLiteral("mpg"), QStringLiteral("mpeg"),
-        QStringLiteral("m3u8"), QStringLiteral("mpd")
-    };
-
     const QString needle = query.trimmed();
     const QString kind = mediaType.trimmed().toLower();
     const bool ascending = sortOrder == QStringLiteral("name-asc");
@@ -133,8 +155,8 @@ QStringList filterItems(const QStringList &candidates,
         }
 
         const QString extension = candidateExtension(path, parsedUrl);
-        const bool isAudio = audioExtensions.contains(extension);
-        const bool isVideo = videoExtensions.contains(extension);
+        const bool isAudio = audioExtensions().contains(extension);
+        const bool isVideo = videoExtensions().contains(extension);
         if (kind == QStringLiteral("audio") && !isAudio)
             continue;
         if (kind == QStringLiteral("video") && !isVideo)
