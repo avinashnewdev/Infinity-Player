@@ -228,6 +228,17 @@ int main(int argc, char **argv) {
     expect(!QFileInfo::exists(avatarPath), "deleting a profile removes its app-owned avatar file");
     expect(store.activeProfile() == QStringLiteral("Default"), "deleting active profile returns to Default");
     expect(!store.profiles().contains(QStringLiteral("Disposable")), "deleted profile is removed from profile list");
+    QStringList legacyProfiles = store.profiles();
+    legacyProfiles.append(QStringLiteral("Legacy/Unsafe"));
+    settings.setValue(QStringLiteral("profiles/names"), legacyProfiles);
+    settings.setValue(QStringLiteral("profiles/active"), QStringLiteral("Legacy/Unsafe"));
+    settings.sync();
+    expect(store.removeProfile(QStringLiteral("Legacy/Unsafe")),
+           "legacy profile names rejected for creation can still be deleted");
+    expect(store.activeProfile() == QStringLiteral("Default"),
+           "deleting a legacy active profile restores Default");
+    expect(!store.profiles().contains(QStringLiteral("Legacy/Unsafe")),
+           "legacy profile entry is removed from the profile list");
     expect(store.libraryItems() == QStringList{QStringLiteral("file:///music/track-a.flac")},
            "switching back restores original profile library");
 
