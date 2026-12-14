@@ -125,6 +125,7 @@ int main(int argc, char **argv) {
     if (invalidBackup.isOpen()) { invalidBackup.write(QByteArrayLiteral("{invalid")); invalidBackup.close(); }
     expect(!store.importProfileBackup(invalidBackupPath, QStringLiteral("InvalidRestore")),
            "malformed profile backup is rejected");
+    expect(!store.importProfileBackup(backupPath, QStringLiteral("default")), "case-insensitive Default profile name is reserved");
     expect(!store.importProfileBackup(backupPath, QStringLiteral("../Unsafe")),
            "path-like profile name is rejected");
     QFile::remove(invalidBackupPath);
