@@ -68,6 +68,8 @@ $checks = @(
   @{ Name="Profile avatars reject oversized source files"; Pattern='(?s)maximumSourceBytes\s*=\s*8\s*\*\s*1024\s*\*\s*1024'; Text=$assets },
   @{ Name="Profile avatars reject oversized decoded dimensions"; Pattern='(?s)maximumPixels\s*=\s*16.?000.?000.*maximumEdge\s*=\s*4096'; Text=$assets },
   @{ Name="Profile avatars are normalized to 512px PNG using atomic save"; Pattern='(?s)maximumAvatarEdge\s*=\s*512.*QSaveFile.*image\.save\(&output, "PNG"\).*output\.commit'; Text=$assets },
+  @{ Name="Embedded artwork file paths are canonicalized under allowed cache roots"; Pattern='canonicalFile.*canonicalDirectory.*startsWith\(prefix'; Text=$assets },
+  @{ Name="Media artwork opens only paths inside VLC art cache roots"; Pattern='ProfileAssetStore::isWithinAllowedDirectories\(localPath,allowedArtworkRoots\)'; Text=$main },
   @{ Name="Profile avatar validation unit tests registered with CTest"; Pattern='add_test\(NAME ProfileAssetStoreTests COMMAND ProfileAssetStoreTests\)'; Text=$cmake },
   @{ Name="Profile bio length is bounded"; Pattern='bioText\.size\(\)>2048'; Text=$main },
   @{ Name="Profile names enforce safe length and path rules"; Pattern='(?s)static bool isValidProfileName.*clean\.size\(\)\s*>\s*64.*Other_Control.*Other_Format.*QLatin1Char'; Text=$store },
