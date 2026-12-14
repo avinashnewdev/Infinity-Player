@@ -38,7 +38,8 @@ QStringList filterItems(const QStringList &candidates,
         QStringLiteral("mp4"), QStringLiteral("mkv"), QStringLiteral("mov"),
         QStringLiteral("avi"), QStringLiteral("wmv"), QStringLiteral("flv"),
         QStringLiteral("webm"), QStringLiteral("m4v"), QStringLiteral("ts"),
-        QStringLiteral("m2ts"), QStringLiteral("mpg"), QStringLiteral("mpeg")
+        QStringLiteral("m2ts"), QStringLiteral("mpg"), QStringLiteral("mpeg"),
+        QStringLiteral("m3u8"), QStringLiteral("mpd")
     };
 
     const QString needle = query.trimmed();
