@@ -9,6 +9,7 @@ $matcher = Get-Content (Join-Path $SourceRoot "src/EpgChannelMatcher.cpp") -Raw
 $store = Get-Content (Join-Path $SourceRoot "src/LibraryStore.cpp") -Raw
 $assets = Get-Content (Join-Path $SourceRoot "src/ProfileAssetStore.cpp") -Raw
 $profileState = Get-Content (Join-Path $SourceRoot "src/ProfileStateStore.cpp") -Raw
+$query = Get-Content (Join-Path $SourceRoot "src/MediaLibraryQuery.cpp") -Raw
 $cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
 $installer = Get-Content (Join-Path $SourceRoot "installer/InfinityPlayer.iss") -Raw
 $checks = @(
@@ -48,7 +49,7 @@ $checks = @(
   @{ Name="Dedicated Recently Played page"; Pattern='makeMediaListPage\(tr\("Recently Played"\)'; Text=$main },
   @{ Name="Dedicated Favourites page"; Pattern='makeMediaListPage\(tr\("Favourites"\)'; Text=$main },
   @{ Name="Library list favourite action"; Pattern='Add / remove Favourite'; Text=$main },
-  @{ Name="Library list remove action"; Pattern='removeSelected.*removeFromHistory.*removeFavourite'; Text=$main },
+  @{ Name="Library list remove action"; Pattern='(?s)removeSelected.*removeFromHistory.*removeFavourite'; Text=$main },
   @{ Name="History and Favourites navigation entries"; Pattern='navigation->addItem\(tr\("History"\)\).*navigation->addItem\(tr\("Favourites"\)\)'; Text=$main },
   @{ Name="Video zoom uses 0.1x steps"; Pattern='setSingleStep\(10\)'; Text=$main },
   @{ Name="Video zoom preference persistence"; Pattern='video/zoom'; Text=$main },
@@ -56,6 +57,15 @@ $checks = @(
   @{ Name="Crop geometry preference persistence"; Pattern='video/cropGeometry'; Text=$main },
   @{ Name="Folder indexing uses background worker"; Pattern='(?s)QFutureWatcher.*QtConcurrent::run.*cancelled'; Text=$main },
   @{ Name="Folder indexing supports cancellation"; Pattern='QProgressDialog.*canceled.*cancelled.store\(true\)'; Text=$main },
+  @{ Name="Master Search supports Library, Recent and Favourite source scopes"; Pattern='scopeFilter->addItem.*Recently played.*Favourites'; Text=$main },
+  @{ Name="Master Search source scope selects profile-isolated data sources"; Pattern='(?s)scope==QStringLiteral\("library"\).*m_library\.libraryItems.*scope==QStringLiteral\("recent"\).*historyItems.*favouriteItems'; Text=$main },
+  @{ Name="Master Search media types and name sort options"; Pattern='Name A–Z.*name-asc.*Name Z–A.*name-desc'; Text=$main },
+  @{ Name="Master Search displays result count and empty state"; Pattern='(?s)resultsLabel->setText.*emptyState->setVisible\(empty\)'; Text=$main },
+  @{ Name="Search deduplicates Windows media paths case-insensitively"; Pattern='(?s)path\.toCaseFolded\(\).*seen\.contains\(identity\)'; Text=$query },
+  @{ Name="Search supports audio and video extension filtering"; Pattern='(?s)audioExtensions\.contains\(extension\).*videoExtensions\.contains\(extension\)'; Text=$query },
+  @{ Name="Search matches display name and full path without case sensitivity"; Pattern='(?s)displayName\.contains\(needle, Qt::CaseInsensitive\).*path\.contains\(needle, Qt::CaseInsensitive\)'; Text=$query },
+  @{ Name="Search supports ascending and descending name sort"; Pattern='(?s)name-asc.*name-desc.*std::stable_sort'; Text=$query },
+  @{ Name="Media library query unit tests registered with CTest"; Pattern='add_test\(NAME MediaLibraryQueryTests COMMAND MediaLibraryQueryTests\)'; Text=$cmake },
   @{ Name="Profile selector"; Pattern='profileBox->addItems\(m_library\.profiles\(\)\)'; Text=$main },
   @{ Name="Profile resume settings use hashed profile identity"; Pattern='(?s)settingsKey.*profile-state/%1/%2'; Text=$profileState },
   @{ Name="Legacy resume values migrate into Default without overwriting"; Pattern='(?s)migrateLegacyResume.*Default.*defaultLocationKey.*!settings\.contains\(defaultLocationKey\).*settings\.remove'; Text=$profileState },
