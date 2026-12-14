@@ -230,7 +230,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
   if(heading==tr("Master Search")){
    auto *filters=new QHBoxLayout;
    scopeFilter=new QComboBox(page);scopeFilter->addItem(tr("All sources"),"all");scopeFilter->addItem(tr("Library"),"library");scopeFilter->addItem(tr("Recently played"),"recent");scopeFilter->addItem(tr("Favourites"),"favourites");
-   typeFilter=new QComboBox(page);typeFilter->addItem(tr("All media"),"all");typeFilter->addItem(tr("Audio"),"audio");typeFilter->addItem(tr("Video"),"video");
+   typeFilter=new QComboBox(page);typeFilter->addItem(tr("All media"),"all");typeFilter->addItem(tr("Audio"),"audio");typeFilter->addItem(tr("Video"),"video");typeFilter->addItem(tr("Other / playlists"),"other");
    sortFilter=new QComboBox(page);sortFilter->addItem(tr("Default order"),"default");sortFilter->addItem(tr("Name A–Z"),"name-asc");sortFilter->addItem(tr("Name Z–A"),"name-desc");
    filters->addWidget(new QLabel(tr("Source"),page));filters->addWidget(scopeFilter,1);filters->addWidget(new QLabel(tr("Type"),page));filters->addWidget(typeFilter,1);filters->addWidget(new QLabel(tr("Sort"),page));filters->addWidget(sortFilter,1);v->addLayout(filters);
    resultsLabel=new QLabel(page);resultsLabel->setStyleSheet(QStringLiteral("color:palette(mid);"));v->addWidget(resultsLabel);
@@ -250,7 +250,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
    const QStringList filtered=MediaLibraryQuery::filterItems(accepted,search->text(),kind,sort);
    list->clear();int artworkChecks=0;
    for(const QString &path:filtered){
-    const QString label=QFileInfo(path).fileName().isEmpty()?path:QFileInfo(path).fileName();auto *item=new QListWidgetItem(label,list);item->setToolTip(path);item->setData(Qt::UserRole,path);
+    const QUrl mediaUrl(path);const bool remoteMedia=mediaUrl.isValid()&&(mediaUrl.scheme().compare(QStringLiteral("http"),Qt::CaseInsensitive)==0||mediaUrl.scheme().compare(QStringLiteral("https"),Qt::CaseInsensitive)==0);const QString displayPath=remoteMedia?mediaUrl.path():path;const QString label=QFileInfo(displayPath).fileName().isEmpty()?path:QFileInfo(displayPath).fileName();auto *item=new QListWidgetItem(label,list);item->setToolTip(path);item->setData(Qt::UserRole,path);
     if(artworkChecks<8){++artworkChecks;const QIcon artwork=localMediaArtworkIcon(path,QSize(40,40));if(!artwork.isNull())item->setIcon(artwork);}
    }
    if(resultsLabel)resultsLabel->setText(tr("%1 result(s)").arg(filtered.size()));
