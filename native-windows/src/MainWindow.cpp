@@ -54,7 +54,6 @@
 #include <QVBoxLayout>
 #include <QWidget>
 #include <QUrl>
-#include <QUrl>
 #include <QNetworkAccessManager>
 #include <QNetworkRequest>
 #include <QNetworkReply>
