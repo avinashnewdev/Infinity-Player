@@ -125,3 +125,13 @@ GitHub-hosted Windows runners do not represent the user's GPU, audio device, IPT
 | SEARCH-02 | Apply Audio/Video type filter and A–Z/Z–A sort | Supported file types are classified correctly and result order is deterministic | Qt query tests added; UI acceptance pending |
 | SEARCH-03 | Search by title/path using mixed case, then clear query | Matching is case-insensitive; clear button restores all items and an empty state is shown only when no results exist | Qt query tests added; UI acceptance pending |
 | SEARCH-04 | Remove a result from each selected source scope | Only the selected source is modified; All sources retains explicit remove-from-all behavior | Source contract added; UI acceptance pending |
+
+
+## Audio and Video folder browsing checks
+
+| Test ID | Action | Pass condition | State |
+|---|---|---|---|
+| AV-01 | Open Audio Library and Video Library with media from multiple folders | Folder selector lists distinct local folders and an Online streams group; All folders shows all accepted media | Qt query tests added; Windows UI acceptance pending |
+| AV-02 | Select a folder and switch A–Z / Z–A sort | Only items belonging to the selected folder remain, sorted by filename | Qt helper tests added; Windows UI acceptance pending |
+| AV-03 | Choose Import folder… from either Audio or Video Library | Existing cancellable background indexer scans the selected folder, then both pages refresh | Source contract added; UI acceptance pending |
+| AV-04 | Change search text while a folder is selected, then clear it | Search remains constrained to the selected folder; clearing query restores that folder's items without resetting the folder choice | Qt helper tests added; UI acceptance pending |
