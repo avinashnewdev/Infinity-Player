@@ -16,11 +16,12 @@ int main(int argc, char **argv) {
     const QString beta = QDir::cleanPath(root + QStringLiteral("beta.mp3"));
     const QString movie = QDir::cleanPath(root + QStringLiteral("Movie.mkv"));
     const QString subtitle = QDir::cleanPath(root + QStringLiteral("Movie.srt"));
-    const QStringList candidates{beta, movie, alpha, alpha.toUpper(), subtitle, QString(), beta};
+    const QString playlist = QDir::cleanPath(root + QStringLiteral("Movie.m3u"));
+    const QStringList candidates{beta, movie, alpha, alpha.toUpper(), subtitle, playlist, QString(), beta};
 
     const QStringList all = MediaLibraryQuery::filterItems(candidates);
-    if (all.size() != 4 || !all.contains(alpha) || !all.contains(beta)
-        || !all.contains(movie) || !all.contains(subtitle))
+    if (all.size() != 5 || !all.contains(alpha) || !all.contains(beta)
+        || !all.contains(movie) || !all.contains(subtitle) || !all.contains(playlist))
         return fail(1, "all-media filtering did not preserve unique candidates");
 
     const QStringList audio = MediaLibraryQuery::filterItems(candidates, QString(), QStringLiteral("audio"));
@@ -30,6 +31,10 @@ int main(int argc, char **argv) {
     const QStringList video = MediaLibraryQuery::filterItems(candidates, QString(), QStringLiteral("video"));
     if (video != QStringList{movie})
         return fail(3, "video filtering returned an incorrect result");
+
+    const QStringList other = MediaLibraryQuery::filterItems(candidates, QString(), QStringLiteral("other"));
+    if (other != QStringList{subtitle, playlist})
+        return fail(10, "other media filtering did not include subtitles/playlists only");
 
     const QStringList search = MediaLibraryQuery::filterItems(candidates, QStringLiteral("ALPHA"), QStringLiteral("audio"));
     if (search != QStringList{alpha})
@@ -53,10 +58,26 @@ int main(int argc, char **argv) {
 
     const QString remoteUpper = QStringLiteral("https://example.com/media/A.mp4");
     const QString remoteLower = QStringLiteral("https://example.com/media/a.mp4");
+    const QString remoteQuery = QStringLiteral("https://example.com/live/master.M3U8?token=abc");
+    const QString remoteAudio = QStringLiteral("https://example.com/audio/song.mp3?token=abc");
     const QStringList remoteCaseSensitive = MediaLibraryQuery::filterItems(
         QStringList{remoteUpper, remoteLower});
     if (remoteCaseSensitive.size() != 2)
         return fail(9, "distinct case-sensitive HTTP URL paths were incorrectly deduplicated");
+
+    const QStringList remoteVideos = MediaLibraryQuery::filterItems(
+        QStringList{remoteQuery, remoteAudio}, QString(), QStringLiteral("video"));
+    if (remoteVideos != QStringList{remoteQuery})
+        return fail(11, "query-string HLS URL was not classified as video");
+    const QStringList remoteAudios = MediaLibraryQuery::filterItems(
+        QStringList{remoteQuery, remoteAudio}, QString(), QStringLiteral("audio"));
+    if (remoteAudios != QStringList{remoteAudio})
+        return fail(12, "query-string audio URL was not classified as audio");
+
+    const QString remoteHostUpper = QStringLiteral("HTTPS://EXAMPLE.COM/media/song.mp3");
+    const QString remoteHostLower = QStringLiteral("https://example.com/media/song.mp3");
+    if (MediaLibraryQuery::filterItems(QStringList{remoteHostUpper, remoteHostLower}).size() != 1)
+        return fail(13, "case-insensitive URL scheme/host duplicates were not collapsed");
 
     std::puts("MediaLibraryQuery tests passed");
     return 0;
