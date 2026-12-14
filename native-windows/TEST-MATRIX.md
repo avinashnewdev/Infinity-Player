@@ -67,6 +67,7 @@ Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL
 | EQ-04 | Custom EQ presets | Save, load, overwrite and delete a custom preset | All 10 bands and preamp round-trip through QSettings; maximum of 32 presets | Source contract added; manual UI validation pending |
 | LIB-11 | Recursive folder scan | Local folder tree | Supported media files are indexed once (max 10,000) without duplicate entries; library persists after restart | Not run on target PC |
 | PROFILE-12 | Profile backup migration | Export profile, import under new name | Library, history, favourites and playlist restore; duplicate name, unsafe names, invalid JSON and live-store overwrite are rejected; avatar and text metadata are restored | Qt regression test added; CI pending |
+| PROFILE-13 | Profile name safety and casing | Create/switch/import/delete profiles using case variants and invalid names | Reject empty, over-64-character, slash-containing and control-character names; treat profile identity case-insensitively; protect Default and resolve delete/import against canonical names | Qt regression tests and feature contracts added; Windows UI validation pending |
 | INSTALL-09 | Clean Windows 11 x64 VM/PC | Installer | Install, launch, play local sample, uninstall cleanly | Not run on target PC |
 | PORTABLE-10 | Clean Windows 11 x64 VM/PC | Portable ZIP | Extract to non-admin folder, launch, play local sample | Not run on target PC |
 
