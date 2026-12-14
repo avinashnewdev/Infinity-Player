@@ -581,7 +581,9 @@ void MainWindow::resolveYouTubePlaylist(const QString &url){
   savePlaylist();showNowPlaying();if(m_playlistDock)m_playlistDock->show();m_status->setText(tr("%1 YouTube playlist entries imported (maximum 500).").arg(added));
  });
  connect(process,&QProcess::errorOccurred,this,[this,process](QProcess::ProcessError error){if(error==QProcess::FailedToStart&&m_ytdlpProcess==process){m_ytdlpProcess=nullptr;QMessageBox::warning(this,tr("YouTube playlist"),tr("The bundled yt-dlp helper could not be started."));process->deleteLater();}});
- m_status->setText(tr("Loading YouTube playlist…"));process->start(executable,QStringList{QStringLiteral("--no-warnings"),QStringLiteral("--js-runtimes"),QStringLiteral("deno"),QStringLiteral("--flat-playlist"),QStringLiteral("--playlist-end"),QStringLiteral("500"),QStringLiteral("--dump-single-json"),QStringLiteral("--no-cache-dir"),QStringLiteral("--socket-timeout"),QStringLiteral("20"),url});
+ m_status->setText(tr("Loading YouTube playlist…"));process->start(executable,QStringList{QStringLiteral("--no-warnings"),QStringLiteral("--js-runtimes"),QStringLiteral("deno"),QStringLiteral("--flat-playlist"),QStringLiteral("--playlist-end"),QStringLiteral("500"),QStringLiteral("--dump-single-json"),QStringLiteral("--no-cache-dir"),QStringLiteral("--socket-timeout"),QStringLiteral("20"),QStringLiteral("--retries"),QStringLiteral("1"),QStringLiteral("--fragment-retries"),QStringLiteral("1"),QStringLiteral("--extractor-retries"),QStringLiteral("1"),url});
+ // Playlist resolution is bounded too; the 500-item cap should not become an unbounded wait.
+ QTimer::singleShot(60000,process,[process]{if(process->state()!=QProcess::NotRunning)process->kill();});
 }
 void MainWindow::fetchYouTubeSubtitles(const QString &url){
  const QString executable=QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("yt-dlp.exe"));
