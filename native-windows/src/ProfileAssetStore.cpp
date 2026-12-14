@@ -1,6 +1,7 @@
 #include "ProfileAssetStore.h"
 
 #include <QFileInfo>
+#include <QDir>
 #include <QImage>
 #include <QImageReader>
 #include <QSaveFile>
@@ -50,6 +51,38 @@ bool saveValidatedAvatar(const QString &sourcePath, const QString &destinationPa
         return false;
     }
     return output.commit();
+}
+
+bool isWithinAllowedDirectories(const QString &filePath, const QStringList &allowedDirectories) {
+    const QFileInfo fileInfo(filePath);
+    if (!fileInfo.exists() || !fileInfo.isFile())
+        return false;
+
+    const QString canonicalFile = QDir::fromNativeSeparators(fileInfo.canonicalFilePath());
+    if (canonicalFile.isEmpty())
+        return false;
+
+    for (const QString &allowedDirectory : allowedDirectories) {
+        const QFileInfo directoryInfo(allowedDirectory);
+        if (!directoryInfo.exists() || !directoryInfo.isDir())
+            continue;
+        const QString canonicalDirectory =
+            QDir::fromNativeSeparators(directoryInfo.canonicalFilePath());
+        if (canonicalDirectory.isEmpty())
+            continue;
+
+        QString prefix = canonicalDirectory;
+        if (!prefix.endsWith(QLatin1Char('/')))
+            prefix.append(QLatin1Char('/'));
+#ifdef Q_OS_WIN
+        if (canonicalFile.startsWith(prefix, Qt::CaseInsensitive))
+            return true;
+#else
+        if (canonicalFile.startsWith(prefix, Qt::CaseSensitive))
+            return true;
+#endif
+    }
+    return false;
 }
 
 } // namespace ProfileAssetStore
