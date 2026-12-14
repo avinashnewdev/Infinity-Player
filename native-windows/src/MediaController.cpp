@@ -138,8 +138,8 @@ QString MediaController::embeddedArtworkUrl(){
  if(!media)return {};
  if(!m_artworkParseStarted){
   // Parse local container metadata asynchronously; do not block playback startup.
-  libvlc_media_parse_with_options(media,libvlc_media_parse_local,0);
-  m_artworkParseStarted=true;
+  const auto parseFlags=static_cast<libvlc_media_parse_flag_t>(libvlc_media_parse_local|libvlc_media_fetch_local);
+  m_artworkParseStarted=libvlc_media_parse_with_options(media,parseFlags,1000)==0;
  }
  char *artwork=libvlc_media_get_meta(media,libvlc_meta_ArtworkURL);
  const QString result=artwork?QString::fromUtf8(artwork):QString();
