@@ -59,7 +59,7 @@ $checks = @(
   @{ Name="Folder indexing supports cancellation"; Pattern='QProgressDialog.*canceled.*cancelled.store\(true\)'; Text=$main },
   @{ Name="Master Search supports Library, Recent and Favourite source scopes"; Pattern='scopeFilter->addItem.*Recently played.*Favourites'; Text=$main },
   @{ Name="Master Search source scope selects profile-isolated data sources"; Pattern='(?s)scope==QStringLiteral\("library"\).*m_library\.libraryItems.*scope==QStringLiteral\("recent"\).*historyItems.*favouriteItems'; Text=$main },
-  @{ Name="Audio and Video library pages use shared URL-aware media type matching"; Pattern='MediaLibraryQuery::matchesMediaType\(p,QStringLiteral\("audio"\)\).*MediaLibraryQuery::matchesMediaType\(p,QStringLiteral\("video"\)\)'; Text=$main },
+  @{ Name="Audio and Video library pages use shared URL-aware media type matching"; Pattern='(?s)MediaLibraryQuery::matchesMediaType\(p,QStringLiteral\("audio"\)\).*MediaLibraryQuery::matchesMediaType\(p,QStringLiteral\("video"\)\)'; Text=$main },
   @{ Name="Shared media type matching reads URL path extensions"; Pattern='(?s)bool matchesMediaType.*candidateExtension\(candidate,url\).*audioExtensions\(\).*videoExtensions\(\)'; Text=$query },
   @{ Name="Audio and Video pages expose folder and sort selectors"; Pattern='(?s)Audio Library.*Video Library.*folderFilter.*All folders.*Name A–Z'; Text=$main },
   @{ Name="Audio and Video pages build folder scopes from accepted library items"; Pattern='(?s)folderScopes\(accepted\).*findData\(previousFolder\).*currentData\(\)\.toString\(\).*filterItems\(accepted,search->text\(\),kind,sort,folder\)'; Text=$main },
