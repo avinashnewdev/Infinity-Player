@@ -45,6 +45,7 @@ $checks = @(
   @{ Name="Profile names enforce safe length and path rules"; Pattern='(?s)static bool isValidProfileName.*clean\.size\(\)\s*>\s*64.*Other_Control.*Other_Format.*QLatin1Char'; Text=$store },
   @{ Name="Profile selection uses case-insensitive canonical names"; Pattern='(?s)bool LibraryStore::setActiveProfile.*isValidProfileName.*matchingProfileName.*settings\.sync'; Text=$store },
   @{ Name="Profile removal resolves canonical stored name"; Pattern='(?s)bool LibraryStore::removeProfile.*matchingProfileName.*storedName.*profileDirectoryKey\(storedName\)'; Text=$store },
+  @{ Name="Profile removal keeps legacy invalid names deletable"; Pattern='(?s)bool LibraryStore::removeProfile.*if \(clean\.isEmpty\) return false;.*matchingProfileName\(clean, names\).*profileDirectoryKey\(storedName\)'; Text=$store },
   @{ Name="Profile import rejects case-insensitive duplicate names"; Pattern='(?s)bool LibraryStore::importProfileBackup.*matchingProfileName\(clean, profiles\(\)\)'; Text=$store },
   @{ Name="Profile creation reports invalid name and selects canonical profile"; Pattern='(?s)Create profile.*profileBox->setCurrentText\(m_library\.activeProfile\(\)\).*Profile names must be 1'; Text=$main },
   @{ Name="Create profile action"; Pattern='setActiveProfile\(name\)'; Text=$main },
