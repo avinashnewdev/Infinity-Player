@@ -6,6 +6,23 @@
 #include <algorithm>
 
 namespace MediaLibraryQuery {
+namespace {
+bool isHttpUrl(const QUrl &url) {
+    return url.isValid()
+        && (url.scheme().compare(QStringLiteral("http"), Qt::CaseInsensitive) == 0
+            || url.scheme().compare(QStringLiteral("https"), Qt::CaseInsensitive) == 0);
+}
+
+QString candidateExtension(const QString &path, const QUrl &url) {
+    return QFileInfo(isHttpUrl(url) ? url.path() : path).suffix().toLower();
+}
+
+QString candidateDisplayName(const QString &path, const QUrl &url) {
+    const QString displayPath = isHttpUrl(url) ? url.path() : path;
+    const QString name = QFileInfo(displayPath).fileName();
+    return name.isEmpty() ? path : name;
+}
+} // namespace
 
 QStringList filterItems(const QStringList &candidates,
                         const QString &query,
@@ -21,7 +38,8 @@ QStringList filterItems(const QStringList &candidates,
         QStringLiteral("mp4"), QStringLiteral("mkv"), QStringLiteral("mov"),
         QStringLiteral("avi"), QStringLiteral("wmv"), QStringLiteral("flv"),
         QStringLiteral("webm"), QStringLiteral("m4v"), QStringLiteral("ts"),
-        QStringLiteral("m2ts"), QStringLiteral("mpg"), QStringLiteral("mpeg")
+        QStringLiteral("m2ts"), QStringLiteral("mpg"), QStringLiteral("mpeg"),
+        QStringLiteral("m3u8"), QStringLiteral("mpd")
     };
 
     const QString needle = query.trimmed();
@@ -39,22 +57,30 @@ QStringList filterItems(const QStringList &candidates,
         // Windows paths are case-insensitive. Deduplicate the merged source lists
         // without rewriting URLs or changing the value used to open the media.
         const QUrl parsedUrl(path);
-        const bool networkUrl = parsedUrl.isValid()
-            && (parsedUrl.scheme().compare(QStringLiteral("http"), Qt::CaseInsensitive) == 0
-                || parsedUrl.scheme().compare(QStringLiteral("https"), Qt::CaseInsensitive) == 0);
-        const QString identity = networkUrl ? path : path.toCaseFolded();
+        const bool networkUrl = isHttpUrl(parsedUrl);
+        QString identity = path.toCaseFolded();
+        if (networkUrl) {
+            // Host/scheme are case-insensitive, but URL paths remain case-sensitive.
+            QUrl normalizedUrl = parsedUrl;
+            normalizedUrl.setScheme(parsedUrl.scheme().toLower());
+            normalizedUrl.setHost(parsedUrl.host().toLower());
+            identity = normalizedUrl.toString(QUrl::FullyEncoded);
+        }
         if (seen.contains(identity))
             continue;
         seen.insert(identity);
 
-        const QString extension = QFileInfo(path).suffix().toLower();
-        if (kind == QStringLiteral("audio") && !audioExtensions.contains(extension))
+        const QString extension = candidateExtension(path, parsedUrl);
+        const bool isAudio = audioExtensions.contains(extension);
+        const bool isVideo = videoExtensions.contains(extension);
+        if (kind == QStringLiteral("audio") && !isAudio)
             continue;
-        if (kind == QStringLiteral("video") && !videoExtensions.contains(extension))
+        if (kind == QStringLiteral("video") && !isVideo)
+            continue;
+        if (kind == QStringLiteral("other") && (isAudio || isVideo))
             continue;
 
-        const QString displayName = QFileInfo(path).fileName().isEmpty()
-            ? path : QFileInfo(path).fileName();
+        const QString displayName = candidateDisplayName(path, parsedUrl);
         if (!needle.isEmpty()
             && !displayName.contains(needle, Qt::CaseInsensitive)
             && !path.contains(needle, Qt::CaseInsensitive))
@@ -66,10 +92,9 @@ QStringList filterItems(const QStringList &candidates,
     if (ascending || descending) {
         std::stable_sort(result.begin(), result.end(),
             [ascending](const QString &left, const QString &right) {
-                const QString leftName = QFileInfo(left).fileName().isEmpty()
-                    ? left : QFileInfo(left).fileName();
-                const QString rightName = QFileInfo(right).fileName().isEmpty()
-                    ? right : QFileInfo(right).fileName();
+                const QUrl leftUrl(left), rightUrl(right);
+                const QString leftName = candidateDisplayName(left, leftUrl);
+                const QString rightName = candidateDisplayName(right, rightUrl);
                 int comparison = QString::compare(leftName, rightName, Qt::CaseInsensitive);
                 if (comparison == 0)
                     comparison = QString::compare(left, right, Qt::CaseSensitive);
