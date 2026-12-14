@@ -46,17 +46,18 @@ Run from the repository root in PowerShell:
 
 ## Latest CI validation
 
-The `native-windows` branch CI run #325 completed successfully on 2026-12-13:
+The latest successful native Windows CI run #403 completed on 2026-12-14:
 
-- Qt/MSVC Release build, native data-store regression tests and CodeQL C++ security analysis completed successfully.
-- Native feature-contract checks passed for M3U tvg-id, XMLTV mapping, YouTube separate stream selection and LRC/artwork code paths.
+- Qt/MSVC Release build and native data-store regression tests passed, including profile-name validation, case-insensitive profile identity, Default-profile protection and legacy-profile deletion compatibility.
+- CodeQL C++ security analysis and high/critical finding review passed.
+- Native feature-contract checks passed, including M3U metadata/redirect handling, bounded playlist artwork decoding, XMLTV matching, YouTube separate-stream selection, LRC and profile validation.
 - Synthetic HLS/AAC playback and HEVC software-decoding smoke tests passed using the VLC command-line runtime.
-- Inno Setup installer was created, silently installed, launched and uninstalled on the GitHub Windows runner; the portable ZIP was also extracted and its launcher started the application.
-- Portable ZIP was extracted and its launcher successfully started the application.
-- yt-dlp and Deno binaries were checksum/version verified. The live YouTube extraction smoke test is best-effort and does not prove playback.
-- Installer and portable ZIP artifact uploads were skipped intentionally because `ALLOW_NATIVE_TEST_ARTIFACTS` is not enabled. No downloadable artifacts were published.
+- Microsoft Visual C++ Redistributable signature/version checks, yt-dlp and Deno checksum/version checks, dependency manifest generation and package-notice generation passed.
+- The portable ZIP was created and extracted; its launcher started the application. The installer was built, silently installed, launched and uninstalled successfully on the GitHub Windows runner.
+- The best-effort YouTube extraction step completed; it does not prove real YouTube DASH playback or audio/video synchronization.
+- Installer and portable ZIP artifact uploads were skipped because the repository variable `ALLOW_NATIVE_TEST_ARTIFACTS` is not enabled. No downloadable binaries were published.
 
-Run #325 used a GitHub-hosted Windows Server 2022 runner. Its installer/portable tests verify package startup and uninstall behavior in that runner, not a clean Windows 11 PC. CI success is not a substitute for testing the application with real IPTV providers, real YouTube DASH streams, the user's Windows audio device, or the user's GPU.
+Run #403 used a GitHub-hosted Windows Server 2022 runner. Its package checks do not constitute acceptance on a clean Windows 11 PC. CI success is not a substitute for testing with real IPTV providers, alternate audio renditions, audible output on the target audio device, real YouTube DASH streams, or GPU hardware decoding.
 
 ## Remaining work and release blockers
 

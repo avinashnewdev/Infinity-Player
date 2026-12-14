@@ -1,6 +1,6 @@
 # Infinity Player — Original UI to Native Windows parity matrix
 
-A report updated against native branch commit `0b16ca0d2e7abb673b40d870bb30dac6ab01c958` (2026-12-13); later commits may add fixes.
+A report updated against native branch commit `02b17628d16bf42ac79c55ec9c01a293b8598451` (2026-12-14); later commits may add fixes.
 Reference UI: `main/index.html` at `0fb9e6cfbe94491c392e46f007af3f71610d33a7`.
 This is an engineering gap list, not a completion claim. The original web/PWA branch is read-only for this work.
 
@@ -31,14 +31,14 @@ This is an engineering gap list, not a completion claim. The original web/PWA br
 | Area | Automated evidence | Real-device evidence still required |
 |---|---|---|
 | Qt/C++ build | Windows Release build passed in Actions run [#341](https://github.com/avinashnewdev/Infinity-Player/actions/runs/49079251486) | Run and operate on a clean Windows 11 x64 PC |
-| Code security | CodeQL C++ analysis and review steps passed in run #341 | Review dependency advisories and release SBOM; this is not a full security certification |
-| M3U / XMLTV / YouTube / LRC contracts | Feature-contract script passed in run #341 | Real playlists, provider streams, live EPG and real YouTube DASH playback |
-| HLS / HEVC | Synthetic HLS/AAC and HEVC software decode smoke tests passed in run #341 | Real IPTV streams, alternate audio renditions, Main/Main10 samples and audio output on target hardware |
-| YouTube captions / DASH | Resolver and best-effort extraction smoke step passed in run #341 | Real playback, audio/video synchronization, resolution switching and caption timing |
+| Code security | CodeQL C++ analysis and review steps passed in run #403 | Review dependency advisories and release SBOM; this is not a full security certification |
+| M3U / XMLTV / YouTube / LRC contracts | Feature-contract script passed in run #403 | Real playlists, provider streams, live EPG and real YouTube DASH playback |
+| HLS / HEVC | Synthetic HLS/AAC and HEVC software decode smoke tests passed in run #403 | Real IPTV streams, alternate audio renditions, Main/Main10 samples and audio output on target hardware |
+| YouTube captions / DASH | Resolver and best-effort extraction smoke step passed in run #403 | Real playback, audio/video synchronization, resolution switching and caption timing |
 | GPU hardware decoding | Build supports automatic/hardware decode request and software-only mode | Record actual decoder path, GPU model, driver, codec profile, bit depth and chroma format |
-| Installer | CI silently installed, launched and uninstalled package in run #341 | Clean Windows 11 acceptance with real playback and no preinstalled developer SDK |
-| Portable ZIP | CI extracted and launched package in run #341 | Test from non-admin writable path and a clean Windows 11 machine |
-| Public package delivery | Upload steps were intentionally skipped; no artifacts were uploaded by run #341 | Enable only after licensing gate is approved |
+| Installer | CI silently installed, launched and uninstalled package in run #403 | Clean Windows 11 acceptance with real playback and no preinstalled developer SDK |
+| Portable ZIP | CI extracted and launched package in run #403 | Test from non-admin writable path and a clean Windows 11 machine |
+| Public package delivery | Upload steps were intentionally skipped; no artifacts were uploaded by run #403 | Enable only after licensing gate is approved |
 | Licensing | Notices and dependency inventory generated | Resolve Qt/libVLC/VLC plugins/FFmpeg/yt-dlp/Deno/MSVC redistribution obligations and codec patent review |
 
 ## Release gates
@@ -49,4 +49,4 @@ This is an engineering gap list, not a completion claim. The original web/PWA br
 4. Rebuild and retest the minimal approved dependency set; generate a final SHA-256 manifest and notices.
 5. Only then enable artifact publication, sign the installer, publish the portable ZIP and create a release.
 
-**Current decision: NOT RELEASE-READY.** Run #337 (commit `e20ed3931428de6a0b42d9b535068bb9bfe2ae55`) passed the Qt/MSVC Release build, native data-store regression tests, CodeQL analysis, synthetic HLS/AAC and HEVC software-decoding smoke tests, and installer/portable extraction plus GUI-startup checks. Artifact uploads were intentionally skipped. It does not prove original UI parity, real IPTV/YouTube playback, audible audio output, GPU hardware decoding, clean Windows 11 device acceptance or licensing clearance.
+**Current decision: NOT RELEASE-READY.** Run #403 (profile-name hardening PR validation) passed the Qt/MSVC Release build, native data-store regression tests, CodeQL analysis, synthetic HLS/AAC and HEVC software-decoding smoke tests, and installer/portable extraction plus GUI-startup checks. Artifact uploads were intentionally skipped. It does not prove original UI parity, real IPTV/YouTube playback, audible audio output, GPU hardware decoding, clean Windows 11 device acceptance or licensing clearance.
