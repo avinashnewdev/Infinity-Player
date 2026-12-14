@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QFile>
 #include <QFileInfo>
+#include <QDir>
 #include <QImage>
 #include <QImageReader>
 #include <QLibraryInfo>
@@ -87,6 +88,23 @@ int main(int argc, char **argv) {
     if (ProfileAssetStore::saveValidatedAvatar(corruptImage, destination)
         || readBytes(destination) != originalAvatar)
         return fail(11, "corrupt source was accepted or changed the existing avatar");
+
+
+    // Artwork metadata paths are accepted only inside canonical VLC cache roots.
+    const QString artCache = directory.filePath(QStringLiteral("vlc/art"));
+    if (!QDir().mkpath(artCache))
+        return fail(12, "could not create fake VLC artwork cache");
+    const QString trustedArtwork = QDir(artCache).filePath(QStringLiteral("cover.jpg"));
+    const QString outsideArtwork = directory.filePath(QStringLiteral("private.png"));
+    if (!writeBytes(trustedArtwork, QByteArrayLiteral("local artwork"))
+        || !writeBytes(outsideArtwork, QByteArrayLiteral("private local file")))
+        return fail(13, "could not create artwork path fixtures");
+    if (!ProfileAssetStore::isWithinAllowedDirectories(trustedArtwork, QStringList{artCache}))
+        return fail(14, "valid file inside VLC artwork cache was rejected");
+    if (ProfileAssetStore::isWithinAllowedDirectories(outsideArtwork, QStringList{artCache}))
+        return fail(15, "arbitrary local file outside VLC artwork cache was accepted");
+    if (ProfileAssetStore::isWithinAllowedDirectories(artCache, QStringList{artCache}))
+        return fail(16, "artwork cache directory itself was accepted as an artwork file");
 
     std::puts("ProfileAssetStore tests passed");
     return 0;
