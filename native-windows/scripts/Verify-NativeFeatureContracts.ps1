@@ -7,6 +7,8 @@ $header = Get-Content (Join-Path $SourceRoot "src/MainWindow.h") -Raw
 $media = Get-Content (Join-Path $SourceRoot "src/MediaController.cpp") -Raw
 $matcher = Get-Content (Join-Path $SourceRoot "src/EpgChannelMatcher.cpp") -Raw
 $store = Get-Content (Join-Path $SourceRoot "src/LibraryStore.cpp") -Raw
+$assets = Get-Content (Join-Path $SourceRoot "src/ProfileAssetStore.cpp") -Raw
+$profileState = Get-Content (Join-Path $SourceRoot "src/ProfileStateStore.cpp") -Raw
 $cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
 $installer = Get-Content (Join-Path $SourceRoot "installer/InfinityPlayer.iss") -Raw
 $checks = @(
@@ -32,9 +34,16 @@ $checks = @(
   @{ Name="YouTube playlist extraction has a hard timeout"; Pattern='(?s)resolveYouTubePlaylist.*QTimer::singleShot\(60000,process,\[process\].*process->kill'; Text=$main },
   @{ Name="YouTube extraction retries are bounded"; Pattern='--retries.*--fragment-retries.*--extractor-retries'; Text=$main },
   @{ Name="YouTube quality caps include 1440p and 4K"; Pattern='1440p.*2160p / 4K'; Text=$main },
+  @{ Name="Audio output device enumeration releases native device list"; Pattern='(?s)libvlc_audio_output_device_enum.*libvlc_audio_output_device_list_release'; Text=$media },
+  @{ Name="Audio output device selection is persisted by Settings"; Pattern='audio/outputDevice.*setAudioOutputDevice'; Text=$main },
+  @{ Name="Selected audio output is reapplied when playback opens"; Pattern='m_audioOutputDeviceId.*libvlc_audio_output_device_set'; Text=$media },
   @{ Name="libVLC external audio slave"; Pattern=':input-slave='; Text=$media },
   @{ Name="LRC sidecar loading"; Pattern='\.lrc'; Text=$main },
   @{ Name="Synchronized lyric timeline"; Pattern='refreshSynchronizedLyrics'; Text=$main },
+  @{ Name="Embedded artwork metadata is queried through libVLC"; Pattern='libvlc_media_get_meta\(media,libvlc_meta_ArtworkURL\)'; Text=$media },
+  @{ Name="Local embedded artwork metadata parse is asynchronous"; Pattern='(?s)libvlc_media_fetch_local.*libvlc_media_parse_with_options\(media,parseFlags,1000\)'; Text=$media },
+  @{ Name="Sidecar and embedded artwork use bounded image decoding"; Pattern='(?s)loadNowPlayingMetadata.*8\*1024\*1024.*boundedImageIcon.*loadEmbeddedArtwork'; Text=$main },
+  @{ Name="Embedded artwork rejects remote URLs and restricts local files to VLC cache roots"; Pattern='(?s)Do not fetch remote artwork.*isWithinAllowedDirectories\(localPath,allowedArtworkRoots\)'; Text=$main },
   @{ Name="Local album artwork candidates"; Pattern='cover\.jpg'; Text=$main },
   @{ Name="Dedicated Recently Played page"; Pattern='makeMediaListPage\(tr\("Recently Played"\)'; Text=$main },
   @{ Name="Dedicated Favourites page"; Pattern='makeMediaListPage\(tr\("Favourites"\)'; Text=$main },
@@ -48,6 +57,21 @@ $checks = @(
   @{ Name="Folder indexing uses background worker"; Pattern='(?s)QFutureWatcher.*QtConcurrent::run.*cancelled'; Text=$main },
   @{ Name="Folder indexing supports cancellation"; Pattern='QProgressDialog.*canceled.*cancelled.store\(true\)'; Text=$main },
   @{ Name="Profile selector"; Pattern='profileBox->addItems\(m_library\.profiles\(\)\)'; Text=$main },
+  @{ Name="Profile resume settings use hashed profile identity"; Pattern='(?s)settingsKey.*profile-state/%1/%2'; Text=$profileState },
+  @{ Name="Legacy resume values migrate into Default without overwriting"; Pattern='(?s)migrateLegacyResume.*Default.*defaultLocationKey.*!settings\.contains\(defaultLocationKey\).*settings\.remove'; Text=$profileState },
+  @{ Name="Profile state unit tests registered with CTest"; Pattern='add_test\(NAME ProfileStateStoreTests COMMAND ProfileStateStoreTests\)'; Text=$cmake },
+  @{ Name="Legacy shared resume values migrate into Default profile"; Pattern='ProfileStateStore::migrateLegacyResume\(resumeMigration\)'; Text=$main },
+  @{ Name="Home Continue tile reads only the active profile resume state"; Pattern='(?s)refreshHome=.*ProfileStateStore::settingsKey\(m_library\.activeProfile\(\),QStringLiteral\("resume/location"\)\).*ProfileStateStore::settingsKey\(m_library\.activeProfile\(\),QStringLiteral\("resume/positionMs"\)\)'; Text=$main },
+  @{ Name="Background playback from another profile does not overwrite active Home resume tile"; Pattern='(?s)savePlaybackResume.*updatesVisibleResume.*m_library\.activeProfile\(\).*m_continueButton&&updatesVisibleResume'; Text=$main },
+  @{ Name="Playback resume is attributed to the profile that opened the media"; Pattern='(?s)savePlaybackResume.*m_currentMediaProfile.*ProfileStateStore::settingsKey\(resumeProfile'; Text=$main },
+  @{ Name="Continue playback reads the active profile state"; Pattern='(?s)continueLastPlayback.*m_library\.activeProfile\(\).*ProfileStateStore::settingsKey\(resumeProfile'; Text=$main },
+  @{ Name="Profile avatars reject oversized source files"; Pattern='(?s)maximumSourceBytes\s*=\s*8\s*\*\s*1024\s*\*\s*1024'; Text=$assets },
+  @{ Name="Profile avatars reject oversized decoded dimensions"; Pattern='(?s)maximumPixels\s*=\s*16.?000.?000.*maximumEdge\s*=\s*4096'; Text=$assets },
+  @{ Name="Profile avatars are normalized to 512px PNG using atomic save"; Pattern='(?s)maximumAvatarEdge\s*=\s*512.*QSaveFile.*image\.save\(&output, "PNG"\).*output\.commit'; Text=$assets },
+  @{ Name="Embedded artwork file paths are canonicalized under allowed cache roots"; Pattern='(?s)canonicalFile.*canonicalDirectory.*startsWith\(prefix'; Text=$assets },
+  @{ Name="Media artwork opens only paths inside VLC art cache roots"; Pattern='ProfileAssetStore::isWithinAllowedDirectories\(localPath,allowedArtworkRoots\)'; Text=$main },
+  @{ Name="Profile avatar validation unit tests registered with CTest"; Pattern='add_test\(NAME ProfileAssetStoreTests COMMAND ProfileAssetStoreTests\)'; Text=$cmake },
+  @{ Name="Profile bio length is bounded"; Pattern='bioText\.size\(\)>2048'; Text=$main },
   @{ Name="Profile names enforce safe length and path rules"; Pattern='(?s)static bool isValidProfileName.*clean\.size\(\)\s*>\s*64.*Other_Control.*Other_Format.*QLatin1Char'; Text=$store },
   @{ Name="Profile selection uses case-insensitive canonical names"; Pattern='(?s)bool LibraryStore::setActiveProfile.*isValidProfileName.*matchingProfileName.*settings\.sync'; Text=$store },
   @{ Name="Profile removal resolves canonical stored name"; Pattern='(?s)bool LibraryStore::removeProfile.*matchingProfileName.*storedName.*profileDirectoryKey\(storedName\)'; Text=$store },

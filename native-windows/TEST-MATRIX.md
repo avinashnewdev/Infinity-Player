@@ -94,3 +94,24 @@ Actions run [#347](https://github.com/avinashnewdev/Infinity-Player/actions/runs
 ## What CI cannot prove
 
 GitHub-hosted Windows runners do not represent the user's GPU, audio device, IPTV provider or clean machine. Real HLS audio, hardware HEVC, and installation acceptance remain pending until tested on a Windows 11 device.
+
+
+## Profile state and avatar safety checks
+
+| Test ID | Action | Pass condition | State |
+|---|---|---|---|
+| PROFILE-14 | Save a playback position in Default, switch to a second profile | Continue Listening/Watching shows only the second profile's position; Default's position remains intact | Qt unit tests cover unique keys and profile isolation; manual UI check pending |
+| PROFILE-15 | Launch an older install with a legacy shared resume position | Existing resume data migrates into Default once and does not appear in another profile; existing Default data is not overwritten | Qt unit tests cover migration and existing-value protection; manual migration UI check pending |
+| PROFILE-16 | Save an avatar below the limits, then test a corrupt/oversized image | Valid images are stored as bounded 512px PNG; invalid/oversized files are rejected without replacing the existing avatar | Qt unit tests added; manual UI check pending |
+| PROFILE-17 | Enter a bio longer than 2048 characters | Save is rejected and existing profile metadata remains unchanged | Automated source contract added; manual UI check pending |
+
+| PROFILE-18 | Switch profiles while media continues playing | Current media keeps its original profile resume record and does not replace the new profile's Continue tile | Automated source contract added; manual UI check pending |
+
+| PROFILE-19 | Run ProfileStateStoreTests | Profile keys remain distinct; legacy data migrates to Default once, old shared keys are removed, and existing Default data is preserved | Qt unit test added |
+
+| ART-01 | Open local audio/video with embedded cover art and no sidecar image | libVLC embedded artwork is shown after metadata parse; sidecar cover remains preferred when present | Source contract added; Windows file test pending |
+| ART-02 | Open media with invalid, oversized or remote artwork metadata URL | Only canonical paths inside VLC art-cache roots are accepted; arbitrary local and remote metadata URLs are ignored | Source contract added; Windows file test pending |
+
+| AUD-10 | Connect/disconnect Windows Bluetooth or USB headset, refresh device list and select each output | Player routes audio to the selected output; system default remains usable after device removal/restart | Source contract added; physical Windows 11 audio test pending |
+
+| ART-03 | Media embeds a file URL to a path outside VLC's art cache | The application ignores the path and does not open arbitrary local files from media tags | Qt unit test covers canonical cache-root allowlist |

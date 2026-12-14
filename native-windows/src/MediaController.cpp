@@ -68,9 +68,11 @@ bool MediaController::open(const QString &location,const QString &httpReferer,co
  if(!audioSlave.isEmpty()){const QUrl slaveUrl(audioSlave);if(slaveUrl.isValid()&&(slaveUrl.scheme()==QStringLiteral("https")||slaveUrl.scheme()==QStringLiteral("http"))){const QByteArray slaveOption=QStringLiteral(":input-slave=%1").arg(slaveUrl.toString(QUrl::FullyEncoded)).toUtf8();libvlc_media_add_option(media,slaveOption.constData());}}
  if(!m_hardwareDecodingEnabled)libvlc_media_add_option(media,":avcodec-hw=none");
  if(m_visualizerEnabled){libvlc_media_add_option(media,":audio-visual=visual");libvlc_media_add_option(media,":effect-list=spectrum");}
- libvlc_media_player_set_media(m_player,media);libvlc_media_release(media);
+ m_artworkParseStarted=false;libvlc_media_player_set_media(m_player,media);libvlc_media_release(media);
  if(m_equalizerEnabled&&m_equalizer)libvlc_media_player_set_equalizer(m_player,m_equalizer);
- if(libvlc_media_player_play(m_player)<0){emit playbackError(tr("libVLC failed to start playback."));return false;}return true;
+ if(libvlc_media_player_play(m_player)<0){emit playbackError(tr("libVLC failed to start playback."));return false;}
+ if(!m_audioOutputDeviceId.isEmpty()){const QByteArray outputDevice=m_audioOutputDeviceId.toUtf8();libvlc_audio_output_device_set(m_player,nullptr,outputDevice.constData());}
+ return true;
 }
 void MediaController::play(){if(m_player)libvlc_media_player_play(m_player);}
 void MediaController::pause(){if(m_player)libvlc_media_player_set_pause(m_player,1);}
@@ -128,4 +130,41 @@ void MediaController::resetEqualizer(){
  for(int i=0;i<equalizerBandCount();++i)
   libvlc_audio_equalizer_set_amp_at_index(m_equalizer,0.0f,static_cast<unsigned>(i));
  if(m_player&&m_equalizerEnabled)libvlc_media_player_set_equalizer(m_player,m_equalizer);
+}
+
+QString MediaController::embeddedArtworkUrl(){
+ if(!m_player)return {};
+ libvlc_media_t *media=libvlc_media_player_get_media(m_player);
+ if(!media)return {};
+ if(!m_artworkParseStarted){
+  // Parse local container metadata asynchronously; do not block playback startup.
+  const auto parseFlags=static_cast<libvlc_media_parse_flag_t>(libvlc_media_parse_local|libvlc_media_fetch_local);
+  m_artworkParseStarted=libvlc_media_parse_with_options(media,parseFlags,1000)==0;
+ }
+ char *artwork=libvlc_media_get_meta(media,libvlc_meta_ArtworkURL);
+ const QString result=artwork?QString::fromUtf8(artwork):QString();
+ if(artwork)libvlc_free(artwork);
+ libvlc_media_release(media);
+ return result;
+}
+
+QVector<QPair<QString,QString>> MediaController::audioOutputDevices() const {
+ QVector<QPair<QString,QString>> result;
+ if(!m_player)return result;
+ libvlc_audio_output_device_t *devices=libvlc_audio_output_device_enum(m_player);
+ for(auto *device=devices;device;device=device->p_next){
+  if(!device->psz_device)continue;
+  const QString id=QString::fromUtf8(device->psz_device);
+  const QString description=device->psz_description?QString::fromUtf8(device->psz_description):id;
+  if(!id.isEmpty())result.append(qMakePair(id,description.isEmpty()?id:description));
+ }
+ if(devices)libvlc_audio_output_device_list_release(devices);
+ return result;
+}
+bool MediaController::setAudioOutputDevice(const QString &deviceId) {
+ if(!m_player)return false;
+ const QByteArray encoded=deviceId.toUtf8();
+ libvlc_audio_output_device_set(m_player,nullptr,encoded.isEmpty()?nullptr:encoded.constData());
+ m_audioOutputDeviceId=deviceId;
+ return true;
 }
