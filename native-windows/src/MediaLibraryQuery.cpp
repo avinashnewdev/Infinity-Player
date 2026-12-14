@@ -1,6 +1,7 @@
 #include "MediaLibraryQuery.h"
 
 #include <QFileInfo>
+#include <QDir>
 #include <QSet>
 #include <QUrl>
 #include <algorithm>
@@ -24,10 +25,44 @@ QString candidateDisplayName(const QString &path, const QUrl &url) {
 }
 } // namespace
 
+QStringList folderScopes(const QStringList &candidates) {
+    QMap<QString, QString> unique;
+    for (const QString &candidate : candidates) {
+        const QString path = candidate.trimmed();
+        if (path.isEmpty())
+            continue;
+        const QUrl url(path);
+        const QString scope = folderScopeForCandidate(path, url);
+        const QString identity = folderScopeIdentity(scope);
+        if (!unique.contains(identity))
+            unique.insert(identity, scope);
+    }
+
+    QStringList result = unique.values();
+    std::stable_sort(result.begin(), result.end(),
+        [](const QString &left, const QString &right) {
+            return QString::compare(folderScopeLabel(left), folderScopeLabel(right),
+                                    Qt::CaseInsensitive) < 0;
+        });
+    return result;
+}
+
+QString folderScopeLabel(const QString &scope) {
+    const QString remotePrefix = QStringLiteral("remote://");
+    if (scope.startsWith(remotePrefix, Qt::CaseInsensitive)) {
+        const QString host = scope.mid(remotePrefix.size());
+        return host.isEmpty() ? QObject::tr("Online streams")
+                              : QObject::tr("Online streams · %1").arg(host);
+    }
+    const QString name = QFileInfo(scope).fileName();
+    return name.isEmpty() ? scope : name;
+}
+
 QStringList filterItems(const QStringList &candidates,
                         const QString &query,
                         const QString &mediaType,
-                        const QString &sortOrder) {
+                        const QString &sortOrder,
+                        const QString &folderScope) {
     static const QSet<QString> audioExtensions{
         QStringLiteral("mp3"), QStringLiteral("flac"), QStringLiteral("wav"),
         QStringLiteral("aac"), QStringLiteral("m4a"), QStringLiteral("ogg"),
@@ -69,6 +104,21 @@ QStringList filterItems(const QStringList &candidates,
         if (seen.contains(identity))
             continue;
         seen.insert(identity);
+
+        if (!folderScope.isEmpty()) {
+            const QString remotePrefix = QStringLiteral("remote://");
+            if (folderScope.startsWith(remotePrefix, Qt::CaseInsensitive)) {
+                const QString host = folderScope.mid(remotePrefix.size());
+                if (!isHttpUrl(parsedUrl)
+                    || parsedUrl.host().compare(host, Qt::CaseInsensitive) != 0)
+                    continue;
+            } else {
+                if (isHttpUrl(parsedUrl)
+                    || QDir::cleanPath(QFileInfo(path).absolutePath())
+                        .compare(QDir::cleanPath(folderScope), Qt::CaseInsensitive) != 0)
+                    continue;
+            }
+        }
 
         const QString extension = candidateExtension(path, parsedUrl);
         const bool isAudio = audioExtensions.contains(extension);
