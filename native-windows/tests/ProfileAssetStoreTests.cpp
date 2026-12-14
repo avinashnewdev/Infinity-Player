@@ -4,6 +4,7 @@
 #include <QFile>
 #include <QImage>
 #include <QImageReader>
+#include <QFileInfo>
 #include <QTemporaryDir>
 #include <QDebug>
 
