@@ -58,6 +58,32 @@ int main(int argc, char **argv) {
     if (remoteCaseSensitive.size() != 2)
         return fail(9, "distinct case-sensitive HTTP URL paths were incorrectly deduplicated");
 
+
+    const QString musicFolder = QStringLiteral("C:/Infinity/Media/Music");
+    const QString subFolder = QStringLiteral("C:/Infinity/Media/Music/Sub");
+    const QString videoFolder = QStringLiteral("D:/Videos");
+    const QString streamFolder = MediaLibraryQuery::onlineStreamsFolderKey();
+    const QString musicOne = QStringLiteral("C:/Infinity/Media/Music/track.mp3");
+    const QString musicTwo = QStringLiteral("C:/Infinity/Media/Music/Sub/album.flac");
+    const QString videoOne = QStringLiteral("D:/Videos/movie.mkv");
+    const QString streamOne = QStringLiteral("https://tv.example/live/channel.m3u8");
+    if (MediaLibraryQuery::folderKeyForPath(streamOne) != streamFolder)
+        return fail(10, "network URL did not map to the Online streams folder");
+    if (MediaLibraryQuery::folderKeyForPath(musicOne) != QDir::fromNativeSeparators(musicFolder))
+        return fail(11, "local file folder key was incorrect");
+    const QStringList folderCandidates{musicOne, musicTwo, videoOne, streamOne, musicOne.toUpper()};
+    const QStringList folders = MediaLibraryQuery::foldersForItems(folderCandidates);
+    if (folders.size() != 4 || !folders.contains(QDir::fromNativeSeparators(musicFolder))
+        || !folders.contains(QDir::fromNativeSeparators(subFolder))
+        || !folders.contains(QDir::fromNativeSeparators(videoFolder)) || !folders.contains(streamFolder))
+        return fail(12, "folder enumeration failed to return distinct local and online folders");
+    if (MediaLibraryQuery::filterByFolder(folderCandidates, musicFolder) != QStringList{musicOne, musicOne.toUpper()})
+        return fail(13, "folder filter failed for local music folder");
+    if (MediaLibraryQuery::filterByFolder(folderCandidates, streamFolder) != QStringList{streamOne})
+        return fail(14, "folder filter failed for online streams");
+    if (MediaLibraryQuery::filterByFolder(folderCandidates, QStringLiteral("all")) != folderCandidates)
+        return fail(15, "All folders did not preserve every candidate");
+
     std::puts("MediaLibraryQuery tests passed");
     return 0;
 }
