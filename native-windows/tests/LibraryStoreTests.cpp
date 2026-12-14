@@ -38,6 +38,10 @@ int main(int argc, char **argv) {
 
     LibraryStore store;
     expect(store.activeProfile() == QStringLiteral("Default"), "fresh store starts in Default profile");
+    expect(!store.setActiveProfile(QStringLiteral("../Unsafe")), "profile names reject path-like values");
+    expect(!store.setActiveProfile(QStringLiteral("Team/Share")), "profile names reject settings path separators");
+    expect(!store.setActiveProfile(QString(65, QLatin1Char('A'))), "profile names are limited to 64 characters");
+    expect(!store.setActiveProfile(QStringLiteral("..")), "profile names reject dot path components");
     store.addToLibrary(QStringLiteral("file:///music/track-a.flac"));
     store.addToLibrary(QStringLiteral("file:///music/track-a.flac"));
     expect(store.libraryItems().size() == 1, "library entries are unique");
@@ -127,17 +131,22 @@ int main(int argc, char **argv) {
 
 
     expect(store.setActiveProfile(QStringLiteral("Work")), "named profile can be activated");
+    expect(store.setActiveProfile(QStringLiteral("work")), "case-insensitive profile selection reuses the existing profile");
+    expect(store.activeProfile() == QStringLiteral("Work"), "profile selection preserves the canonical stored name");
+    expect(store.profiles().count(QStringLiteral("Work")) == 1, "case variants do not create duplicate profiles");
     expect(store.libraryItems().isEmpty(), "profiles isolate library contents");
     expect(store.historyItems().isEmpty(), "profiles isolate history contents");
     expect(store.favouriteItems().isEmpty(), "profiles isolate favourites");
     expect(store.savedPlaylistNames(false).isEmpty(), "profiles isolate saved playlist collections");
     store.addToLibrary(QStringLiteral("file:///work/demo.mp4"));
     expect(!store.removeProfile(QStringLiteral("Default")), "Default profile cannot be deleted");
+    expect(!store.removeProfile(QStringLiteral("default")), "case variants of Default cannot be deleted");
     expect(store.setActiveProfile(QStringLiteral("Default")), "Default profile can be restored");
     expect(store.isFavourite(QStringLiteral("file:///music/track-a.flac")),
            "switching profiles restores original profile favourites");
 
     expect(store.importProfileBackup(backupPath, QStringLiteral("Restored")), "valid profile backup imports under a new name");
+    expect(!store.importProfileBackup(backupPath, QStringLiteral("restored")), "profile import rejects case-insensitive duplicate names");
     expect(store.activeProfile() == QStringLiteral("Restored"), "import activates the newly restored profile");
     expect(store.libraryItems().contains(QStringLiteral("file:///music/track-a.flac")), "profile backup restores library entries");
     expect(store.historyItems().contains(QStringLiteral("file:///music/track-a.flac")), "profile backup restores playback history");
@@ -211,7 +220,7 @@ int main(int argc, char **argv) {
     settings.setValue(QStringLiteral("bio"), QStringLiteral("Temporary bio"));
     settings.endGroup();
     settings.sync();
-    expect(store.removeProfile(QStringLiteral("Disposable")), "non-default profile can be deleted");
+    expect(store.removeProfile(QStringLiteral("disposable")), "profile deletion resolves names case-insensitively");
     settings.beginGroup(QStringLiteral("profiles/metadata/Disposable"));
     expect(settings.allKeys().isEmpty(), "deleting a profile removes its saved metadata");
     settings.endGroup();
