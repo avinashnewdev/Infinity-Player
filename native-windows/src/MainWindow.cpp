@@ -552,11 +552,16 @@ void MainWindow::loadEmbeddedArtwork(const QString &location,int attemptsRemaini
   QString localPath;
   if(parsed.isLocalFile())localPath=parsed.toLocalFile();
   else if(parsed.scheme().isEmpty())localPath=artworkUrl;
-  // Embedded metadata may contain a remote artwork URL. Do not fetch arbitrary
-  // network locations from untrusted media tags; local VLC artwork cache paths only.
-  if(!localPath.isEmpty()){
+  // Do not fetch remote artwork or trust arbitrary local paths from media metadata.
+  // Only read cache files whose canonical paths remain inside VLC's known art cache roots.
+  const QString dataRoot=QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+  const QString cacheRoot=QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation);
+  QStringList allowedArtworkRoots;
+  if(!dataRoot.isEmpty())allowedArtworkRoots.append(QDir(dataRoot).filePath(QStringLiteral("vlc/art")));
+  if(!cacheRoot.isEmpty())allowedArtworkRoots.append(QDir(cacheRoot).filePath(QStringLiteral("vlc/art")));
+  if(!localPath.isEmpty()&&ProfileAssetStore::isWithinAllowedDirectories(localPath,allowedArtworkRoots)){
    const QFileInfo info(localPath);
-   if(info.exists()&&info.isFile()&&info.size()>0&&info.size()<=8*1024*1024){
+   if(info.size()>0&&info.size()<=8*1024*1024){
     QFile imageFile(localPath);
     if(imageFile.open(QIODevice::ReadOnly)){
      const QIcon icon=boundedImageIcon(&imageFile,m_artworkLabel->size());
