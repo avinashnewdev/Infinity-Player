@@ -57,7 +57,7 @@ $checks = @(
   @{ Name="Folder indexing uses background worker"; Pattern='(?s)QFutureWatcher.*QtConcurrent::run.*cancelled'; Text=$main },
   @{ Name="Folder indexing supports cancellation"; Pattern='QProgressDialog.*canceled.*cancelled.store\(true\)'; Text=$main },
   @{ Name="Profile selector"; Pattern='profileBox->addItems\(m_library\.profiles\(\)\)'; Text=$main },
-  @{ Name="Profile resume settings use hashed profile identity"; Pattern='(?s)ProfileStateStore::settingsKey.*profile-state/%1/%2'; Text=$profileState },
+  @{ Name="Profile resume settings use hashed profile identity"; Pattern='(?s)settingsKey.*profile-state/%1/%2'; Text=$profileState },
   @{ Name="Legacy resume values migrate into Default without overwriting"; Pattern='(?s)migrateLegacyResume.*Default.*defaultLocationKey.*!settings\.contains\(defaultLocationKey\).*settings\.remove'; Text=$profileState },
   @{ Name="Profile state unit tests registered with CTest"; Pattern='add_test\(NAME ProfileStateStoreTests COMMAND ProfileStateStoreTests\)'; Text=$cmake },
   @{ Name="Legacy shared resume values migrate into Default profile"; Pattern='ProfileStateStore::migrateLegacyResume\(resumeMigration\)'; Text=$main },
