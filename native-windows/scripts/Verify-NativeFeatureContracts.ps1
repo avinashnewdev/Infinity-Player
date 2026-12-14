@@ -11,6 +11,7 @@ $assets = Get-Content (Join-Path $SourceRoot "src/ProfileAssetStore.cpp") -Raw
 $profileState = Get-Content (Join-Path $SourceRoot "src/ProfileStateStore.cpp") -Raw
 $query = Get-Content (Join-Path $SourceRoot "src/MediaLibraryQuery.cpp") -Raw
 $cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
+$cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
 $installer = Get-Content (Join-Path $SourceRoot "installer/InfinityPlayer.iss") -Raw
 $checks = @(
   @{ Name="Installer only allows x64-compatible Windows"; Pattern='ArchitecturesAllowed=x64compatible'; Text=$installer },
@@ -66,6 +67,14 @@ $checks = @(
   @{ Name="Search matches display name and full path without case sensitivity"; Pattern='(?s)displayName\.contains\(needle, Qt::CaseInsensitive\).*path\.contains\(needle, Qt::CaseInsensitive\)'; Text=$query },
   @{ Name="Search supports ascending and descending name sort"; Pattern='(?s)name-asc.*name-desc.*std::stable_sort'; Text=$query },
   @{ Name="Media library query unit tests registered with CTest"; Pattern='add_test\(NAME MediaLibraryQueryTests COMMAND MediaLibraryQueryTests\)'; Text=$cmake },
+  @{ Name="Audio and Video Library pages expose folder selection"; Pattern='(?s)heading==tr\("Audio Library"\)\|\|heading==tr\("Video Library"\).*folderFilter=new QComboBox'; Text=$main },
+  @{ Name="Audio and Video folders are enumerated from accepted media"; Pattern='(?s)folderFilter.*MediaLibraryQuery::foldersForItems\(accepted\).*Online streams'; Text=$main },
+  @{ Name="Audio and Video pages filter to the selected folder"; Pattern='MediaLibraryQuery::filterByFolder\(accepted,folderFilter->currentData\(\).toString\(\)\)'; Text=$main },
+  @{ Name="Audio and Video Library sort controls"; Pattern='(?s)Audio Library.*Name A–Z.*Name Z–A'; Text=$main },
+  @{ Name="Audio and Video Import folder action uses the background folder indexer"; Pattern='(?s)Import folder….*addFolderToLibrary'; Text=$main },
+  @{ Name="MediaLibraryQuery maps online URLs to a dedicated folder"; Pattern='(?s)onlineStreamsFolderKey.*scheme != QStringLiteral\("file"\).*return onlineStreamsFolderKey'; Text=$query },
+  @{ Name="MediaLibraryQuery enumerates and filters folder keys"; Pattern='(?s)foldersForItems.*filterByFolder'; Text=$query },
+  @{ Name="Folder grouping unit tests registered with CTest"; Pattern='add_test\(NAME MediaLibraryQueryTests COMMAND MediaLibraryQueryTests\)'; Text=$cmake },
   @{ Name="Profile selector"; Pattern='profileBox->addItems\(m_library\.profiles\(\)\)'; Text=$main },
   @{ Name="Profile resume settings use hashed profile identity"; Pattern='(?s)settingsKey.*profile-state/%1/%2'; Text=$profileState },
   @{ Name="Legacy resume values migrate into Default without overwriting"; Pattern='(?s)migrateLegacyResume.*Default.*defaultLocationKey.*!settings\.contains\(defaultLocationKey\).*settings\.remove'; Text=$profileState },
