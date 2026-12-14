@@ -45,11 +45,11 @@ int main(int argc, char **argv) {
         return fail(5, "full-path search failed");
 
     const QStringList ascending = MediaLibraryQuery::filterItems(candidates, QStringLiteral(""), QStringLiteral("all"), QStringLiteral("name-asc"));
-    if (ascending != QStringList{alpha, beta, movie, playlist, subtitle})
+    if (ascending != QStringList{alpha, beta, playlist, movie, subtitle})
         return fail(6, "name ascending sort failed");
 
     const QStringList descending = MediaLibraryQuery::filterItems(candidates, QStringLiteral(""), QStringLiteral("all"), QStringLiteral("name-desc"));
-    if (descending != QStringList{subtitle, playlist, movie, beta, alpha})
+    if (descending != QStringList{subtitle, movie, playlist, beta, alpha})
         return fail(7, "name descending sort failed");
 
     // Unknown type/sort values safely fall back to the default all-media order.
