@@ -102,7 +102,7 @@ GitHub-hosted Windows runners do not represent the user's GPU, audio device, IPT
 |---|---|---|---|
 | PROFILE-14 | Save a playback position in Default, switch to a second profile | Continue Listening/Watching shows only the second profile's position; Default's position remains intact | Automated source contract added; manual UI check pending |
 | PROFILE-15 | Launch an older install with a legacy shared resume position | Existing resume data migrates into Default once and does not appear in another profile | Automated source contract added; migration UI check pending |
-| PROFILE-16 | Save an avatar below the limits, then test a corrupt/oversized image | Valid images are stored as bounded 512px PNG; invalid/oversized files are rejected without replacing the existing avatar | Automated source contract added; manual UI check pending |
+| PROFILE-16 | Save an avatar below the limits, then test a corrupt/oversized image | Valid images are stored as bounded 512px PNG; invalid/oversized files are rejected without replacing the existing avatar | Qt unit tests added; manual UI check pending |
 | PROFILE-17 | Enter a bio longer than 2048 characters | Save is rejected and existing profile metadata remains unchanged | Automated source contract added; manual UI check pending |
 
 | PROFILE-18 | Switch profiles while media continues playing | Current media keeps its original profile resume record and does not replace the new profile's Continue tile | Automated source contract added; manual UI check pending |
