@@ -62,7 +62,7 @@ Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL
 | YT-07 | YouTube playlist URL | Playlist URL | Playlist entries are enumerated, visible in Now Playing and individually playable | Not run on target PC |
 | YT-08 | YouTube captions | Public video with English/Hindi captions | Caption-only VTT download completes within the extraction timeout, captions appear, video file is not downloaded by subtitle process | Not run on target PC |
 | YT-09 | Resolver cancellation | Start YouTube extraction, then immediately open a local file or IPTV URL | The manually selected media starts and the stale resolver cannot replace it | Not run on target PC |
-| YT-10 | Resolver timeout | Use a deliberately unavailable or stalled network connection | Resolver/caption child processes terminate at the 60-second hard limit and the UI reports failure | Not run on target PC |
+| YT-10 | Resolver timeout | Use a deliberately unavailable or stalled network connection | Single-video, playlist and caption child processes terminate at the 60-second hard limit and the UI reports failure | Not run on target PC |
 | SUB-05 | External SRT/VTT and embedded subtitles | Local file | Subtitle appears and can be turned off | Not run on target PC |
 | HEVC-SW-06 | HEVC Main/Main10 sample | Force software decode | Video plays or explicit decoder error recorded; CPU use captured | Not run on target PC |
 | HEVC-GPU-07 | Same HEVC sample | Hardware decode any | GPU/video decode engine identified in Windows Task Manager/GPU diagnostics | Not run on target PC |
