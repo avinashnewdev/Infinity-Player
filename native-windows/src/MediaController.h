@@ -15,6 +15,8 @@ public:
     bool isReady() const noexcept { return m_player != nullptr; }
     QString diagnosticsLogPath() const { return m_logPath; }
     QString embeddedArtworkUrl();
+    QVector<QPair<QString, QString>> audioOutputDevices() const;
+    bool setAudioOutputDevice(const QString &deviceId);
     void setVideoWindow(quintptr nativeWindowId);
     bool open(const QString &location, const QString &httpReferer = QString(), const QString &audioSlave = QString());
     void play(); void pause(); void stop(); void setVolume(int volume);
@@ -51,6 +53,7 @@ private:
     libvlc_equalizer_t *m_equalizer = nullptr;
     bool m_equalizerEnabled = false;
     bool m_artworkParseStarted = false;
+    QString m_audioOutputDeviceId;
     bool m_visualizerEnabled = false;
     bool m_hardwareDecodingEnabled = true;
     int m_networkCachingMs = 4000;
