@@ -2,6 +2,8 @@
 
 #include <QFileInfo>
 #include <QDir>
+#include <QMap>
+#include <QObject>
 #include <QSet>
 #include <QUrl>
 #include <algorithm>
@@ -22,6 +24,16 @@ QString candidateDisplayName(const QString &path, const QUrl &url) {
     const QString displayPath = isHttpUrl(url) ? url.path() : path;
     const QString name = QFileInfo(displayPath).fileName();
     return name.isEmpty() ? path : name;
+}
+
+QString folderScopeForCandidate(const QString &path, const QUrl &url) {
+    if (isHttpUrl(url))
+        return QStringLiteral("remote://") + url.host().toLower();
+    return QDir::cleanPath(QFileInfo(path).absolutePath());
+}
+
+QString folderScopeIdentity(const QString &scope) {
+    return scope.toCaseFolded();
 }
 } // namespace
 
