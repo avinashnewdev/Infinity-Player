@@ -115,3 +115,13 @@ GitHub-hosted Windows runners do not represent the user's GPU, audio device, IPT
 | AUD-10 | Connect/disconnect Windows Bluetooth or USB headset, refresh device list and select each output | Player routes audio to the selected output; system default remains usable after device removal/restart | Source contract added; physical Windows 11 audio test pending |
 
 | ART-03 | Media embeds a file URL to a path outside VLC's art cache | The application ignores the path and does not open arbitrary local files from media tags | Qt unit test covers canonical cache-root allowlist |
+
+
+## Master Search parity checks
+
+| Test ID | Action | Pass condition | State |
+|---|---|---|---|
+| SEARCH-01 | Search All sources, Library, Recently played and Favourites separately | Each scope returns only matching profile-local entries; duplicates across sources appear once | Qt query tests added; UI acceptance pending |
+| SEARCH-02 | Apply Audio/Video type filter and A–Z/Z–A sort | Supported file types are classified correctly and result order is deterministic | Qt query tests added; UI acceptance pending |
+| SEARCH-03 | Search by title/path using mixed case, then clear query | Matching is case-insensitive; clear button restores all items and an empty state is shown only when no results exist | Qt query tests added; UI acceptance pending |
+| SEARCH-04 | Remove a result from each selected source scope | Only the selected source is modified; All sources retains explicit remove-from-all behavior | Source contract added; UI acceptance pending |
