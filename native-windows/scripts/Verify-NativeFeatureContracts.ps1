@@ -7,6 +7,7 @@ $header = Get-Content (Join-Path $SourceRoot "src/MainWindow.h") -Raw
 $media = Get-Content (Join-Path $SourceRoot "src/MediaController.cpp") -Raw
 $matcher = Get-Content (Join-Path $SourceRoot "src/EpgChannelMatcher.cpp") -Raw
 $store = Get-Content (Join-Path $SourceRoot "src/LibraryStore.cpp") -Raw
+$assets = Get-Content (Join-Path $SourceRoot "src/ProfileAssetStore.cpp") -Raw
 $cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
 $installer = Get-Content (Join-Path $SourceRoot "installer/InfinityPlayer.iss") -Raw
 $checks = @(
@@ -54,9 +55,10 @@ $checks = @(
   @{ Name="Background playback from another profile does not overwrite active Home resume tile"; Pattern='(?s)savePlaybackResume.*updatesVisibleResume.*m_library\.activeProfile\(\).*m_continueButton&&updatesVisibleResume'; Text=$main },
   @{ Name="Playback resume is attributed to the profile that opened the media"; Pattern='(?s)savePlaybackResume.*m_currentMediaProfile.*profileSettingsKey\(resumeProfile'; Text=$main },
   @{ Name="Continue playback reads the active profile state"; Pattern='(?s)continueLastPlayback.*m_library\.activeProfile\(\).*profileSettingsKey\(resumeProfile'; Text=$main },
-  @{ Name="Profile avatars reject oversized source files"; Pattern='(?s)saveValidatedProfileAvatar.*8\s*\*\s*1024\s*\*\s*1024'; Text=$main },
-  @{ Name="Profile avatars reject oversized decoded dimensions"; Pattern='(?s)saveValidatedProfileAvatar.*4096.*16000000'; Text=$main },
-  @{ Name="Profile avatars are normalized to 512px PNG using atomic save"; Pattern='(?s)saveValidatedProfileAvatar.*512.*QSaveFile.*image\.save\(&output,"PNG"\).*output\.commit'; Text=$main },
+  @{ Name="Profile avatars reject oversized source files"; Pattern='(?s)maximumSourceBytes\s*=\s*8\s*\*\s*1024\s*\*\s*1024'; Text=$assets },
+  @{ Name="Profile avatars reject oversized decoded dimensions"; Pattern='(?s)maximumEdge\s*=\s*4096.*maximumPixels\s*=\s*16.?000.?000'; Text=$assets },
+  @{ Name="Profile avatars are normalized to 512px PNG using atomic save"; Pattern='(?s)maximumAvatarEdge\s*=\s*512.*QSaveFile.*image\.save\(&output, "PNG"\).*output\.commit'; Text=$assets },
+  @{ Name="Profile avatar validation unit tests registered with CTest"; Pattern='add_test\(NAME ProfileAssetStoreTests COMMAND ProfileAssetStoreTests\)'; Text=$cmake },
   @{ Name="Profile bio length is bounded"; Pattern='bioText\.size\(\)>2048'; Text=$main },
   @{ Name="Profile names enforce safe length and path rules"; Pattern='(?s)static bool isValidProfileName.*clean\.size\(\)\s*>\s*64.*Other_Control.*Other_Format.*QLatin1Char'; Text=$store },
   @{ Name="Profile selection uses case-insensitive canonical names"; Pattern='(?s)bool LibraryStore::setActiveProfile.*isValidProfileName.*matchingProfileName.*settings\.sync'; Text=$store },
