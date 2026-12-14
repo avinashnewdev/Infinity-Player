@@ -20,6 +20,8 @@
 
 static bool isValidSavedPlaylistName(const QString &name);
 static bool isValidSavedPlaylistEntries(const QJsonArray &entries);
+static bool isValidProfileName(const QString &name);
+static QString matchingProfileName(const QString &name, const QStringList &names);
 
 LibraryStore::LibraryStore() {
     if (profiles().isEmpty()) {
@@ -114,19 +116,46 @@ QString LibraryStore::activeProfile() const {
     QSettings settings;
     return settings.value("profiles/active", QStringLiteral("Default")).toString();
 }
-bool LibraryStore::removeProfile(const QString &name) {
+static bool isValidProfileName(const QString &name) {
     const QString clean = name.trimmed();
-    if (clean.isEmpty() || clean == QStringLiteral("Default")) return false;
+    if (clean.isEmpty() || clean.size() > 64 || clean == QStringLiteral(".")
+        || clean == QStringLiteral(".."))
+        return false;
+    for (const QChar character : clean) {
+        if (character.category() == QChar::Other_Control
+            || character.category() == QChar::Other_Format
+            || character == QLatin1Char('/') || character == QLatin1Char('\\'))
+            return false;
+    }
+    return true;
+}
+
+static QString matchingProfileName(const QString &name, const QStringList &names) {
+    for (const QString &existing : names) {
+        if (existing.compare(name, Qt::CaseInsensitive) == 0)
+            return existing;
+    }
+    return {};
+}
+
+bool LibraryStore::removeProfile(const QString &name) {
+    // Permit deletion of legacy names created by older builds before validation
+    // was introduced. The stored name is never used as a raw filesystem path.
+    const QString clean = name.trimmed();
+    if (clean.isEmpty()) return false;
     QSettings settings;
     QStringList names = profiles();
-    if (!names.contains(clean)) return false;
-    names.removeAll(clean);
+    const QString storedName = matchingProfileName(clean, names);
+    if (storedName.isEmpty() || storedName.compare(QStringLiteral("Default"), Qt::CaseInsensitive) == 0)
+        return false;
+    names.removeAll(storedName);
     settings.setValue("profiles/names", names);
-    if (activeProfile() == clean) settings.setValue("profiles/active", QStringLiteral("Default"));
+    if (activeProfile().compare(storedName, Qt::CaseInsensitive) == 0)
+        settings.setValue("profiles/active", QStringLiteral("Default"));
 
     // Profile metadata is stored in QSettings rather than the per-profile JSON.
     // Remove it together with the profile so deleted avatars/bios are not left behind.
-    const QString metadataGroup = QStringLiteral("profiles/metadata/") + clean;
+    const QString metadataGroup = QStringLiteral("profiles/metadata/") + storedName;
     settings.beginGroup(metadataGroup);
     const QString avatar = settings.value(QStringLiteral("avatar")).toString();
     settings.endGroup();
@@ -156,7 +185,7 @@ bool LibraryStore::removeProfile(const QString &name) {
     }
 
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
-        + QStringLiteral("/profiles/") + profileDirectoryKey(clean);
+        + QStringLiteral("/profiles/") + profileDirectoryKey(storedName);
     QDir(dir).removeRecursively();
     settings.sync();
     return true;
@@ -270,17 +299,13 @@ bool LibraryStore::exportActiveProfileBackup(const QString &filePath) const {
 
 bool LibraryStore::importProfileBackup(const QString &filePath, const QString &newProfileName) {
     const QString clean = newProfileName.trimmed();
-    if (filePath.trimmed().isEmpty() || clean.isEmpty() || clean == QStringLiteral("Default")
-        || clean.size() > 64 || clean == QStringLiteral(".") || clean == QStringLiteral(".."))
+    if (filePath.trimmed().isEmpty() || !isValidProfileName(clean)
+        || clean.compare(QStringLiteral("Default"), Qt::CaseInsensitive) == 0)
         return false;
-    for (const QChar character : clean) {
-        if (character.category() == QChar::Other_Control || character == QLatin1Char('/') || character == QLatin1Char('\\'))
-            return false;
-    }
 
     QSettings settings;
     const QString previousActiveProfile = activeProfile();
-    if (profiles().contains(clean))
+    if (!matchingProfileName(clean, profiles()).isEmpty())
         return false;
 
     QFile input(filePath);
@@ -457,13 +482,30 @@ bool LibraryStore::importProfileBackup(const QString &filePath, const QString &n
 
 bool LibraryStore::setActiveProfile(const QString &name) {
     const QString clean = name.trimmed();
-    if (clean.isEmpty()) return false;
+    if (!isValidProfileName(clean))
+        return false;
+
     QSettings settings;
     QStringList names = profiles();
-    if (!names.contains(clean)) names.append(clean);
+    QString canonicalName = matchingProfileName(clean, names);
+    if (canonicalName.isEmpty()) {
+        canonicalName = clean;
+        names.append(canonicalName);
+    } else if (canonicalName.compare(QStringLiteral("Default"), Qt::CaseInsensitive) == 0) {
+        // Keep the built-in profile's canonical spelling on every platform.
+        canonicalName = QStringLiteral("Default");
+        for (QString &existing : names) {
+            if (existing.compare(QStringLiteral("Default"), Qt::CaseInsensitive) == 0) {
+                existing = canonicalName;
+                break;
+            }
+        }
+    }
+
     settings.setValue("profiles/names", names);
-    settings.setValue("profiles/active", clean);
-    return true;
+    settings.setValue("profiles/active", canonicalName);
+    settings.sync();
+    return settings.status() == QSettings::NoError;
 }
 void LibraryStore::addToLibrary(const QString &location) { appendUnique("library", location); }
 void LibraryStore::addManyToLibrary(const QStringList &locations) {
