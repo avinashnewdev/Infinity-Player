@@ -29,6 +29,7 @@ $checks = @(
   @{ Name="Manual media selection cancels a pending YouTube resolver"; Pattern='(?s)void MainWindow::openFile.*if\(!youtube&&m_ytdlpProcess\).*pending->kill\(\)'; Text=$main },
   @{ Name="YouTube resolver extraction has a hard timeout"; Pattern='QTimer::singleShot\(60000,process,\[process\].*process->kill'; Text=$main },
   @{ Name="YouTube captions extraction has a hard timeout"; Pattern='(?s)fetchYouTubeSubtitles.*QTimer::singleShot\(60000,process,\[process\].*process->kill'; Text=$main },
+  @{ Name="YouTube playlist extraction has a hard timeout"; Pattern='(?s)resolveYouTubePlaylist.*QTimer::singleShot\(60000,process,\[process\].*process->kill'; Text=$main },
   @{ Name="YouTube extraction retries are bounded"; Pattern='--retries.*--fragment-retries.*--extractor-retries'; Text=$main },
   @{ Name="YouTube quality caps include 1440p and 4K"; Pattern='1440p.*2160p / 4K'; Text=$main },
   @{ Name="libVLC external audio slave"; Pattern=':input-slave='; Text=$media },
