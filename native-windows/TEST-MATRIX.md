@@ -129,3 +129,7 @@ GitHub-hosted Windows runners do not represent the user's GPU, audio device, IPT
 | SEARCH-05 | Search mixed local and HTTP media with query-string URL suffixes | Audio/video classification reads the URL path, preserves query parameters and case-sensitive paths; host/scheme duplicates are collapsed safely | Qt unit test added |
 | SEARCH-06 | Select Other / playlists type | Returns non-audio/video entries such as subtitles and M3U playlists without including known audio/video formats | Qt unit test added |
 | SEARCH-07 | Search by source scope and name sort | Library, Recently Played and Favourites scopes return only their profile-isolated source; A–Z/Z–A sorting and empty-state/count update correctly | Manual UI acceptance pending |
+
+| AV-01 | Open Audio Library and select a parent folder | Audio list shows only tracks from the selected local folder; subfolders are separate scopes; All folders restores all audio | Qt query tests added; Windows UI acceptance pending |
+| AV-02 | Open Video Library and select a parent folder | Video list shows only videos from the selected local folder; sorting A–Z/Z–A is deterministic | Qt query tests added; Windows UI acceptance pending |
+| AV-03 | Browse HTTP library entries by host | Online streams are grouped by hostname and folder filter selects only that host | Qt query tests added; Windows UI acceptance pending |
