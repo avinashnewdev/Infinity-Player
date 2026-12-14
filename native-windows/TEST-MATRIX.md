@@ -125,3 +125,7 @@ GitHub-hosted Windows runners do not represent the user's GPU, audio device, IPT
 | SEARCH-02 | Apply Audio/Video type filter and A–Z/Z–A sort | Supported file types are classified correctly and result order is deterministic | Qt query tests added; UI acceptance pending |
 | SEARCH-03 | Search by title/path using mixed case, then clear query | Matching is case-insensitive; clear button restores all items and an empty state is shown only when no results exist | Qt query tests added; UI acceptance pending |
 | SEARCH-04 | Remove a result from each selected source scope | Only the selected source is modified; All sources retains explicit remove-from-all behavior | Source contract added; UI acceptance pending |
+
+| SEARCH-01 | Search mixed local and HTTP media with query-string URL suffixes | Audio/video classification reads the URL path, preserves query parameters and case-sensitive paths; host/scheme duplicates are collapsed safely | Qt unit test added |
+| SEARCH-02 | Select Other / playlists type | Returns non-audio/video entries such as subtitles and M3U playlists without including known audio/video formats | Qt unit test added |
+| SEARCH-03 | Search by source scope and name sort | Library, Recently Played and Favourites scopes return only their profile-isolated source; A–Z/Z–A sorting and empty-state/count update correctly | Manual UI acceptance pending |
