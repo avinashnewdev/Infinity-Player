@@ -453,11 +453,12 @@ void MainWindow::savePlaybackResume(bool force){
  const QString locationKey=profileSettingsKey(resumeProfile,QStringLiteral("resume/location"));
  const QString positionKey=profileSettingsKey(resumeProfile,QStringLiteral("resume/positionMs"));
  const QString durationKey=profileSettingsKey(resumeProfile,QStringLiteral("resume/durationMs"));
- if(duration-position<=15000){settings.remove(locationKey);settings.remove(positionKey);settings.remove(durationKey);if(m_continueButton)m_continueButton->setVisible(false);m_lastResumeSaveMs=now;return;}
+ const bool updatesVisibleResume=resumeProfile.compare(m_library.activeProfile(),Qt::CaseInsensitive)==0;
+ if(duration-position<=15000){settings.remove(locationKey);settings.remove(positionKey);settings.remove(durationKey);if(m_continueButton&&updatesVisibleResume)m_continueButton->setVisible(false);m_lastResumeSaveMs=now;return;}
  settings.setValue(locationKey,m_currentMediaLocation);
  settings.setValue(positionKey,position);
  settings.setValue(durationKey,duration);
- if(m_continueButton){const QString title=QFileInfo(m_currentMediaLocation).fileName().isEmpty()?m_currentMediaLocation:QFileInfo(m_currentMediaLocation).fileName();m_continueButton->setText(tr("Continue · %1 (%2 / %3)").arg(title,timeText(position),timeText(duration)));m_continueButton->setIcon(localMediaArtworkIcon(m_currentMediaLocation,QSize(48,48)));m_continueButton->setVisible(true);}
+ if(m_continueButton&&updatesVisibleResume){const QString title=QFileInfo(m_currentMediaLocation).fileName().isEmpty()?m_currentMediaLocation:QFileInfo(m_currentMediaLocation).fileName();m_continueButton->setText(tr("Continue · %1 (%2 / %3)").arg(title,timeText(position),timeText(duration)));m_continueButton->setIcon(localMediaArtworkIcon(m_currentMediaLocation,QSize(48,48)));m_continueButton->setVisible(true);}
  m_lastResumeSaveMs=now;
 }
 void MainWindow::continueLastPlayback(){
