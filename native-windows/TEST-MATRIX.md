@@ -110,6 +110,8 @@ GitHub-hosted Windows runners do not represent the user's GPU, audio device, IPT
 | PROFILE-19 | Run ProfileStateStoreTests | Profile keys remain distinct; legacy data migrates to Default once, old shared keys are removed, and existing Default data is preserved | Qt unit test added |
 
 | ART-01 | Open local audio/video with embedded cover art and no sidecar image | libVLC embedded artwork is shown after metadata parse; sidecar cover remains preferred when present | Source contract added; Windows file test pending |
-| ART-02 | Open media with invalid, oversized or remote artwork metadata URL | Invalid/oversized artwork is ignored; remote metadata artwork is not fetched automatically | Source contract added; Windows file test pending |
+| ART-02 | Open media with invalid, oversized or remote artwork metadata URL | Only canonical paths inside VLC art-cache roots are accepted; arbitrary local and remote metadata URLs are ignored | Source contract added; Windows file test pending |
 
 | AUD-10 | Connect/disconnect Windows Bluetooth or USB headset, refresh device list and select each output | Player routes audio to the selected output; system default remains usable after device removal/restart | Source contract added; physical Windows 11 audio test pending |
+
+| ART-03 | Media embeds a file URL to a path outside VLC's art cache | The application ignores the path and does not open arbitrary local files from media tags | Qt unit test covers canonical cache-root allowlist |
