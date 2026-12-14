@@ -2,11 +2,17 @@
 
 #include <QCoreApplication>
 #include <QFile>
+#include <QFileInfo>
 #include <QImage>
 #include <QImageReader>
-#include <QFileInfo>
+#include <QLibraryInfo>
 #include <QTemporaryDir>
-#include <QDebug>
+#include <cstdio>
+
+static int fail(int code, const char *message) {
+    std::fprintf(stderr, "ProfileAssetStoreTests: %s (exit %d)\n", message, code);
+    return code;
+}
 
 static bool writeImage(const QString &path, const QSize &size) {
     QImage image(size, QImage::Format_ARGB32);
@@ -30,53 +36,52 @@ static QByteArray readBytes(const QString &path) {
 
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
+    // The workflow runs CTest before windeployqt. Point Qt directly at the
+    // image-format plugins shipped with the installed Qt SDK.
+    QCoreApplication::addLibraryPath(QLibraryInfo::path(QLibraryInfo::PluginsPath));
+
     QTemporaryDir directory;
-    if (!directory.isValid()) {
-        qCritical() << "Could not create temporary test directory";
-        return 1;
-    }
+    if (!directory.isValid())
+        return fail(1, "could not create temporary test directory");
 
     const QString source = directory.filePath(QStringLiteral("source.png"));
     const QString destination = directory.filePath(QStringLiteral("avatar.png"));
-    if (!writeImage(source, QSize(1024, 512))
-        || !ProfileAssetStore::saveValidatedAvatar(source, destination)) {
-        qCritical() << "A valid avatar was not accepted";
-        return 1;
-    }
+    if (!writeImage(source, QSize(1024, 512)))
+        return fail(2, "could not generate the PNG fixture (imageformats plugin unavailable)");
+    if (!ProfileAssetStore::saveValidatedAvatar(source, destination))
+        return fail(3, "a valid avatar was not accepted");
 
     QImageReader savedReader(destination);
     const QImage saved = savedReader.read();
     if (saved.isNull() || savedReader.format().toLower() != QByteArrayLiteral("png")
-        || saved.size() != QSize(512, 256) || QFileInfo(destination).size() > 2 * 1024 * 1024) {
-        qCritical() << "Avatar was not normalized to a bounded 512px PNG";
-        return 1;
-    }
+        || saved.size() != QSize(512, 256) || QFileInfo(destination).size() > 2 * 1024 * 1024)
+        return fail(4, "avatar was not normalized to a bounded 512px PNG");
 
     const QByteArray originalAvatar = readBytes(destination);
+    if (originalAvatar.isEmpty())
+        return fail(5, "normalized avatar output could not be read");
+
     const QString oversizedFile = directory.filePath(QStringLiteral("oversized.bin"));
-    if (!writeBytes(oversizedFile, QByteArray(8 * 1024 * 1024 + 1, 'x'))
-        || ProfileAssetStore::saveValidatedAvatar(oversizedFile, destination)
-        || readBytes(destination) != originalAvatar) {
-        qCritical() << "Oversized source changed the existing avatar";
-        return 1;
-    }
+    if (!writeBytes(oversizedFile, QByteArray(8 * 1024 * 1024 + 1, 'x')))
+        return fail(6, "could not generate oversized file fixture");
+    if (ProfileAssetStore::saveValidatedAvatar(oversizedFile, destination)
+        || readBytes(destination) != originalAvatar)
+        return fail(7, "oversized source was accepted or replaced the existing avatar");
 
     const QString oversizedImage = directory.filePath(QStringLiteral("oversized-dimensions.png"));
-    if (!writeImage(oversizedImage, QSize(4097, 2))
-        || ProfileAssetStore::saveValidatedAvatar(oversizedImage, destination)
-        || readBytes(destination) != originalAvatar) {
-        qCritical() << "Image beyond the dimension limit was accepted or replaced the current avatar";
-        return 1;
-    }
+    if (!writeImage(oversizedImage, QSize(4097, 2)))
+        return fail(8, "could not generate oversized-dimensions fixture");
+    if (ProfileAssetStore::saveValidatedAvatar(oversizedImage, destination)
+        || readBytes(destination) != originalAvatar)
+        return fail(9, "image beyond the dimension limit was accepted or replaced the current avatar");
 
     const QString corruptImage = directory.filePath(QStringLiteral("corrupt.png"));
-    if (!writeBytes(corruptImage, QByteArrayLiteral("not an image"))
-        || ProfileAssetStore::saveValidatedAvatar(corruptImage, destination)
-        || readBytes(destination) != originalAvatar) {
-        qCritical() << "Corrupt source changed the existing avatar";
-        return 1;
-    }
+    if (!writeBytes(corruptImage, QByteArrayLiteral("not an image")))
+        return fail(10, "could not generate corrupt-image fixture");
+    if (ProfileAssetStore::saveValidatedAvatar(corruptImage, destination)
+        || readBytes(destination) != originalAvatar)
+        return fail(11, "corrupt source was accepted or changed the existing avatar");
 
-    qInfo() << "ProfileAssetStore tests passed";
+    std::puts("ProfileAssetStore tests passed");
     return 0;
 }
