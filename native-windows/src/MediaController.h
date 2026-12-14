@@ -14,6 +14,7 @@ public:
     ~MediaController() override;
     bool isReady() const noexcept { return m_player != nullptr; }
     QString diagnosticsLogPath() const { return m_logPath; }
+    QString embeddedArtworkUrl();
     void setVideoWindow(quintptr nativeWindowId);
     bool open(const QString &location, const QString &httpReferer = QString(), const QString &audioSlave = QString());
     void play(); void pause(); void stop(); void setVolume(int volume);
@@ -49,6 +50,7 @@ private:
     libvlc_media_player_t *m_player = nullptr;
     libvlc_equalizer_t *m_equalizer = nullptr;
     bool m_equalizerEnabled = false;
+    bool m_artworkParseStarted = false;
     bool m_visualizerEnabled = false;
     bool m_hardwareDecodingEnabled = true;
     int m_networkCachingMs = 4000;
