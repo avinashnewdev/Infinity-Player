@@ -43,7 +43,7 @@ $checks = @(
   @{ Name="Embedded artwork metadata is queried through libVLC"; Pattern='libvlc_media_get_meta\(media,libvlc_meta_ArtworkURL\)'; Text=$media },
   @{ Name="Local embedded artwork metadata parse is asynchronous"; Pattern='(?s)libvlc_media_fetch_local.*libvlc_media_parse_with_options\(media,parseFlags,1000\)'; Text=$media },
   @{ Name="Sidecar and embedded artwork use bounded image decoding"; Pattern='(?s)loadNowPlayingMetadata.*8\*1024\*1024.*boundedImageIcon.*loadEmbeddedArtwork'; Text=$main },
-  @{ Name="Embedded artwork does not fetch arbitrary remote metadata URLs"; Pattern='(?s)Do not fetch arbitrary.*network locations'; Text=$main },
+  @{ Name="Embedded artwork rejects remote URLs and restricts local files to VLC cache roots"; Pattern='(?s)Do not fetch remote artwork.*isWithinAllowedDirectories\(localPath,allowedArtworkRoots\)'; Text=$main },
   @{ Name="Local album artwork candidates"; Pattern='cover\.jpg'; Text=$main },
   @{ Name="Dedicated Recently Played page"; Pattern='makeMediaListPage\(tr\("Recently Played"\)'; Text=$main },
   @{ Name="Dedicated Favourites page"; Pattern='makeMediaListPage\(tr\("Favourites"\)'; Text=$main },
