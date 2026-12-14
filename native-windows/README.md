@@ -38,7 +38,7 @@ Run from the repository root in PowerShell:
 - XMLTV current/upcoming guide maps programme channel IDs to M3U tvg-id values first, then uses normalized display-name matching only when the playlist name is unique; ambiguous duplicate names are left unmatched. This matching logic has dedicated Qt unit tests. Double-clicking a matched programme opens its channel.
 - YouTube single-video resolution and playlist import through a separately launched, checksum-pinned yt-dlp helper with bundled Deno JavaScript runtime.
 - YouTube resolver requests separate bestvideo and bestaudio HTTP streams where available and passes the audio URL to libVLC as an input slave. A muxed fallback is retained. This path is implemented but real-world DASH A/V playback and synchronization have not yet been verified on a Windows 11 device.
-- YouTube resolution cap and optional English/Hindi caption download; account/cookie flows are not implemented.
+- YouTube resolution caps through 2160p/4K and optional English/Hindi caption download; extraction retries and a 60-second hard timeout are bounded, and choosing another media item cancels a pending YouTube resolver. Account/cookie flows are not implemented.
 - Local sidecar artwork lookup (same-name image, cover.jpg, folder.jpg, front.jpg) and timestamp-synchronized same-name .lrc lyrics. Embedded artwork extraction is not implemented.
 - Persistent playback bar, compact always-on-top mini-player, searchable XMLTV guide and private libVLC diagnostics log.
 - Dark/Light appearance, Full/Reduced/Solid glass surfaces and Aurora Purple/Mint/Rose accent colors.
