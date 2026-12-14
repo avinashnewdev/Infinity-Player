@@ -1,6 +1,7 @@
 #include "MediaLibraryQuery.h"
 
 #include <QFileInfo>
+#include <QDir>
 #include <QSet>
 #include <QUrl>
 #include <algorithm>
