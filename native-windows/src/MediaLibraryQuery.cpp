@@ -80,4 +80,58 @@ QStringList filterItems(const QStringList &candidates,
     return result;
 }
 
+QString onlineStreamsFolderKey() {
+    return QStringLiteral("@online-streams");
+}
+
+QString folderKeyForPath(const QString &path) {
+    const QString value = path.trimmed();
+    if (value.isEmpty())
+        return {};
+
+    const bool windowsDrivePath = value.size() >= 3
+        && value.at(1) == QLatin1Char(':')
+        && (value.at(2) == QLatin1Char('/') || value.at(2) == QLatin1Char('\\\\'));
+    const QUrl url(value);
+    const QString scheme = url.scheme().toLower();
+    if (!windowsDrivePath && url.isValid() && !scheme.isEmpty()
+        && scheme != QStringLiteral("file")) {
+        return onlineStreamsFolderKey();
+    }
+
+    const QString localPath = url.isLocalFile() ? url.toLocalFile() : value;
+    const QString absolute = QFileInfo(localPath).absolutePath();
+    return QDir::fromNativeSeparators(QDir::cleanPath(absolute));
+}
+
+QStringList foldersForItems(const QStringList &candidates) {
+    QSet<QString> seen;
+    QStringList folders;
+    for (const QString &candidate : candidates) {
+        const QString folder = folderKeyForPath(candidate);
+        if (folder.isEmpty())
+            continue;
+        const QString identity = folder.toCaseFolded();
+        if (seen.contains(identity))
+            continue;
+        seen.insert(identity);
+        folders.append(folder);
+    }
+    std::stable_sort(folders.begin(), folders.end(), [](const QString &left, const QString &right) {
+        return QString::compare(left, right, Qt::CaseInsensitive) < 0;
+    });
+    return folders;
+}
+
+QStringList filterByFolder(const QStringList &candidates, const QString &folderKey) {
+    if (folderKey.trimmed().isEmpty() || folderKey == QStringLiteral("all"))
+        return candidates;
+    QStringList result;
+    for (const QString &candidate : candidates) {
+        if (folderKeyForPath(candidate).compare(folderKey, Qt::CaseInsensitive) == 0)
+            result.append(candidate);
+    }
+    return result;
+}
+
 } // namespace MediaLibraryQuery
