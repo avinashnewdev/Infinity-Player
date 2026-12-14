@@ -105,6 +105,14 @@ int main(int argc, char **argv) {
     if (remoteFolderItems != QStringList{remoteFolderSong})
         return fail(17, "remote folder browsing failed to isolate the selected host");
 
+
+    if (!MediaLibraryQuery::matchesMediaType(remoteQuery, QStringLiteral("video"))
+        || !MediaLibraryQuery::matchesMediaType(remoteAudio, QStringLiteral("audio")))
+        return fail(18, "Audio/Video library type matching rejected query-string remote media");
+    if (!MediaLibraryQuery::matchesMediaType(subtitle, QStringLiteral("other"))
+        || MediaLibraryQuery::matchesMediaType(movie, QStringLiteral("other")))
+        return fail(19, "Other media type matching included or rejected the wrong format");
+
     std::puts("MediaLibraryQuery tests passed");
     return 0;
 }
