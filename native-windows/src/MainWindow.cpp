@@ -226,7 +226,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
  auto makeMediaListPage=[this](const QString &heading,const std::function<QStringList()> &source,const std::function<bool(const QString&)> &accept){
   auto *page=new QWidget(m_pages);auto *v=new QVBoxLayout(page);auto *title=new QLabel(heading,page);title->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));v->addWidget(title);
   auto *search=new QLineEdit(page);search->setClearButtonEnabled(true);search->setPlaceholderText(heading==tr("Master Search")?tr("Search library, recently played and favourites…"):tr("Filter media…"));v->addWidget(search);
-  QComboBox *scopeFilter=nullptr,*typeFilter=nullptr,*sortFilter=nullptr;QLabel *resultsLabel=nullptr;
+  QComboBox *scopeFilter=nullptr,*typeFilter=nullptr,*sortFilter=nullptr,*folderFilter=nullptr;QLabel *resultsLabel=nullptr;
   if(heading==tr("Master Search")){
    auto *filters=new QHBoxLayout;
    scopeFilter=new QComboBox(page);scopeFilter->addItem(tr("All sources"),"all");scopeFilter->addItem(tr("Library"),"library");scopeFilter->addItem(tr("Recently played"),"recent");scopeFilter->addItem(tr("Favourites"),"favourites");
@@ -234,10 +234,16 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
    sortFilter=new QComboBox(page);sortFilter->addItem(tr("Default order"),"default");sortFilter->addItem(tr("Name A–Z"),"name-asc");sortFilter->addItem(tr("Name Z–A"),"name-desc");
    filters->addWidget(new QLabel(tr("Source"),page));filters->addWidget(scopeFilter,1);filters->addWidget(new QLabel(tr("Type"),page));filters->addWidget(typeFilter,1);filters->addWidget(new QLabel(tr("Sort"),page));filters->addWidget(sortFilter,1);v->addLayout(filters);
    resultsLabel=new QLabel(page);resultsLabel->setStyleSheet(QStringLiteral("color:palette(mid);"));v->addWidget(resultsLabel);
+  }else if(heading==tr("Audio Library")||heading==tr("Video Library")){
+   auto *filters=new QHBoxLayout;
+   folderFilter=new QComboBox(page);folderFilter->addItem(tr("All folders"),QString());
+   sortFilter=new QComboBox(page);sortFilter->addItem(tr("Default order"),"default");sortFilter->addItem(tr("Name A–Z"),"name-asc");sortFilter->addItem(tr("Name Z–A"),"name-desc");
+   filters->addWidget(new QLabel(tr("Folder"),page));filters->addWidget(folderFilter,2);filters->addWidget(new QLabel(tr("Sort"),page));filters->addWidget(sortFilter,1);v->addLayout(filters);
+   resultsLabel=new QLabel(page);resultsLabel->setStyleSheet(QStringLiteral("color:palette(mid);"));v->addWidget(resultsLabel);
   }
   auto *list=new QListWidget(page);list->setAlternatingRowColors(true);list->setIconSize(QSize(44,44));v->addWidget(list,1);
   auto *emptyState=new QLabel(tr("No matching media found. Try a different search or clear the filters."),page);emptyState->setAlignment(Qt::AlignCenter);emptyState->setStyleSheet(QStringLiteral("color:palette(mid);padding:18px;"));emptyState->setWordWrap(true);emptyState->setVisible(false);v->addWidget(emptyState);
-  auto refresh=[this,source,accept,list,search,scopeFilter,typeFilter,sortFilter,resultsLabel,emptyState](){
+  auto refresh=[this,source,accept,list,search,scopeFilter,typeFilter,sortFilter,folderFilter,resultsLabel,emptyState](){
    QStringList candidates;
    const QString scope=scopeFilter?scopeFilter->currentData().toString():QStringLiteral("all");
    if(scope==QStringLiteral("library"))candidates=m_library.libraryItems();
@@ -245,9 +251,17 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
    else if(scope==QStringLiteral("favourites"))candidates=m_library.favouriteItems();
    else candidates=source();
    QStringList accepted;for(const QString &path:candidates)if(accept(path))accepted.append(path);
+   if(folderFilter){
+    const QString previousFolder=folderFilter->currentData().toString();
+    const QStringList availableFolders=MediaLibraryQuery::folderScopes(accepted);
+    QSignalBlocker folderBlocker(folderFilter);folderFilter->clear();folderFilter->addItem(tr("All folders"),QString());
+    for(const QString &scope:availableFolders){const int index=folderFilter->count();folderFilter->addItem(MediaLibraryQuery::folderScopeLabel(scope),scope);folderFilter->setItemData(index,scope,Qt::ToolTipRole);}
+    const int previousIndex=folderFilter->findData(previousFolder);folderFilter->setCurrentIndex(previousIndex>=0?previousIndex:0);
+   }
    const QString kind=typeFilter?typeFilter->currentData().toString():QStringLiteral("all");
    const QString sort=sortFilter?sortFilter->currentData().toString():QStringLiteral("default");
-   const QStringList filtered=MediaLibraryQuery::filterItems(accepted,search->text(),kind,sort);
+   const QString folder=folderFilter?folderFilter->currentData().toString():QString();
+   const QStringList filtered=MediaLibraryQuery::filterItems(accepted,search->text(),kind,sort,folder);
    list->clear();int artworkChecks=0;
    for(const QString &path:filtered){
     const QUrl mediaUrl(path);const bool remoteMedia=mediaUrl.isValid()&&(mediaUrl.scheme().compare(QStringLiteral("http"),Qt::CaseInsensitive)==0||mediaUrl.scheme().compare(QStringLiteral("https"),Qt::CaseInsensitive)==0);const QString displayPath=remoteMedia?mediaUrl.path():path;const QString label=QFileInfo(displayPath).fileName().isEmpty()?path:QFileInfo(displayPath).fileName();auto *item=new QListWidgetItem(label,list);item->setToolTip(path);item->setData(Qt::UserRole,path);
@@ -260,6 +274,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
   if(scopeFilter)connect(scopeFilter,qOverload<int>(&QComboBox::currentIndexChanged),this,[refresh](int){refresh();});
   if(typeFilter)connect(typeFilter,qOverload<int>(&QComboBox::currentIndexChanged),this,[refresh](int){refresh();});
   if(sortFilter)connect(sortFilter,qOverload<int>(&QComboBox::currentIndexChanged),this,[refresh](int){refresh();});
+  if(folderFilter)connect(folderFilter,qOverload<int>(&QComboBox::currentIndexChanged),this,[refresh](int){refresh();});
   connect(list,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)openFile(item->data(Qt::UserRole).toString());});
   auto *actions=new QHBoxLayout;auto *playSelected=new QPushButton(tr("Play selected"),page);auto *favouriteSelected=new QPushButton(tr("Add / remove Favourite"),page);auto *removeSelected=new QPushButton(tr("Remove selected"),page);auto *refreshButton=new QPushButton(tr("Refresh"),page);actions->addWidget(playSelected);actions->addWidget(favouriteSelected);actions->addWidget(removeSelected);actions->addWidget(refreshButton);actions->addStretch();v->addLayout(actions);
   connect(playSelected,&QPushButton::clicked,this,[this,list]{if(list->currentItem())openFile(list->currentItem()->data(Qt::UserRole).toString());});
