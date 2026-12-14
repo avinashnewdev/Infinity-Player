@@ -51,6 +51,13 @@ int main(int argc, char **argv) {
     if (MediaLibraryQuery::filterItems(candidates, QString(), QStringLiteral("unknown"), QStringLiteral("unknown")) != all)
         return fail(8, "unknown filter values did not fall back safely");
 
+    const QString remoteUpper = QStringLiteral("https://example.com/media/A.mp4");
+    const QString remoteLower = QStringLiteral("https://example.com/media/a.mp4");
+    const QStringList remoteCaseSensitive = MediaLibraryQuery::filterItems(
+        QStringList{remoteUpper, remoteLower});
+    if (remoteCaseSensitive.size() != 2)
+        return fail(9, "distinct case-sensitive HTTP URL paths were incorrectly deduplicated");
+
     std::puts("MediaLibraryQuery tests passed");
     return 0;
 }
