@@ -66,7 +66,7 @@ $checks = @(
   @{ Name="Playback resume is attributed to the profile that opened the media"; Pattern='(?s)savePlaybackResume.*m_currentMediaProfile.*ProfileStateStore::settingsKey\(resumeProfile'; Text=$main },
   @{ Name="Continue playback reads the active profile state"; Pattern='(?s)continueLastPlayback.*m_library\.activeProfile\(\).*ProfileStateStore::settingsKey\(resumeProfile'; Text=$main },
   @{ Name="Profile avatars reject oversized source files"; Pattern='(?s)maximumSourceBytes\s*=\s*8\s*\*\s*1024\s*\*\s*1024'; Text=$assets },
-  @{ Name="Profile avatars reject oversized decoded dimensions"; Pattern='(?s)maximumEdge\s*=\s*4096.*maximumPixels\s*=\s*16.?000.?000'; Text=$assets },
+  @{ Name="Profile avatars reject oversized decoded dimensions"; Pattern='(?s)maximumPixels\s*=\s*16.?000.?000.*maximumEdge\s*=\s*4096'; Text=$assets },
   @{ Name="Profile avatars are normalized to 512px PNG using atomic save"; Pattern='(?s)maximumAvatarEdge\s*=\s*512.*QSaveFile.*image\.save\(&output, "PNG"\).*output\.commit'; Text=$assets },
   @{ Name="Profile avatar validation unit tests registered with CTest"; Pattern='add_test\(NAME ProfileAssetStoreTests COMMAND ProfileAssetStoreTests\)'; Text=$cmake },
   @{ Name="Profile bio length is bounded"; Pattern='bioText\.size\(\)>2048'; Text=$main },
