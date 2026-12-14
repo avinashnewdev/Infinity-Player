@@ -53,7 +53,7 @@ $checks = @(
   @{ Name="Home Continue tile reads persisted playback state"; Pattern='(?s)Continue Listening.*resume/positionMs'; Text=$main },
   @{ Name="Home local artwork uses bounded image reads"; Pattern='(?s)localMediaArtworkIcon.*8 \* 1024 \* 1024.*QImageReader.*20000000'; Text=$main },
   @{ Name="Home artwork decoding count is capped per refresh"; Pattern='homeArtworkCount<8'; Text=$main },
-  @{ Name="Playlist artwork rejects oversized decoded images"; Pattern='(?s)static QIcon boundedImageIcon.*dimensions.width\(\)>8192.*dimensions.height\(\)>8192.*20000000.*reader.setScaledSize.*reader.read\(\)'; Text=$main },
+  @{ Name="Playlist artwork rejects oversized decoded images"; Pattern='(?s)static QIcon boundedImageIcon.*dimensions\.width\(\)\s*>\s*8192.*dimensions\.height\(\)\s*>\s*8192.*20000000.*reader.setScaledSize.*reader.read\(\)'; Text=$main },
   @{ Name="Remote playlist logo bytes use the bounded image decoder"; Pattern='(?s)QBuffer buffer.*buffer.setData\(bytes\).*boundedImageIcon\(&buffer'; Text=$main },
   @{ Name="Recently Played thumbnails obey the Home artwork budget"; Pattern='(?s)for\(const QString &path:history\).*homeArtworkCount<8.*localMediaArtworkIcon'; Text=$main },
   @{ Name="Home recent media thumbnails use sidecar artwork"; Pattern='(?s)homeAdded.*localMediaArtworkIcon.*homeRecent.*localMediaArtworkIcon'; Text=$main },
