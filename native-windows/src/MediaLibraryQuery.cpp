@@ -2,6 +2,7 @@
 
 #include <QFileInfo>
 #include <QSet>
+#include <QUrl>
 #include <algorithm>
 
 namespace MediaLibraryQuery {
@@ -37,7 +38,11 @@ QStringList filterItems(const QStringList &candidates,
 
         // Windows paths are case-insensitive. Deduplicate the merged source lists
         // without rewriting URLs or changing the value used to open the media.
-        const QString identity = path.toCaseFolded();
+        const QUrl parsedUrl(path);
+        const bool networkUrl = parsedUrl.isValid()
+            && (parsedUrl.scheme().compare(QStringLiteral("http"), Qt::CaseInsensitive) == 0
+                || parsedUrl.scheme().compare(QStringLiteral("https"), Qt::CaseInsensitive) == 0);
+        const QString identity = networkUrl ? path : path.toCaseFolded();
         if (seen.contains(identity))
             continue;
         seen.insert(identity);
