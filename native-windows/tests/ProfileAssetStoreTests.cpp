@@ -53,17 +53,17 @@ int main(int argc, char **argv) {
 
     QImageReader savedReader(destination);
     const QImage saved = savedReader.read();
-    const QByteArray savedFormat = savedReader.format().toLower();
+    const QByteArray originalAvatar = readBytes(destination);
+    const QByteArray pngSignature("\\x89PNG\\r\\n\\x1a\\n", 8);
     const qint64 savedBytes = QFileInfo(destination).size();
-    if (saved.isNull() || savedFormat != QByteArrayLiteral("png")
-        || saved.size() != QSize(512, 256) || savedBytes > 2 * 1024 * 1024) {
-        std::fprintf(stderr, "Avatar output diagnostics: null=%d format='%s' dimensions=%dx%d bytes=%lld\\n",
-                     saved.isNull() ? 1 : 0, savedFormat.constData(),
+    if (saved.isNull() || !originalAvatar.startsWith(pngSignature)
+        || saved.size() != QSize(512, 256) || savedBytes <= 0
+        || savedBytes > 2 * 1024 * 1024) {
+        std::fprintf(stderr, "Avatar output diagnostics: null=%d pngSignature=%d dimensions=%dx%d bytes=%lld\\n",
+                     saved.isNull() ? 1 : 0, originalAvatar.startsWith(pngSignature) ? 1 : 0,
                      saved.width(), saved.height(), static_cast<long long>(savedBytes));
         return fail(4, "avatar was not normalized to a bounded 512px PNG");
     }
-
-    const QByteArray originalAvatar = readBytes(destination);
     if (originalAvatar.isEmpty())
         return fail(5, "normalized avatar output could not be read");
 
