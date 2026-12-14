@@ -60,6 +60,7 @@
 #include <QPlainTextEdit>
 #include <QIcon>
 #include <QImageReader>
+#include <QBuffer>
 #include <QPixmap>
 #include <QUrlQuery>
 #include <QJsonObject>
@@ -120,6 +121,31 @@ static QIcon localMediaArtworkIcon(const QString &location, const QSize &targetS
             return QIcon(pixmap);
     }
     return {};
+}
+
+static QIcon boundedImageIcon(QIODevice *device, const QSize &targetSize) {
+    if (!device || !device->isOpen() || !targetSize.isValid())
+        return {};
+
+    QImageReader reader(device);
+    reader.setAutoTransform(true);
+    const QSize dimensions = reader.size();
+    if (!dimensions.isValid() || dimensions.width() <= 0 || dimensions.height() <= 0
+        || dimensions.width() > 8192 || dimensions.height() > 8192
+        || static_cast<qint64>(dimensions.width()) * dimensions.height() > 20000000)
+        return {};
+
+    const QSize scaledSize = dimensions.scaled(targetSize, Qt::KeepAspectRatio);
+    if (!scaledSize.isValid())
+        return {};
+    reader.setScaledSize(scaledSize);
+
+    const QImage decoded = reader.read();
+    if (decoded.isNull())
+        return {};
+    const QPixmap pixmap = QPixmap::fromImage(decoded).scaled(
+        targetSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    return pixmap.isNull() ? QIcon() : QIcon(pixmap);
 }
 
 static QString timeText(qint64 ms){const qint64 s=qMax<qint64>(0,ms/1000);return QStringLiteral("%1:%2").arg(s/60,2,10,QLatin1Char('0')).arg(s%60,2,10,QLatin1Char('0'));}
@@ -609,10 +635,10 @@ void MainWindow::addPlaylistEntry(const QString &path,const QString &title,const
  auto *item=new QListWidgetItem(shown,m_playlist);item->setToolTip(path);item->setData(Qt::UserRole,path);item->setData(Qt::UserRole+1,logo);item->setData(Qt::UserRole+2,title);item->setData(Qt::UserRole+3,group);item->setData(Qt::UserRole+4,tvgId);
  if(logo.isEmpty())return;
  const QUrl logoUrl(logo);
- if(logoUrl.isLocalFile()||QFileInfo::exists(logo)){QPixmap pixmap(logoUrl.isLocalFile()?logoUrl.toLocalFile():logo);if(!pixmap.isNull())item->setIcon(QIcon(pixmap.scaled(64,44,Qt::KeepAspectRatio,Qt::SmoothTransformation)));return;}
+ if(logoUrl.isLocalFile()||QFileInfo::exists(logo)){QFile logoFile(logoUrl.isLocalFile()?logoUrl.toLocalFile():logo);if(logoFile.open(QIODevice::ReadOnly)){const QIcon icon=boundedImageIcon(&logoFile,QSize(64,44));if(!icon.isNull())item->setIcon(icon);}return;}
  if((logoUrl.scheme()!=QStringLiteral("http")&&logoUrl.scheme()!=QStringLiteral("https"))||m_logoRequestsStarted>=40||!m_network)return;
  ++m_logoRequestsStarted;QNetworkRequest request(logoUrl);request.setTransferTimeout(8000);request.setHeader(QNetworkRequest::UserAgentHeader,QStringLiteral("InfinityPlayer/0.1"));
- auto *reply=m_network->get(request);connect(reply,&QNetworkReply::downloadProgress,reply,[reply](qint64 received,qint64 total){if(received>256*1024||total>256*1024){reply->setProperty("logoTooLarge",true);reply->abort();}});connect(reply,&QNetworkReply::finished,this,[this,reply,path,logo]{const auto error=reply->error();const bool tooLarge=reply->property("logoTooLarge").toBool();const QByteArray bytes=reply->read(256*1024+1);reply->deleteLater();if(error!=QNetworkReply::NoError||tooLarge||bytes.isEmpty()||bytes.size()>256*1024)return;QPixmap pixmap;if(!pixmap.loadFromData(bytes))return;const QIcon icon(pixmap.scaled(64,44,Qt::KeepAspectRatio,Qt::SmoothTransformation));for(int row=0;row<m_playlist->count();++row){auto *entry=m_playlist->item(row);if(entry->data(Qt::UserRole).toString()==path&&entry->data(Qt::UserRole+1).toString()==logo){entry->setIcon(icon);break;}}});
+ auto *reply=m_network->get(request);connect(reply,&QNetworkReply::downloadProgress,reply,[reply](qint64 received,qint64 total){if(received>256*1024||total>256*1024){reply->setProperty("logoTooLarge",true);reply->abort();}});connect(reply,&QNetworkReply::finished,this,[this,reply,path,logo]{const auto error=reply->error();const bool tooLarge=reply->property("logoTooLarge").toBool();const QByteArray bytes=reply->read(256*1024+1);reply->deleteLater();if(error!=QNetworkReply::NoError||tooLarge||bytes.isEmpty()||bytes.size()>256*1024)return;QBuffer buffer;buffer.setData(bytes);if(!buffer.open(QIODevice::ReadOnly))return;const QIcon icon=boundedImageIcon(&buffer,QSize(64,44));if(icon.isNull())return;for(int row=0;row<m_playlist->count();++row){auto *entry=m_playlist->item(row);if(entry->data(Qt::UserRole).toString()==path&&entry->data(Qt::UserRole+1).toString()==logo){entry->setIcon(icon);break;}}});
 }
 void MainWindow::addPlaylistFiles(){
  const QStringList files=QFileDialog::getOpenFileNames(this,tr("Add media or M3U playlist"),QString(),tr("Media and playlists (*.mp4 *.mkv *.mov *.avi *.mp3 *.flac *.wav *.ts *.m3u *.m3u8);;All files (*)"));
