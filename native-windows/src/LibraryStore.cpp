@@ -139,8 +139,10 @@ static QString matchingProfileName(const QString &name, const QStringList &names
 }
 
 bool LibraryStore::removeProfile(const QString &name) {
+    // Permit deletion of legacy names created by older builds before validation
+    // was introduced. The stored name is never used as a raw filesystem path.
     const QString clean = name.trimmed();
-    if (!isValidProfileName(clean)) return false;
+    if (clean.isEmpty()) return false;
     QSettings settings;
     QStringList names = profiles();
     const QString storedName = matchingProfileName(clean, names);
