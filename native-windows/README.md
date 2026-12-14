@@ -84,3 +84,10 @@ Do not represent this scaffold as a completed native conversion or release-ready
 ## UI parity and acceptance tracking
 
 See [UI-PARITY-MATRIX.md](UI-PARITY-MATRIX.md) for the screen-by-screen comparison against the original HTML application and the remaining Windows 11, playback, GPU and release acceptance gates. This matrix is an audit record; it does not mark incomplete items as complete.
+
+### Master Search
+
+- Master Search can combine or isolate Library, Recently Played and Favourites sources.
+- Filter by All media, Audio, Video or Other/playlists; search matches case-insensitive file names and full paths.
+- Sort results by default order, name A–Z or Z–A; empty-state and result counts are shown.
+- HTTP/HTTPS media suffixes are parsed from the URL path rather than query parameters, with URL-path case preserved during deduplication.
