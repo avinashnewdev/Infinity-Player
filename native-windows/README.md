@@ -91,3 +91,9 @@ See [UI-PARITY-MATRIX.md](UI-PARITY-MATRIX.md) for the screen-by-screen comparis
 - Filter by All media, Audio, Video or Other/playlists; search matches case-insensitive file names and full paths.
 - Sort results by default order, name A–Z or Z–A; empty-state and result counts are shown.
 - HTTP/HTTPS media suffixes are parsed from the URL path rather than query parameters, with URL-path case preserved during deduplication.
+
+### Audio and Video folder browsing
+
+- Audio Library and Video Library expose an All folders selector plus each indexed local parent folder.
+- HTTP/HTTPS library items are grouped by host under Online streams; selecting a host filters only its entries.
+- Both pages support Default order, Name A–Z and Name Z–A sorting. Folder choice is preserved when search text or sorting changes.
