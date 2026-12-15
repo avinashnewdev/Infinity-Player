@@ -653,6 +653,7 @@ void MainWindow::chooseLyricsFile(){
 void MainWindow::loadLyricsFile(const QString &path){
  m_lyricsLines.clear();
  if(!m_lyricsLabel)return;
+ m_lyricsLabel->setTextFormat(Qt::PlainText);
  const QFileInfo info(path);
  if(!info.exists()||!info.isFile()){m_lyricsLabel->setText(tr("Selected lyrics file is not available."));return;}
  if(info.size()>2*1024*1024){m_lyricsLabel->setText(tr("Lyrics file exceeds the 2 MB safety limit."));return;}
