@@ -1,20 +1,19 @@
 name: Native Windows build
+run-name: Native Windows CI · ${{ github.event_name == 'pull_request' && format('PR #{0}', github.event.pull_request.number) || github.ref_name }}
 
 on:
   push:
     branches: [native-windows]
-    paths:
-      - "native-windows/**"
-      - ".github/workflows/native-windows.yml"
+    paths-ignore:
+      - "**/*.md"
   pull_request:
     branches: [native-windows]
-    paths:
-      - "native-windows/**"
-      - ".github/workflows/native-windows.yml"
+    paths-ignore:
+      - "**/*.md"
   workflow_dispatch:
 
 concurrency:
-  group: native-windows-${{ github.ref }}
+  group: native-windows-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -25,6 +24,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-2022
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
