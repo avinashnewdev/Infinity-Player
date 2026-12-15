@@ -41,6 +41,8 @@ $checks = @(
   @{ Name="libVLC external audio slave"; Pattern=':input-slave='; Text=$media },
   @{ Name="LRC sidecar loading"; Pattern='\.lrc'; Text=$main },
   @{ Name="Synchronized lyric timeline"; Pattern='refreshSynchronizedLyrics'; Text=$main },
+  @{ Name="Now Playing exposes manual synchronized LRC selection"; Pattern='(?s)m_lyricsLabel=new QLabel.*Load lyrics….*chooseLyricsFile'; Text=$main },
+  @{ Name="External LRC loader is bounded, UTF-8 aware and timestamp-synchronized"; Pattern='(?s)void MainWindow::loadLyricsFile.*2\*1024\*1024.*QChar::ByteOrderMark.*timestamp\.globalMatch.*std::sort.*refreshSynchronizedLyrics'; Text=$main },
   @{ Name="Embedded artwork metadata is queried through libVLC"; Pattern='libvlc_media_get_meta\(media,libvlc_meta_ArtworkURL\)'; Text=$media },
   @{ Name="Local embedded artwork metadata parse is asynchronous"; Pattern='(?s)libvlc_media_fetch_local.*libvlc_media_parse_with_options\(media,parseFlags,1000\)'; Text=$media },
   @{ Name="Sidecar and embedded artwork use bounded image decoding"; Pattern='(?s)loadNowPlayingMetadata.*8\*1024\*1024.*boundedImageIcon.*loadEmbeddedArtwork'; Text=$main },
