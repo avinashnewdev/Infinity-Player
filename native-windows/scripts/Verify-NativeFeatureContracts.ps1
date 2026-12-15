@@ -10,6 +10,7 @@ $store = Get-Content (Join-Path $SourceRoot "src/LibraryStore.cpp") -Raw
 $assets = Get-Content (Join-Path $SourceRoot "src/ProfileAssetStore.cpp") -Raw
 $profileState = Get-Content (Join-Path $SourceRoot "src/ProfileStateStore.cpp") -Raw
 $query = Get-Content (Join-Path $SourceRoot "src/MediaLibraryQuery.cpp") -Raw
+$xmltvTime = Get-Content (Join-Path $SourceRoot "src/XmltvTimeParser.cpp") -Raw
 $cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
 $installer = Get-Content (Join-Path $SourceRoot "installer/InfinityPlayer.iss") -Raw
 $checks = @(
@@ -24,6 +25,9 @@ $checks = @(
   @{ Name="Remote M3U relative paths use validated final redirect URL"; Pattern='(?s)importM3uUrl.*reply->url\(\).*finalUrl.*finalScheme.*importM3uText\(body,finalUrl'; Text=$main },
   @{ Name="Profile playlist tvg-id persistence"; Pattern='tvgId'; Text=$main },
   @{ Name="XMLTV to M3U channel mapping"; Pattern='matchXmltvChannels'; Text=$main },
+  @{ Name="XMLTV timestamps use the strict UTC timezone parser"; Pattern='parseXmltvTime=.*XmltvTimeParser::parseUtc'; Text=$main },
+  @{ Name="XMLTV timezone parser validates full timestamp and offset ranges"; Pattern='\^\\d\{14\}.*hours > 23.*minutes > 59.*Qt::UTC'; Text=$xmltvTime },
+  @{ Name="XMLTV timezone parser regression tests are registered with CTest"; Pattern='add_test\(NAME XmltvTimeParserTests COMMAND XmltvTimeParserTests\)'; Text=$cmake },
   @{ Name="EPG matcher regression test registered with CTest"; Pattern='add_test\(NAME EpgChannelMatcherTests'; Text=$cmake },
   @{ Name="XMLTV normalized channel-name fallback"; Pattern='(?s)normalizeChannelName.*playlistPathByName'; Text=$matcher },
   @{ Name="Ambiguous duplicate channel names are not auto-matched"; Pattern='ambiguousPlaylistNames'; Text=$matcher },
