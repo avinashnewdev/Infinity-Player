@@ -25,8 +25,8 @@ int main(int argc, char **argv) {
     expect(lrc.at(1).first == 2500, "LRC centisecond timestamps should convert to milliseconds");
 
     const auto srt = LyricsParser::parseTimedLyrics(
-        QStringLiteral("1\n00:00:01,250 --> 00:00:02,500\nFirst line\nsecond line\n\n"
-                       "2\n00:00:03,000 --> 00:00:04,000\nNext line\n"),
+        QStringLiteral("1\r\n00:00:01,250 --> 00:00:02,500\r\nFirst line\r\nsecond line\r\n\r\n"
+                       "2\r\n00:00:03,000 --> 00:00:04,000\r\nNext line\r\n"),
         QStringLiteral(".srt"));
     expect(srt.size() == 2, "SRT parser should return one entry per cue");
     expect(srt.at(0).first == 1250 && srt.at(0).second == QStringLiteral("First line\nsecond line"),
@@ -34,8 +34,8 @@ int main(int argc, char **argv) {
     expect(srt.at(1).first == 3000, "SRT parser should parse following cues");
 
     const auto vtt = LyricsParser::parseTimedLyrics(
-        QStringLiteral("WEBVTT\n\nintro\n00:02.250 --> 00:03.000 align:start\n"
-                       "<c.green>Hello &amp; welcome</c>\n"),
+        QStringLiteral("WEBVTT\r\n\r\nintro\r\n00:02.250 --> 00:03.000 align:start\r\n"
+                       "<c.green>Hello &amp; welcome</c>\r\n"),
         QStringLiteral("vtt"));
     expect(vtt.size() == 1, "WebVTT parser should ignore header and cue identifiers");
     expect(vtt.at(0).first == 2250 && vtt.at(0).second == QStringLiteral("Hello & welcome"),
