@@ -76,7 +76,7 @@ int main(int argc, char **argv) {
     avatarMetadata.endGroup();
     avatarMetadata.sync();
 
-    const QString savedFolderRoot = QDir::temp().filePath(QStringLiteral("InfinityPlayer-profile-folder-backup"));
+    const QString savedFolderRoot = QDir::cleanPath(QDir::temp().filePath(QStringLiteral("InfinityPlayer-profile-folder-backup")));
     expect(QDir().mkpath(savedFolderRoot), "profile folder backup fixture directory can be created");
     settings.setValue(ProfileStateStore::settingsKey(QStringLiteral("Default"), QStringLiteral("library/folders")),
                       QStringList{savedFolderRoot});
@@ -156,6 +156,7 @@ int main(int argc, char **argv) {
     expect(store.importProfileBackup(backupPath, QStringLiteral("Restored")), "valid profile backup imports under a new name");
     expect(!store.importProfileBackup(backupPath, QStringLiteral("restored")), "profile import rejects case-insensitive duplicate names");
     expect(store.activeProfile() == QStringLiteral("Restored"), "import activates the newly restored profile");
+    settings.sync();
     expect(settings.value(ProfileStateStore::settingsKey(QStringLiteral("Restored"), QStringLiteral("library/folders"))).toStringList()
                == QStringList{savedFolderRoot},
            "profile backup restores saved library folder roots without scanning them");
