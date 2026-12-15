@@ -57,7 +57,7 @@ QString redactSensitiveData(const QString &text) {
 
     // Cover secrets printed outside URLs, including environment/config values.
     static const QRegularExpression namedSecrets(
-        QStringLiteral(R"((\b(?:cookie|set-cookie|access[_-]?token|refresh[_-]?token|api[_-]?key|token|password|passwd|secret|session[_-]?id)\b\s*[:=]\s*)([^\s,;]+))"),
+        QStringLiteral(R"(((?:[A-Za-z0-9_.-]+[_-])?(?:cookie|set-cookie|access[_-]?token|refresh[_-]?token|auth[_-]?token|id[_-]?token|api[_-]?(?:key|hash)|client[_-]?secret|token|password|passwd|secret|session[_-]?id)\s*[:=]\s*)([^\s,;]+))"),
         QRegularExpression::CaseInsensitiveOption);
     replaceCapturedValues(safe, namedSecrets, 2);
 
