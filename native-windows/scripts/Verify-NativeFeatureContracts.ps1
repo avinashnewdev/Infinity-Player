@@ -58,6 +58,7 @@ $checks = @(
   @{ Name="Folder indexing uses background worker"; Pattern='(?s)QFutureWatcher.*QtConcurrent::run.*cancelled'; Text=$main },
   @{ Name="Folder indexing supports cancellation"; Pattern='QProgressDialog.*canceled.*cancelled.store\(true\)'; Text=$main },
   @{ Name="Saved library folder roots are isolated by active profile"; Pattern='ProfileStateStore::settingsKey\(m_library\.activeProfile\(\),QStringLiteral\("library/folders"\)\)'; Text=$main },
+  @{ Name="Library manager exposes the saved folder manager without adding a toolbar control"; Pattern='(?s)void MainWindow::showLibraryManager.*Manage folders….*manageLibraryFolders'; Text=$main },
   @{ Name="Library folder manager supports manual re-scan and forget"; Pattern='(?s)void MainWindow::manageLibraryFolders.*scanFolderIntoLibrary.*Forget selected.*Existing Library entries and files will not be deleted'; Text=$main },
   @{ Name="Folder re-scan preserves bounded and cancellable background indexing"; Pattern='(?s)void MainWindow::scanFolderIntoLibrary.*found\.size\(\)<10000.*cancelled\.load\(\)'; Text=$main },
   @{ Name="Master Search supports Library, Recent and Favourite source scopes"; Pattern='scopeFilter->addItem.*Recently played.*Favourites'; Text=$main },
