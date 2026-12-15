@@ -253,6 +253,35 @@ jobs:
           Copy-Item "native-windows/TEST-MATRIX.md" "native-windows/build/Release/TEST-MATRIX.md"
           Copy-Item "native-windows/DENO-NOTICE.md" "native-windows/build/Release/DENO-NOTICE.md"
 
+      - name: Sign native player executable
+        if: vars.ENABLE_NATIVE_CODE_SIGNING == 'true'
+        shell: pwsh
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CODESIGN_CERTIFICATE_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CODESIGN_CERTIFICATE_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:CERTIFICATE_BASE64) -or [string]::IsNullOrWhiteSpace($env:CERTIFICATE_PASSWORD)) {
+            throw "Code signing is enabled but the Windows signing certificate secrets are missing."
+          }
+          $pfxPath = Join-Path $env:RUNNER_TEMP "infinity-player-codesign.pfx"
+          try {
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:CERTIFICATE_BASE64))
+            $sdkRoot = Join-Path $env:ProgramFiles "(x86)\Windows Kits\10\bin"
+            $signtool = Get-ChildItem $sdkRoot -Filter signtool.exe -Recurse -ErrorAction Stop |
+              Where-Object { $_.FullName -match "\\x64\\signtool\.exe$" } |
+              Sort-Object FullName |
+              Select-Object -Last 1 -ExpandProperty FullName
+            if (!$signtool) { throw "Windows SDK signtool.exe was not found." }
+            $target = "native-windows/build/Release/InfinityPlayer.exe"
+            & $signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f $pfxPath /p $env:CERTIFICATE_PASSWORD $target
+            if ($LASTEXITCODE -ne 0) { throw "Signing InfinityPlayer.exe failed." }
+            & $signtool verify /pa /v $target
+            if ($LASTEXITCODE -ne 0) { throw "Authenticode verification of InfinityPlayer.exe failed." }
+          }
+          finally {
+            Remove-Item $pfxPath -Force -ErrorAction SilentlyContinue
+          }
+
       - name: Create portable ZIP
         shell: pwsh
         run: |
@@ -269,6 +298,35 @@ jobs:
           if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found." }
           & $iscc "native-windows/installer/InfinityPlayer.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
+
+      - name: Sign Windows installer
+        if: vars.ENABLE_NATIVE_CODE_SIGNING == 'true'
+        shell: pwsh
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CODESIGN_CERTIFICATE_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CODESIGN_CERTIFICATE_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:CERTIFICATE_BASE64) -or [string]::IsNullOrWhiteSpace($env:CERTIFICATE_PASSWORD)) {
+            throw "Code signing is enabled but the Windows signing certificate secrets are missing."
+          }
+          $pfxPath = Join-Path $env:RUNNER_TEMP "infinity-player-codesign.pfx"
+          try {
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:CERTIFICATE_BASE64))
+            $sdkRoot = Join-Path $env:ProgramFiles "(x86)\Windows Kits\10\bin"
+            $signtool = Get-ChildItem $sdkRoot -Filter signtool.exe -Recurse -ErrorAction Stop |
+              Where-Object { $_.FullName -match "\\x64\\signtool\.exe$" } |
+              Sort-Object FullName |
+              Select-Object -Last 1 -ExpandProperty FullName
+            if (!$signtool) { throw "Windows SDK signtool.exe was not found." }
+            $target = "native-windows/build/InfinityPlayer-Setup-x64.exe"
+            & $signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f $pfxPath /p $env:CERTIFICATE_PASSWORD $target
+            if ($LASTEXITCODE -ne 0) { throw "Signing the Windows installer failed." }
+            & $signtool verify /pa /v $target
+            if ($LASTEXITCODE -ne 0) { throw "Authenticode verification of the Windows installer failed." }
+          }
+          finally {
+            Remove-Item $pfxPath -Force -ErrorAction SilentlyContinue
+          }
 
       - name: Install, launch and uninstall Windows package
         shell: pwsh
