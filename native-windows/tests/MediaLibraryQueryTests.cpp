@@ -79,6 +79,40 @@ int main(int argc, char **argv) {
     if (MediaLibraryQuery::filterItems(QStringList{remoteHostUpper, remoteHostLower}).size() != 1)
         return fail(13, "case-insensitive URL scheme/host duplicates were not collapsed");
 
+
+
+    const QString nestedSong = QDir::cleanPath(root + QStringLiteral("Albums/Deep.flac"));
+    const QString remoteFolderSong = QStringLiteral("https://example.com/music/live.mp3?session=1");
+    const QString otherHostSong = QStringLiteral("https://other.example.com/music/track.mp3");
+    const QStringList folderCandidates{alpha, beta, nestedSong, remoteFolderSong, otherHostSong};
+    const QStringList scopes = MediaLibraryQuery::folderScopes(folderCandidates);
+    const QString rootScope = QDir::cleanPath(root);
+    const QString nestedScope = QDir::cleanPath(root + QStringLiteral("Albums"));
+    const QString remoteScope = QStringLiteral("remote://example.com");
+    const QString otherRemoteScope = QStringLiteral("remote://other.example.com");
+    if (!scopes.contains(rootScope) || !scopes.contains(nestedScope)
+        || !scopes.contains(remoteScope) || !scopes.contains(otherRemoteScope))
+        return fail(14, "folder scopes omitted a local directory or remote host");
+    if (MediaLibraryQuery::folderScopeLabel(remoteScope)
+        != QStringLiteral("Online streams · example.com"))
+        return fail(15, "remote folder scope label omitted its host");
+    const QStringList rootFolderItems = MediaLibraryQuery::filterItems(
+        folderCandidates, QString(), QStringLiteral("all"), QStringLiteral("default"), rootScope);
+    if (rootFolderItems != QStringList{alpha, beta})
+        return fail(16, "local folder browsing included nested or remote media");
+    const QStringList remoteFolderItems = MediaLibraryQuery::filterItems(
+        folderCandidates, QString(), QStringLiteral("audio"), QStringLiteral("default"), remoteScope);
+    if (remoteFolderItems != QStringList{remoteFolderSong})
+        return fail(17, "remote folder browsing failed to isolate the selected host");
+
+
+    if (!MediaLibraryQuery::matchesMediaType(remoteQuery, QStringLiteral("video"))
+        || !MediaLibraryQuery::matchesMediaType(remoteAudio, QStringLiteral("audio")))
+        return fail(18, "Audio/Video library type matching rejected query-string remote media");
+    if (!MediaLibraryQuery::matchesMediaType(subtitle, QStringLiteral("other"))
+        || MediaLibraryQuery::matchesMediaType(movie, QStringLiteral("other")))
+        return fail(19, "Other media type matching included or rejected the wrong format");
+
     std::puts("MediaLibraryQuery tests passed");
     return 0;
 }
