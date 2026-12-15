@@ -14,28 +14,29 @@ QString redactSensitiveData(const QString &text) {
     safe.replace(urlCredentials, QStringLiteral(R"(\1[REDACTED]@)"));
 
     // Signed stream URLs commonly put credentials in query parameters. Redact
-    // every query value rather than relying on a fragile list of provider names.
+    // every query value rather than relying on a fragile provider-specific list.
     static const QRegularExpression queryValues(
         QStringLiteral(R"(([?&][^=&#\s"'<>]+)=([^&#\s"'<>]*))"));
     safe.replace(queryValues, QStringLiteral(R"(\1=[REDACTED])"));
 
-    // Preserve the authentication scheme for readability while masking its token.
+    // Mask entire Authorization headers (including Bearer and Basic schemes)
+    // so no credential payload is retained in diagnostic output.
+    static const QRegularExpression authorizationValues(
+        QStringLiteral(R"((\b(?:authorization|proxy-authorization)\b\s*[:=]\s*)[^\r\n]*)"),
+        QRegularExpression::CaseInsensitiveOption);
+    safe.replace(authorizationValues, QStringLiteral(R"(\1[REDACTED])"));
+
+    // Also cover bearer tokens logged outside an Authorization header.
     static const QRegularExpression bearerCredentials(
-        QStringLiteral(R"(\b(Bearer\s+)[A-Za-z0-9._~+/-]+=*)"),
+        QStringLiteral(R"((\bBearer\s+)\S+)"),
         QRegularExpression::CaseInsensitiveOption);
     safe.replace(bearerCredentials, QStringLiteral(R"(\1[REDACTED])"));
 
-    // Non-Bearer Authorization values (for example Basic credentials) are also
-    // sensitive. The negative lookahead keeps the already-redacted Bearer marker.
-    static const QRegularExpression authorizationCredentials(
-        QStringLiteral(R"((\b(?:authorization|proxy-authorization)\b\s*[:=]\s*)(?!Bearer\s+\[REDACTED\])([^\r\n,;"'<>]+))"),
-        QRegularExpression::CaseInsensitiveOption);
-    safe.replace(authorizationCredentials, QStringLiteral(R"(\1[REDACTED])"));
-
     // Cover secrets printed outside URLs, including environment/config values.
     static const QRegularExpression namedSecrets(
-        QStringLiteral(R"((?i)\b(cookie|set-cookie|access[_-]?token|refresh[_-]?token|api[_-]?key|token|password|passwd|secret|session[_-]?id)\b(\s*[:=]\s*)([^\s,;"'<>]+))"));
-    safe.replace(namedSecrets, QStringLiteral(R"(\1\2[REDACTED])"));
+        QStringLiteral(R"((\b(cookie|set-cookie|access[_-]?token|refresh[_-]?token|api[_-]?key|token|password|passwd|secret|session[_-]?id)\b\s*[:=]\s*)[^\s,;]+)"),
+        QRegularExpression::CaseInsensitiveOption);
+    safe.replace(namedSecrets, QStringLiteral(R"(\1[REDACTED])"));
 
     return safe;
 }
