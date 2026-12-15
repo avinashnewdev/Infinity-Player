@@ -48,7 +48,7 @@ $checks = @(
   @{ Name="Now Playing exposes manual synchronized LRC selection"; Pattern='(?s)m_lyricsLabel=new QLabel.*Load lyrics….*chooseLyricsFile'; Text=$main },
   @{ Name="External lyrics loader is bounded, UTF-8 aware and uses the shared parser"; Pattern='(?s)void MainWindow::loadLyricsFile.*setTextFormat\(Qt::PlainText\).*2\*1024\*1024.*QChar::ByteOrderMark.*LyricsParser::parseTimedLyrics'; Text=$main },
   @{ Name="Manual lyrics chooser supports LRC, SRT, WebVTT and text"; Pattern='(?s)Load lyrics.*SubRip.*WebVTT.*Text lyrics'; Text=$main },
-  @{ Name="Same-name lyric sidecars support LRC, SRT, WebVTT and text"; Pattern='lyricExtensions.*lrc.*srt.*vtt.*txt.*loadLyricsFile'; Text=$main },
+  @{ Name="Same-name lyric sidecars support LRC, SRT, WebVTT and text"; Pattern='(?s)lyricExtensions.*lrc.*srt.*vtt.*txt.*loadLyricsFile'; Text=$main },
   @{ Name="Lyrics parser supports SRT and WebVTT cue formats"; Pattern='normalized == QStringLiteral\("srt"\).*normalized == QStringLiteral\("vtt"\)'; Text=(Get-Content (Join-Path $SourceRoot "src/LyricsParser.cpp") -Raw) },
   @{ Name="Lyrics parser regression tests are registered with CTest"; Pattern='add_test\(NAME LyricsParserTests COMMAND LyricsParserTests\)'; Text=$cmake },
   @{ Name="Embedded artwork metadata is queried through libVLC"; Pattern='libvlc_media_get_meta\(media,libvlc_meta_ArtworkURL\)'; Text=$media },
