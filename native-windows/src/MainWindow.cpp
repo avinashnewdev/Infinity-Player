@@ -513,7 +513,7 @@ void MainWindow::manageLibraryFolders(){
  auto *close=new QPushButton(tr("Close"),&dialog);
  actions->addWidget(add);actions->addWidget(rescan);actions->addWidget(forget);actions->addStretch();actions->addWidget(close);layout->addLayout(actions);
  connect(add,&QPushButton::clicked,&dialog,[this,&dialog]{dialog.accept();QTimer::singleShot(0,this,[this]{addFolderToLibrary();});});
- connect(rescan,&QPushButton::clicked,&dialog,[this,list]{
+ connect(rescan,&QPushButton::clicked,&dialog,[this,list,&dialog]{
   if(!list->currentItem())return;
   scanFolderIntoLibrary(list->currentItem()->data(Qt::UserRole).toString(),&dialog);
  });
