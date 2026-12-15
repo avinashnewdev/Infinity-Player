@@ -32,6 +32,12 @@ int main(int argc, char **argv) {
     require(!safeCredentials.contains(QStringLiteral("abc.def.ghi")), "Bearer token leaked");
     require(safeCredentials.contains(QStringLiteral("Bearer [REDACTED]")), "Bearer marker missing");
 
+    const QString basicCredentials = QStringLiteral("Proxy-Authorization: Basic proxy-secret");
+    const QString safeBasicCredentials = DiagnosticRedactor::redactSensitiveData(basicCredentials);
+    require(!safeBasicCredentials.contains(QStringLiteral("proxy-secret")), "Proxy authorization leaked");
+    require(safeBasicCredentials.contains(QStringLiteral("Proxy-Authorization: [REDACTED]")),
+            "Proxy authorization marker missing");
+
     const QString named = QStringLiteral("token=plain-secret api_key: key-secret session_id=session-secret");
     const QString safeNamed = DiagnosticRedactor::redactSensitiveData(named);
     require(!safeNamed.contains(QStringLiteral("plain-secret")), "Named token leaked");
