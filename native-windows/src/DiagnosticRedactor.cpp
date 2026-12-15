@@ -11,13 +11,13 @@ QString redactSensitiveData(const QString &text) {
     static const QRegularExpression urlCredentials(
         QStringLiteral(R"(([A-Za-z][A-Za-z0-9+.-]*://)[^/\s@]+@)"),
         QRegularExpression::CaseInsensitiveOption);
-    safe.replace(urlCredentials, QStringLiteral(R"(\2[REDACTED]@)"));
+    safe.replace(urlCredentials, QStringLiteral(R"(\1[REDACTED]@)"));
 
     // Signed stream URLs commonly put credentials in query parameters. Redact
     // every query value rather than relying on a fragile list of provider names.
     static const QRegularExpression queryValues(
         QStringLiteral(R"(([?&][^=&#\s"'<>]+)=([^&#\s"'<>]*))"));
-    safe.replace(queryValues, QStringLiteral(R"(\2=[REDACTED])"));
+    safe.replace(queryValues, QStringLiteral(R"(\1=[REDACTED])"));
 
     // Cover secrets printed outside URLs, including environment/config values.
     static const QRegularExpression bearerCredentials(
