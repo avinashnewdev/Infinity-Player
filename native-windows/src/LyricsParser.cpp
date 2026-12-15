@@ -62,7 +62,7 @@ QVector<TimedLine> parseSubtitleCues(const QString &content) {
         QStringLiteral(R"(^\s*(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[,.](\d{1,3})\s*-->)"));
     static const QRegularExpression markup(QStringLiteral(R"(<[^>]*>)"));
 
-    const QStringList lines = content.split(QRegularExpression(QStringLiteral("[\r\n]+")),
+    const QStringList lines = content.split(QRegularExpression(QStringLiteral("[\r\n]")),
                                             Qt::KeepEmptyParts);
     for (int i = 0; i < lines.size(); ++i) {
         const QString trimmed = lines.at(i).trimmed();
