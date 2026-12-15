@@ -8,6 +8,7 @@ This matrix separates automated build checks from real playback checks. A green 
 |---|---|---|
 | Qt/MSVC configure and compile | Release executable produced | GitHub Actions workflow |
 | C++ static security analysis | CodeQL security-extended query suite completes; SARIF findings printed; high/critical block release | CodeQL init/analyze and SARIF review steps |
+| Diagnostic secret redaction | URL query values/user-info, Bearer credentials and named API/session secrets are masked before log persistence | `DiagnosticRedactorTests` CTest target |
 | Qt runtime deployment | Required Qt DLLs and platform plugins deployed | windeployqt step |
 | VLC runtime deployment | libVLC DLLs and VLC plugins copied | Workflow step |
 | YouTube resolver | yt-dlp SHA-256/version and Deno SHA-256/version verified; helper starts with Deno runtime | Workflow step |
@@ -40,7 +41,7 @@ Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL
 | UI-02 | Persistent playback bar | Navigate Home, Library, IPTV and Online Video while media plays | Play/pause/stop/seek/volume/title remain available on every page | Not run on target PC |
 | UI-03 | Mini Player | Start local video, open Mini Player, resize main window, close mini window | Video stays in mini window, transport works, video returns to main surface after close | Not run on target PC |
 | EPG-01 | XMLTV guide | Import valid XMLTV file with UTC and offset timestamps | Current/upcoming programme list appears in local time; exact case-insensitive tvg-id matches take priority; a unique normalized display-name fallback matches when IDs differ; duplicate channel names remain unmatched; search filters channel/title | Qt unit tests added; live-feed test pending |
-| DIAG-01 | Playback diagnostics | Open Settings → Open playback diagnostics log | Local warning/error log opens; signed URLs/tokens are redacted before sharing | Not run on target PC |
+| DIAG-01 | Playback diagnostics | Open Settings → Open playback diagnostics log with local libVLC warnings present | Local warning/error log opens; query values, URL user-info, Bearer credentials and common API/session secrets are already redacted on disk | Automated redactor regression added; Windows 11 log-open check pending |
 | HLS-01 | HLS VOD with AAC audio | HTTP(S) M3U8 | Stable video and audible audio, no repeated buffering | Not run on target PC |
 | HLS-02 | HLS live with alternate audio renditions | HTTP(S) M3U8 | Track list refreshes when ES tracks appear; each selectable track produces audio | Not run on target PC |
 | IPTV-03 | M3U playlist with EXTINF and relative URLs | Local and hosted M3U | Channel names/groups/logos retained; relative URLs resolve; double-click plays | Not run on target PC |

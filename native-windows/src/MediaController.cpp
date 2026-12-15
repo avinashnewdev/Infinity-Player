@@ -1,4 +1,5 @@
 #include "MediaController.h"
+#include "DiagnosticRedactor.h"
 #include <cmath>
 #include <QFileInfo>
 #include <QUrl>
@@ -30,7 +31,8 @@ void MediaController::handleLibVlcLog(void *userData,int level,const libvlc_log_
  auto *self=static_cast<MediaController*>(userData);char buffer[4096]{};va_list copy;va_copy(copy,args);std::vsnprintf(buffer,sizeof(buffer),format,copy);va_end(copy);
  QMutexLocker lock(&self->m_logMutex);QFile file(self->m_logPath);if(!file.open(QIODevice::WriteOnly|QIODevice::Append|QIODevice::Text))return;
  if(file.size()>2*1024*1024){file.close();QFile::remove(self->m_logPath+QStringLiteral(".1"));QFile::rename(self->m_logPath,self->m_logPath+QStringLiteral(".1"));if(!file.open(QIODevice::WriteOnly|QIODevice::Append|QIODevice::Text))return;}
- QTextStream stream(&file);stream<<QDateTime::currentDateTime().toString(Qt::ISODateWithMs)<<QStringLiteral(" [")<<level<<QStringLiteral("] ")<<QString::fromLocal8Bit(buffer).replace(QLatin1Char('\r'),QLatin1Char(' ')).replace(QLatin1Char('\n'),QLatin1Char(' '))<<Qt::endl;
+ QString safeMessage=DiagnosticRedactor::redactSensitiveData(QString::fromLocal8Bit(buffer));safeMessage.replace(QLatin1Char('\r'),QLatin1Char(' ')).replace(QLatin1Char('\n'),QLatin1Char(' '));
+ QTextStream stream(&file);stream<<QDateTime::currentDateTime().toString(Qt::ISODateWithMs)<<QStringLiteral(" [")<<level<<QStringLiteral("] ")<<safeMessage<<Qt::endl;
 }
 void MediaController::handlePlayerEvent(const libvlc_event_t *event,void *userData){
  if(!event||!userData)return;
