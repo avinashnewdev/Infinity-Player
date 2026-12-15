@@ -163,7 +163,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  auto *playlistShortcut=new QShortcut(QKeySequence(QStringLiteral("Ctrl+P")),this);connect(playlistShortcut,&QShortcut::activated,this,[this]{m_playlistDock->setVisible(!m_playlistDock->isVisible());});
  auto *root=new QWidget(this);auto *layout=new QVBoxLayout(root);layout->setContentsMargins(16,16,16,16);layout->setSpacing(10);
  auto *top=new QHBoxLayout;auto *brandIcon=new QLabel(root);brandIcon->setPixmap(QIcon(QStringLiteral(":/icons/infinity-player-logo.svg")).pixmap(30,30));top->addWidget(brandIcon);auto *brand=new QLabel(tr("INFINITY PLAYER"),root);brand->setObjectName(QStringLiteral("brand"));top->addWidget(brand);top->addStretch();
- auto *open=new QPushButton(tr("Open media"),root);connect(open,&QPushButton::clicked,this,&MainWindow::chooseFile);top->addWidget(open);auto *scanFolder=new QPushButton(tr("Add folder"),root);scanFolder->setToolTip(tr("Scan a folder and its subfolders into the Media Library"));connect(scanFolder,&QPushButton::clicked,this,&MainWindow::addFolderToLibrary);top->addWidget(scanFolder);
+ auto *open=new QPushButton(tr("Open media"),root);connect(open,&QPushButton::clicked,this,&MainWindow::chooseFile);top->addWidget(open);auto *scanFolder=new QPushButton(tr("Add folder"),root);scanFolder->setToolTip(tr("Scan a folder and its subfolders into the Media Library"));connect(scanFolder,&QPushButton::clicked,this,&MainWindow::addFolderToLibrary);top->addWidget(scanFolder);auto *manageFolders=new QPushButton(tr("Manage folders…"),root);manageFolders->setToolTip(tr("Review saved library folders, rescan them or forget a folder registration"));connect(manageFolders,&QPushButton::clicked,this,&MainWindow::manageLibraryFolders);top->addWidget(manageFolders);
  auto *url=new QPushButton(tr("Open URL"),root);connect(url,&QPushButton::clicked,this,&MainWindow::openNetworkUrl);top->addWidget(url);
  auto *playlistButton=new QPushButton(tr("Playlist"),root);connect(playlistButton,&QPushButton::clicked,this,[this]{m_playlistDock->setVisible(!m_playlistDock->isVisible());});top->addWidget(playlistButton);
  auto *libraryButton=new QPushButton(tr("Library"),root);connect(libraryButton,&QPushButton::clicked,this,&MainWindow::showLibraryManager);top->addWidget(libraryButton);
@@ -443,20 +443,89 @@ void MainWindow::chooseFile(){const QString p=QFileDialog::getOpenFileName(this,
 void MainWindow::addFolderToLibrary(){
  const QString folder=QFileDialog::getExistingDirectory(this,tr("Add folder to Media Library"),QDir::homePath(),QFileDialog::ShowDirsOnly);
  if(folder.isEmpty())return;
+ QString savedPath=QDir(folder).canonicalPath();
+ if(savedPath.isEmpty())savedPath=QDir::cleanPath(QFileInfo(folder).absoluteFilePath());
+ const QString key=ProfileStateStore::settingsKey(m_library.activeProfile(),QStringLiteral("library/folders"));
+ QSettings settings;QStringList folders=settings.value(key).toStringList();
+ bool alreadySaved=false;
+ for(const QString &existing:folders){
+#ifdef Q_OS_WIN
+  if(existing.compare(savedPath,Qt::CaseInsensitive)==0){alreadySaved=true;break;}
+#else
+  if(existing==savedPath){alreadySaved=true;break;}
+#endif
+ }
+ if(!alreadySaved){folders.append(savedPath);settings.setValue(key,folders);}
+ scanFolderIntoLibrary(savedPath);
+}
+void MainWindow::scanFolderIntoLibrary(const QString &folder){
+ if(!QDir(folder).exists()){QMessageBox::warning(this,tr("Scan folder"),tr("This folder is no longer available. Remove it from Manage folders or reconnect the drive."));return;}
  const QStringList filters{QStringLiteral("*.mp4"),QStringLiteral("*.m4v"),QStringLiteral("*.mkv"),QStringLiteral("*.mov"),QStringLiteral("*.avi"),QStringLiteral("*.wmv"),QStringLiteral("*.webm"),QStringLiteral("*.ts"),QStringLiteral("*.m2ts"),QStringLiteral("*.mp3"),QStringLiteral("*.m4a"),QStringLiteral("*.aac"),QStringLiteral("*.flac"),QStringLiteral("*.wav"),QStringLiteral("*.ogg"),QStringLiteral("*.opus"),QStringLiteral("*.wma"),QStringLiteral("*.aiff")};
- std::atomic_bool cancelled{false};QProgressDialog progress(tr("Scanning media files…"),tr("Cancel"),0,10001,this);progress.setWindowModality(Qt::WindowModal);progress.setMinimumDuration(300);progress.setValue(0);
- QFutureWatcher<QStringList> watcher;connect(&progress,&QProgressDialog::canceled,&progress,[&cancelled]{cancelled.store(true);});connect(&watcher,&QFutureWatcher<QStringList>::finished,&progress,&QProgressDialog::accept);
+ std::atomic_bool cancelled{false};
+ QProgressDialog progress(tr("Scanning media files…"),tr("Cancel"),0,10001,this);
+ progress.setWindowModality(Qt::WindowModal);progress.setMinimumDuration(300);progress.setValue(0);
+ QFutureWatcher<QStringList> watcher;
+ connect(&progress,&QProgressDialog::canceled,&progress,[&cancelled]{cancelled.store(true);});
+ connect(&watcher,&QFutureWatcher<QStringList>::finished,&progress,&QProgressDialog::accept);
  watcher.setFuture(QtConcurrent::run([folder,filters,&cancelled,&progress]{
-  QStringList found;QDirIterator iterator(folder,filters,QDir::Files|QDir::Readable|QDir::NoSymLinks,QDirIterator::Subdirectories);
+  QStringList found;
+  QDirIterator iterator(folder,filters,QDir::Files|QDir::Readable|QDir::NoSymLinks,QDirIterator::Subdirectories);
   while(iterator.hasNext()&&found.size()<10000&&!cancelled.load()){
    const QString path=iterator.next();found.append(path);
-   if(found.size()%100==0){const int count=found.size();QMetaObject::invokeMethod(&progress,[&progress,count]{progress.setLabelText(QObject::tr("Found %1 media files…").arg(count));progress.setValue(count);},Qt::QueuedConnection);}
+   if(found.size()%100==0){
+    const int count=found.size();
+    QMetaObject::invokeMethod(&progress,[&progress,count]{progress.setLabelText(QObject::tr("Found %1 media files…").arg(count));progress.setValue(count);},Qt::QueuedConnection);
+   }
   }
   return found;
  }));
- progress.exec();if(progress.wasCanceled())cancelled.store(true);watcher.waitForFinished();const QStringList found=watcher.result();m_library.addManyToLibrary(found);const int indexed=found.size();
- for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(m_currentMediaLocation)?tr("★ Favourited"):tr("☆ Favourite"));
+ progress.exec();
+ if(progress.wasCanceled())cancelled.store(true);
+ watcher.waitForFinished();
+ const QStringList found=watcher.result();
+ m_library.addManyToLibrary(found);
+ const int indexed=found.size();
+ for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();
+ if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(m_currentMediaLocation)?tr("★ Favourited"):tr("☆ Favourite"));
  m_status->setText(cancelled.load()?tr("Indexed %1 media files before cancellation from %2").arg(indexed).arg(folder):tr("Indexed %1 media files from %2").arg(indexed).arg(folder));
+}
+void MainWindow::manageLibraryFolders(){
+ QDialog dialog(this);dialog.setWindowTitle(tr("Manage Library Folders"));dialog.resize(680,420);
+ auto *layout=new QVBoxLayout(&dialog);
+ layout->addWidget(new QLabel(tr("Saved folders belong to the active profile. Rescan updates the Library; Forget removes only the folder registration and never deletes media files or existing Library entries."),&dialog));
+ auto *list=new QListWidget(&dialog);layout->addWidget(list,1);
+ const QString key=ProfileStateStore::settingsKey(m_library.activeProfile(),QStringLiteral("library/folders"));
+ auto refresh=[list,key]{
+  list->clear();
+  const QStringList folders=QSettings().value(key).toStringList();
+  for(const QString &path:folders){
+   auto *item=new QListWidgetItem(path,list);
+   item->setToolTip(QDir(path).exists()?path:QObject::tr("Folder is currently unavailable"));
+   item->setData(Qt::UserRole,path);
+  }
+ };
+ refresh();
+ auto *actions=new QHBoxLayout;
+ auto *add=new QPushButton(tr("Add & scan…"),&dialog);
+ auto *rescan=new QPushButton(tr("Rescan selected"),&dialog);
+ auto *forget=new QPushButton(tr("Forget selected"),&dialog);
+ auto *close=new QPushButton(tr("Close"),&dialog);
+ actions->addWidget(add);actions->addWidget(rescan);actions->addWidget(forget);actions->addStretch();actions->addWidget(close);layout->addLayout(actions);
+ connect(add,&QPushButton::clicked,&dialog,[this,&dialog]{dialog.accept();addFolderToLibrary();});
+ connect(rescan,&QPushButton::clicked,&dialog,[this,list]{
+  if(!list->currentItem())return;
+  scanFolderIntoLibrary(list->currentItem()->data(Qt::UserRole).toString());
+ });
+ connect(forget,&QPushButton::clicked,&dialog,[this,list,key,&refresh]{
+  if(!list->currentItem())return;
+  const QString path=list->currentItem()->data(Qt::UserRole).toString();
+  if(QMessageBox::question(this,tr("Forget folder"),tr("Remove this folder from the active profile's saved folder list? Existing Library entries and files will not be deleted."))!=QMessageBox::Yes)return;
+  QStringList folders=QSettings().value(key).toStringList();
+  folders.removeAll(path);QSettings().setValue(key,folders);refresh();
+  m_status->setText(tr("Folder registration removed; existing Library entries were kept."));
+ });
+ connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);
+ dialog.exec();
 }
 void MainWindow::openNetworkUrl(){bool ok=false;const QString u=QInputDialog::getText(this,tr("Open network stream"),tr("Enter a full HTTP(S), HLS/M3U8, RTSP or libVLC-supported URL:"),QLineEdit::Normal,QString(),&ok).trimmed();if(!ok||u.isEmpty())return;const QUrl parsed(u);if(!parsed.isValid()||parsed.scheme().isEmpty()){QMessageBox::warning(this,tr("Invalid URL"),tr("Enter a complete URL including its protocol."));return;}openFile(u);}
 void MainWindow::chooseSubtitle(){const QString p=QFileDialog::getOpenFileName(this,tr("Load subtitle"),QString(),tr("Subtitles (*.srt *.ass *.ssa *.sub *.vtt);;All files (*)"));if(!p.isEmpty()&&!m_media->loadExternalSubtitle(p))QMessageBox::warning(this,tr("Subtitle"),tr("Could not load selected subtitle."));}
