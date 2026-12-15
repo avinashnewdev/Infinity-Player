@@ -7,20 +7,19 @@ namespace DiagnosticRedactor {
 QString redactSensitiveData(const QString &text) {
     QString safe = text;
 
-    // Credentials embedded in URLs must not be written to the local log.
+    // Keep only the URL scheme; never retain embedded user-info credentials.
     static const QRegularExpression urlCredentials(
         QStringLiteral(R"(([A-Za-z][A-Za-z0-9+.-]*://)[^/\s@]+@)"),
         QRegularExpression::CaseInsensitiveOption);
     safe.replace(urlCredentials, QStringLiteral(R"(\1[REDACTED]@)"));
 
-    // Signed stream URLs commonly put credentials in query parameters. Redact
-    // every query value rather than relying on a fragile provider-specific list.
+    // Keep the parameter name and equals sign, but replace its entire value.
+    // Signed CDN URLs may put credentials in any query parameter.
     static const QRegularExpression queryValues(
-        QStringLiteral(R"(([?&][^=&#\s"'<>]+)=([^&#\s"'<>]*))"));
-    safe.replace(queryValues, QStringLiteral(R"(\1=[REDACTED])"));
+        QStringLiteral(R"(([?&][^=&#\s"'<>]+=)[^&#\s"'<>]*)"));
+    safe.replace(queryValues, QStringLiteral(R"(\1[REDACTED])"));
 
-    // Mask entire Authorization headers (including Bearer and Basic schemes)
-    // so no credential payload is retained in diagnostic output.
+    // Mask entire Authorization headers (including Bearer and Basic schemes).
     static const QRegularExpression authorizationValues(
         QStringLiteral(R"((\b(?:authorization|proxy-authorization)\b\s*[:=]\s*)[^\r\n]*)"),
         QRegularExpression::CaseInsensitiveOption);
