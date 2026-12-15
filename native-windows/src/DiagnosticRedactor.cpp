@@ -21,13 +21,15 @@ QString redactSensitiveData(const QString &text) {
 
     // Preserve the authentication scheme for readability while masking its token.
     static const QRegularExpression bearerCredentials(
-        QStringLiteral(R"(((?i)\bBearer\s+)[A-Za-z0-9._~+/-]+=*)"));
+        QStringLiteral(R"(\b(Bearer\s+)[A-Za-z0-9._~+/-]+=*)"),
+        QRegularExpression::CaseInsensitiveOption);
     safe.replace(bearerCredentials, QStringLiteral(R"(\1[REDACTED])"));
 
     // Non-Bearer Authorization values (for example Basic credentials) are also
     // sensitive. The negative lookahead keeps the already-redacted Bearer marker.
     static const QRegularExpression authorizationCredentials(
-        QStringLiteral(R"(((?i)\b(?:authorization|proxy-authorization)\b\s*[:=]\s*)(?!Bearer\s+\[REDACTED\])([^\r\n,;"'<>]+))"));
+        QStringLiteral(R"((\b(?:authorization|proxy-authorization)\b\s*[:=]\s*)(?!Bearer\s+\[REDACTED\])([^\r\n,;"'<>]+))"),
+        QRegularExpression::CaseInsensitiveOption);
     safe.replace(authorizationCredentials, QStringLiteral(R"(\1[REDACTED])"));
 
     // Cover secrets printed outside URLs, including environment/config values.
