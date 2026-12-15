@@ -18,7 +18,7 @@ This document is a release checklist, not a legal opinion. The current CI job de
 
 ## Optional Windows Authenticode signing
 
-The CI workflow now supports signing the native player executable (before the portable ZIP is created) and the Inno Setup installer. Signing remains disabled unless the repository Actions variable `ENABLE_NATIVE_CODE_SIGNING` is set to `true`.
+The CI workflow now supports signing the native player executable (before the portable ZIP is created) and the Inno Setup installer. Signing is allowed only on a trusted push to the `native-windows` branch; pull-request and other-branch jobs never receive the certificate secrets. It remains disabled unless the repository Actions variable `ENABLE_NATIVE_CODE_SIGNING` is set to `true`.
 
 Configure these repository Actions values only after obtaining a valid code-signing certificate from a trusted CA:
 
