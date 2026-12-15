@@ -46,18 +46,19 @@ Run from the repository root in PowerShell:
 
 ## Latest CI validation
 
-The latest successful native Windows CI run #403 completed on 2026-12-14:
+The latest successful native Windows validation for the merged Audio/Video folder-browsing work is GitHub Actions [Native Windows build #448](https://github.com/avinashnewdev/Infinity-Player/actions/runs/49292763439), run on 2026-12-14 for PR #36 head commit `3ef7c60befbf2e723c1181c4e1c3222515711866`. That exact PR was merged into `native-windows` as merge commit `b47f5867a4d6284bd170ec21ce398c704ef7e7ac`.
 
-- Qt/MSVC Release build and native data-store regression tests passed, including profile-name validation, case-insensitive profile identity, Default-profile protection and legacy-profile deletion compatibility.
-- CodeQL C++ security analysis and high/critical finding review passed.
-- Native feature-contract checks passed, including M3U metadata/redirect handling, bounded playlist artwork decoding, XMLTV matching, YouTube separate-stream selection, LRC and profile validation.
-- Synthetic HLS/AAC playback and HEVC software-decoding smoke tests passed using the VLC command-line runtime.
-- Microsoft Visual C++ Redistributable signature/version checks, yt-dlp and Deno checksum/version checks, dependency manifest generation and package-notice generation passed.
-- The portable ZIP was created and extracted; its launcher started the application. The installer was built, silently installed, launched and uninstalled successfully on the GitHub Windows runner.
-- The best-effort YouTube extraction step completed; it does not prove real YouTube DASH playback or audio/video synchronization.
-- Installer and portable ZIP artifact uploads were skipped because the repository variable `ALLOW_NATIVE_TEST_ARTIFACTS` is not enabled. No downloadable binaries were published.
+- Qt/MSVC Release build passed.
+- All 5 CTest targets passed: `LibraryStoreTests`, `EpgChannelMatcherTests`, `ProfileAssetStoreTests`, `ProfileStateStoreTests` and `MediaLibraryQueryTests` (5/5; 0 failures).
+- CodeQL C++ analysis and the workflow's findings-review step passed.
+- All native feature-contract checks passed, including Audio/Video folder scopes, remote-host grouping, URL-aware media type matching, Master Search filters and profile/avatar safety contracts.
+- Synthetic HLS/AAC and HEVC software-decoding smoke checks passed. These are generated test streams, not proof of playback against the user's IPTV provider or of GPU hardware decoding.
+- The Windows GUI-subsystem check and Qt/VLC runtime deployment passed.
+- The installer was built, silently installed, launched and uninstalled successfully on the GitHub Windows runner. The portable ZIP was created, extracted and launched successfully there.
+- yt-dlp/Deno verification, Microsoft Visual C++ Redistributable verification, dependency inventory and package-notice generation passed. The YouTube extraction check was best-effort and does not prove real DASH playback or audio/video synchronization.
+- Installer and portable artifact-upload steps were skipped. **No downloadable installer or portable ZIP was published by run #448.**
 
-Run #403 used a GitHub-hosted Windows Server 2022 runner. Its package checks do not constitute acceptance on a clean Windows 11 PC. CI success is not a substitute for testing with real IPTV providers, alternate audio renditions, audible output on the target audio device, real YouTube DASH streams, or GPU hardware decoding.
+Run #448 ran on a GitHub-hosted Windows Server 2022 runner. It does not prove original UI parity, real IPTV/HLS audio or alternate-track playback, Bluetooth/USB routing, real YouTube DASH/caption timing, GPU HEVC hardware decoding, or clean Windows 11 acceptance.
 
 ## Remaining work and release blockers
 
