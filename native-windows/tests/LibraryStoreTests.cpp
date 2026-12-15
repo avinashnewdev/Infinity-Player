@@ -1,4 +1,5 @@
 #include "LibraryStore.h"
+#include "ProfileStateStore.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -75,6 +76,12 @@ int main(int argc, char **argv) {
     avatarMetadata.endGroup();
     avatarMetadata.sync();
 
+    const QString savedFolderRoot = QDir::cleanPath(QDir::temp().filePath(QStringLiteral("InfinityPlayer-profile-folder-backup")));
+    expect(QDir().mkpath(savedFolderRoot), "profile folder backup fixture directory can be created");
+    settings.setValue(ProfileStateStore::settingsKey(QStringLiteral("Default"), QStringLiteral("library/folders")),
+                      QStringList{savedFolderRoot});
+    settings.sync();
+
     const QJsonArray namedEntries{QJsonObject{{QStringLiteral("url"), QStringLiteral("file:///music/track-a.flac")},
                                              {QStringLiteral("title"), QStringLiteral("Track A")}}};
     expect(store.saveNamedPlaylist(QStringLiteral("Road Trip"), false, namedEntries),
@@ -149,6 +156,10 @@ int main(int argc, char **argv) {
     expect(store.importProfileBackup(backupPath, QStringLiteral("Restored")), "valid profile backup imports under a new name");
     expect(!store.importProfileBackup(backupPath, QStringLiteral("restored")), "profile import rejects case-insensitive duplicate names");
     expect(store.activeProfile() == QStringLiteral("Restored"), "import activates the newly restored profile");
+    settings.sync();
+    expect(settings.value(ProfileStateStore::settingsKey(QStringLiteral("Restored"), QStringLiteral("library/folders"))).toStringList()
+               == QStringList{savedFolderRoot},
+           "profile backup restores saved library folder roots without scanning them");
     expect(store.libraryItems().contains(QStringLiteral("file:///music/track-a.flac")), "profile backup restores library entries");
     expect(store.historyItems().contains(QStringLiteral("file:///music/track-a.flac")), "profile backup restores playback history");
     expect(store.favouriteItems().contains(QStringLiteral("file:///music/track-a.flac")), "profile backup restores favourites");
@@ -203,6 +214,9 @@ int main(int argc, char **argv) {
            "existing profile cannot be overwritten by profile import");
     expect(store.setActiveProfile(QStringLiteral("Default")), "original Default profile remains accessible after import");
     expect(store.removeProfile(QStringLiteral("Restored")), "temporary restored profile can be removed cleanly");
+    settings.sync();
+    expect(!settings.contains(ProfileStateStore::settingsKey(QStringLiteral("Restored"), QStringLiteral("library/folders"))),
+           "deleting a profile removes its saved folder roots");
     QFile::remove(backupPath);
 
 
