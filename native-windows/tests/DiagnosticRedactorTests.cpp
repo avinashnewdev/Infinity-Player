@@ -23,12 +23,17 @@ int main(int argc, char **argv) {
     require(!redactedUrl.contains(QStringLiteral("12345")), "URL expiry value leaked");
     require(!redactedUrl.contains(QStringLiteral("signature-value")), "URL signature leaked");
     require(redactedUrl.contains(QStringLiteral("token=[REDACTED]")), "URL parameter name was not retained");
+    require(redactedUrl == QStringLiteral(
+                "https://cdn.example/live/index.m3u8?token=[REDACTED]&expires=[REDACTED]&sig=[REDACTED]"),
+            "Signed URL should retain parameter names but not query values");
 
     const QString credentials = QStringLiteral(
         "open https://alice:password123@example.com/live and Authorization: Bearer abc.def.ghi");
     const QString safeCredentials = DiagnosticRedactor::redactSensitiveData(credentials);
     require(!safeCredentials.contains(QStringLiteral("alice:password123")), "URL user-info leaked");
     require(!safeCredentials.contains(QStringLiteral("password123")), "URL password leaked");
+    require(safeCredentials.contains(QStringLiteral("https://[REDACTED]@example.com/live")),
+            "URL user-info marker missing");
     require(!safeCredentials.contains(QStringLiteral("abc.def.ghi")), "Bearer token leaked");
     require(safeCredentials.contains(QStringLiteral("Authorization: [REDACTED]")),
             "Authorization header marker missing");
