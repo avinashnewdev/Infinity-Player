@@ -16,6 +16,23 @@ This document is a release checklist, not a legal opinion. The current CI job de
 - [ ] **Patent/territory review:** assess H.264/AAC/HEVC patent licensing and any other codec patent obligations in each intended distribution territory.
 - [ ] **Final package audit:** regenerate the dependency manifest from the exact installer and portable ZIP, compare it with the approved allowlist, and retain the signed-off report.
 
+## Optional Windows Authenticode signing
+
+The CI workflow now supports signing the native player executable (before the portable ZIP is created) and the Inno Setup installer. Signing remains disabled unless the repository Actions variable `ENABLE_NATIVE_CODE_SIGNING` is set to `true`.
+
+Configure these repository Actions values only after obtaining a valid code-signing certificate from a trusted CA:
+
+- Secret `WINDOWS_CODESIGN_CERTIFICATE_BASE64`: Base64 encoding of the PFX/P12 certificate file.
+- Secret `WINDOWS_CODESIGN_CERTIFICATE_PASSWORD`: the PFX password.
+- Variable `ENABLE_NATIVE_CODE_SIGNING`: set to `true` to enable both signing and Authenticode verification steps.
+
+Create the Base64 value locally in PowerShell with:
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\\path\\to\\codesign.pfx")) | Set-Clipboard
+```
+
+Never commit the PFX, its password, or a Base64 PFX value to Git. The workflow writes the decoded certificate only to the ephemeral runner temp directory, removes it after signing, and verifies the signed executable/installer with SignTool. A passing signature check does not clear third-party redistribution licences or codec patent obligations.
+
 ## Release rule
 
 1. CI build and smoke-test success does not equal licensing approval.
