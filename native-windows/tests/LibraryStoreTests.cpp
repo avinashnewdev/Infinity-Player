@@ -213,6 +213,7 @@ int main(int argc, char **argv) {
            "existing profile cannot be overwritten by profile import");
     expect(store.setActiveProfile(QStringLiteral("Default")), "original Default profile remains accessible after import");
     expect(store.removeProfile(QStringLiteral("Restored")), "temporary restored profile can be removed cleanly");
+    settings.sync();
     expect(!settings.contains(ProfileStateStore::settingsKey(QStringLiteral("Restored"), QStringLiteral("library/folders"))),
            "deleting a profile removes its saved folder roots");
     QFile::remove(backupPath);
