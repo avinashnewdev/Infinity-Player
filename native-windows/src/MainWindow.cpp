@@ -458,11 +458,12 @@ void MainWindow::addFolderToLibrary(){
  if(!alreadySaved){if(folders.size()>=256){QMessageBox::warning(this,tr("Add folder"),tr("A maximum of 256 saved Library folders is supported for each profile."));return;}folders.append(savedPath);settings.setValue(key,folders);}
  scanFolderIntoLibrary(savedPath);
 }
-void MainWindow::scanFolderIntoLibrary(const QString &folder){
- if(!QDir(folder).exists()){QMessageBox::warning(this,tr("Scan folder"),tr("This folder is no longer available. Remove it from Manage folders or reconnect the drive."));return;}
+void MainWindow::scanFolderIntoLibrary(const QString &folder,QWidget *progressParent){
+ QWidget *dialogParent=progressParent?progressParent:this;
+ if(!QDir(folder).exists()){QMessageBox::warning(dialogParent,tr("Scan folder"),tr("This folder is no longer available. Remove it from Manage folders or reconnect the drive."));return;}
  const QStringList filters{QStringLiteral("*.mp4"),QStringLiteral("*.m4v"),QStringLiteral("*.mkv"),QStringLiteral("*.mov"),QStringLiteral("*.avi"),QStringLiteral("*.wmv"),QStringLiteral("*.webm"),QStringLiteral("*.ts"),QStringLiteral("*.m2ts"),QStringLiteral("*.mp3"),QStringLiteral("*.m4a"),QStringLiteral("*.aac"),QStringLiteral("*.flac"),QStringLiteral("*.wav"),QStringLiteral("*.ogg"),QStringLiteral("*.opus"),QStringLiteral("*.wma"),QStringLiteral("*.aiff")};
  std::atomic_bool cancelled{false};
- QProgressDialog progress(tr("Scanning media files…"),tr("Cancel"),0,10001,this);
+ QProgressDialog progress(tr("Scanning media files…"),tr("Cancel"),0,10001,dialogParent);
  progress.setWindowModality(Qt::WindowModal);progress.setMinimumDuration(300);progress.setValue(0);
  QFutureWatcher<QStringList> watcher;
  connect(&progress,&QProgressDialog::canceled,&progress,[&cancelled]{cancelled.store(true);});
@@ -514,7 +515,7 @@ void MainWindow::manageLibraryFolders(){
  connect(add,&QPushButton::clicked,&dialog,[this,&dialog]{dialog.accept();QTimer::singleShot(0,this,[this]{addFolderToLibrary();});});
  connect(rescan,&QPushButton::clicked,&dialog,[this,list]{
   if(!list->currentItem())return;
-  scanFolderIntoLibrary(list->currentItem()->data(Qt::UserRole).toString());
+  scanFolderIntoLibrary(list->currentItem()->data(Qt::UserRole).toString(),&dialog);
  });
  connect(forget,&QPushButton::clicked,&dialog,[this,list,key,&refresh]{
   if(!list->currentItem())return;
