@@ -27,8 +27,8 @@ QString redactSensitiveData(const QString &text) {
     // Non-Bearer Authorization values (for example Basic credentials) are also
     // sensitive. The negative lookahead keeps the already-redacted Bearer marker.
     static const QRegularExpression authorizationCredentials(
-        QStringLiteral(R"((?i)\b(authorization|proxy-authorization)\b(\s*[:=]\s*)(?!Bearer\s+\[REDACTED\])([^\s,;"'<>]+))"));
-    safe.replace(authorizationCredentials, QStringLiteral(R"(\1\2[REDACTED])"));
+        QStringLiteral(R"(((?i)\b(?:authorization|proxy-authorization)\b\s*[:=]\s*)(?!Bearer\s+\[REDACTED\])([^\r\n,;"'<>]+))"));
+    safe.replace(authorizationCredentials, QStringLiteral(R"(\1[REDACTED])"));
 
     // Cover secrets printed outside URLs, including environment/config values.
     static const QRegularExpression namedSecrets(
