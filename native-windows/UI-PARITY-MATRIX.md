@@ -31,9 +31,9 @@ This is an engineering gap list, not a completion claim. The original web/PWA br
 | Area | Automated evidence | Real-device evidence still required |
 |---|---|---|
 | Qt/C++ build | Windows Release build passed in [Native Windows build #448](https://github.com/avinashnewdev/Infinity-Player/actions/runs/49292763439) | Run and operate on a clean Windows 11 x64 PC |
-| Code security | CodeQL C++ analysis and review steps passed in run #403 | Review dependency advisories and release SBOM; this is not a full security certification |
+| Code security | CodeQL C++ analysis and findings review passed in run #448 | Review dependency advisories and release SBOM; this is not a full security certification |
 | M3U / XMLTV / YouTube / LRC contracts | Existing checks passed in run #448; folder browsing, URL-aware filters and profile safety contracts also passed | Real playlists, provider streams, live EPG and real YouTube DASH playback |
-| HLS / HEVC | Synthetic HLS/AAC and HEVC software decode smoke tests passed in run #403 | Real IPTV streams, alternate audio renditions, Main/Main10 samples and audio output on target hardware |
+| HLS / HEVC | Synthetic HLS/AAC and HEVC software-decode smoke tests passed in run #448 | Real IPTV streams, alternate audio renditions, Main/Main10 samples and audio output on target hardware |
 | YouTube captions / DASH | Best-effort resolver smoke step and source contracts passed in run #448; these do not prove real DASH synchronization or caption timing | Real playback, audio/video synchronization, resolution switching and caption timing |
 | GPU hardware decoding | Build supports automatic/hardware decode request and software-only mode | Record actual decoder path, GPU model, driver, codec profile, bit depth and chroma format |
 | Installer | CI silently installed, launched and uninstalled package in run #448 | Clean Windows 11 acceptance with real playback and no preinstalled developer SDK |
