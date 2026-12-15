@@ -455,7 +455,7 @@ void MainWindow::addFolderToLibrary(){
   if(existing==savedPath){alreadySaved=true;break;}
 #endif
  }
- if(!alreadySaved){folders.append(savedPath);settings.setValue(key,folders);}
+ if(!alreadySaved){if(folders.size()>=256){QMessageBox::warning(this,tr("Add folder"),tr("A maximum of 256 saved Library folders is supported for each profile."));return;}folders.append(savedPath);settings.setValue(key,folders);}
  scanFolderIntoLibrary(savedPath);
 }
 void MainWindow::scanFolderIntoLibrary(const QString &folder){
