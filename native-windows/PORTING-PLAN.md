@@ -37,6 +37,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 - The native shell uses the original Infinity Player SVG logo, rounded translucent glass-inspired Qt theme, persistent playback bar, and five-second fullscreen control/cursor auto-hide; the Windows executable is built with the GUI subsystem and CI verifies the PE subsystem value.
 - Network/live stream caching and generic libVLC stream error reporting.
 - Windows GitHub Actions build, Qt/libVLC deployment, portable ZIP, Inno Setup installer and runtime dependency SHA-256 manifest; public artifact upload is gated until the dependency licensing audit is cleared.
+- Local same-name `.lrc`, `.srt`, `.vtt` and `.txt` lyrics plus a manual lyrics picker for local/online media; LRC/SRT/WebVTT use a shared timestamp parser, static TXT is not given fake timing, UTF-8/BOM input and a 2 MB cap are enforced, and dedicated Qt parser regression tests are registered.
 - Third-party notices and a manual test matrix are included in the package.
 
 ## Remaining implementation work
