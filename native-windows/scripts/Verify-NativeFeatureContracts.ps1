@@ -65,6 +65,7 @@ $checks = @(
   @{ Name="Profile import validates and restores folder roots without scanning"; Pattern='(?s)libraryFoldersValue.*QDir::isAbsolutePath.*settings\.setValue\(ProfileStateStore::settingsKey\(clean, QStringLiteral\("library/folders"\)\), libraryFolders\)'; Text=$store },
   @{ Name="Deleting a profile removes its profile-scoped settings"; Pattern='ProfileStateStore::settingsKey\(storedName, QString\(\)\)'; Text=$store },
   @{ Name="Folder re-scan preserves bounded and cancellable background indexing"; Pattern='(?s)void MainWindow::scanFolderIntoLibrary.*found\.size\(\)<10000.*cancelled\.load\(\)'; Text=$main },
+  @{ Name="Rescan progress is parented to the active Library folders dialog"; Pattern='(?s)scanFolderIntoLibrary\(const QString &folder,QWidget \*progressParent\).*dialogParent=progressParent\?progressParent:this.*QProgressDialog progress.*dialogParent'; Text=$main },
   @{ Name="Master Search supports Library, Recent and Favourite source scopes"; Pattern='scopeFilter->addItem.*Recently played.*Favourites'; Text=$main },
   @{ Name="Master Search source scope selects profile-isolated data sources"; Pattern='(?s)scope==QStringLiteral\("library"\).*m_library\.libraryItems.*scope==QStringLiteral\("recent"\).*historyItems.*favouriteItems'; Text=$main },
   @{ Name="Audio and Video library pages use shared URL-aware media type matching"; Pattern='(?s)MediaLibraryQuery::matchesMediaType\(p,QStringLiteral\("audio"\)\).*MediaLibraryQuery::matchesMediaType\(p,QStringLiteral\("video"\)\)'; Text=$main },
