@@ -1,4 +1,5 @@
 #include "LibraryStore.h"
+#include "ProfileStateStore.h"
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -160,6 +161,8 @@ bool LibraryStore::removeProfile(const QString &name) {
     const QString avatar = settings.value(QStringLiteral("avatar")).toString();
     settings.endGroup();
     settings.remove(metadataGroup);
+    // Remove profile-scoped resume/folder settings when the profile is deleted.
+    settings.remove(ProfileStateStore::settingsKey(storedName, QString()));
 
     // Only delete avatar files owned by this application. Never remove an
     // arbitrary external file path that may have been selected as the source.
@@ -284,6 +287,19 @@ bool LibraryStore::exportActiveProfileBackup(const QString &filePath) const {
     backup.insert(QStringLiteral("savedPlaylists"), savedPlaylistsObject);
     backup.insert(QStringLiteral("metadata"), metadata);
 
+    const QStringList savedFolderRoots = settings.value(
+        ProfileStateStore::settingsKey(activeProfile(), QStringLiteral("library/folders"))).toStringList();
+    if (savedFolderRoots.size() > 256)
+        return false;
+    QJsonArray libraryFolders;
+    for (const QString &folder : savedFolderRoots) {
+        const QString cleanFolder = QDir::cleanPath(folder.trimmed());
+        if (cleanFolder.isEmpty() || cleanFolder.size() > 8192 || !QDir::isAbsolutePath(cleanFolder))
+            return false;
+        libraryFolders.append(cleanFolder);
+    }
+    backup.insert(QStringLiteral("libraryFolders"), libraryFolders);
+
     const QByteArray bytes = QJsonDocument(backup).toJson(QJsonDocument::Indented);
     if (bytes.size() > 20 * 1024 * 1024)
         return false;
@@ -383,6 +399,30 @@ bool LibraryStore::importProfileBackup(const QString &filePath, const QString &n
         }
     }
 
+    QStringList libraryFolders;
+    const QJsonValue libraryFoldersValue = backup.value(QStringLiteral("libraryFolders"));
+    if (!libraryFoldersValue.isUndefined()) {
+        if (!libraryFoldersValue.isArray() || libraryFoldersValue.toArray().size() > 256)
+            return false;
+        QSet<QString> uniqueFolders;
+        for (const QJsonValue &entry : libraryFoldersValue.toArray()) {
+            if (!entry.isString())
+                return false;
+            const QString folder = QDir::cleanPath(entry.toString().trimmed());
+            if (folder.isEmpty() || folder.size() > 8192 || !QDir::isAbsolutePath(folder))
+                return false;
+#ifdef Q_OS_WIN
+            const QString identity = folder.toCaseFolded();
+#else
+            const QString identity = folder;
+#endif
+            if (!uniqueFolders.contains(identity)) {
+                uniqueFolders.insert(identity);
+                libraryFolders.append(folder);
+            }
+        }
+    }
+
     const QJsonObject metadata = backup.value(QStringLiteral("metadata")).toObject();
     const QString displayName = metadata.value(QStringLiteral("displayName")).toString(clean).left(128);
     const QString bio = metadata.value(QStringLiteral("bio")).toString().left(4096);
@@ -458,6 +498,7 @@ bool LibraryStore::importProfileBackup(const QString &filePath, const QString &n
     names.append(clean);
     settings.setValue(QStringLiteral("profiles/names"), names);
     settings.setValue(QStringLiteral("profiles/active"), clean);
+    settings.setValue(ProfileStateStore::settingsKey(clean, QStringLiteral("library/folders")), libraryFolders);
     settings.beginGroup(QStringLiteral("profiles/metadata/") + clean);
     settings.setValue(QStringLiteral("displayName"), displayName);
     settings.setValue(QStringLiteral("bio"), bio);
@@ -469,6 +510,7 @@ bool LibraryStore::importProfileBackup(const QString &filePath, const QString &n
     settings.sync();
     if (settings.status() != QSettings::NoError) {
         settings.remove(QStringLiteral("profiles/metadata/") + clean);
+        settings.remove(ProfileStateStore::settingsKey(clean, QString()));
         QStringList restoredNames = profiles();
         restoredNames.removeAll(clean);
         settings.setValue(QStringLiteral("profiles/names"), restoredNames);
