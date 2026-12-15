@@ -191,7 +191,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
  auto *mini=new QPushButton(tr("Mini Player"),root);mini->setToolTip(tr("Open a compact always-on-top video player"));connect(mini,&QPushButton::clicked,this,&MainWindow::openMiniPlayer);top->addWidget(mini);auto *full=new QPushButton(tr("Fullscreen"),root);connect(full,&QPushButton::clicked,this,&MainWindow::toggleFullscreen);top->addWidget(full);layout->addLayout(top);
  m_videoSurface=new QWidget(root);m_videoSurface->setObjectName(QStringLiteral("videoSurface"));m_videoSurface->setAttribute(Qt::WA_NativeWindow);m_videoSurface->setMinimumHeight(300);layout->addWidget(m_videoSurface,1);
  auto *nowPlayingExtras=new QHBoxLayout; m_artworkLabel=new QLabel(root);m_artworkLabel->setFixedSize(88,88);m_artworkLabel->setAlignment(Qt::AlignCenter);m_artworkLabel->setText(tr("Artwork"));m_artworkLabel->setStyleSheet(QStringLiteral("background:rgba(127,127,127,0.12);border-radius:8px;"));nowPlayingExtras->addWidget(m_artworkLabel);
- m_lyricsLabel=new QLabel(tr("Lyrics will appear here when a matching .lrc file is found."),root);m_lyricsLabel->setWordWrap(true);m_lyricsLabel->setAlignment(Qt::AlignVCenter|Qt::AlignLeft);m_lyricsLabel->setMinimumHeight(64);m_lyricsLabel->setStyleSheet(QStringLiteral("font-size:16px;font-weight:600;padding:8px;"));nowPlayingExtras->addWidget(m_lyricsLabel,1);layout->addLayout(nowPlayingExtras);
+ m_lyricsLabel=new QLabel(tr("Lyrics will appear here when a matching .lrc file is found."),root);m_lyricsLabel->setWordWrap(true);m_lyricsLabel->setAlignment(Qt::AlignVCenter|Qt::AlignLeft);m_lyricsLabel->setMinimumHeight(64);m_lyricsLabel->setStyleSheet(QStringLiteral("font-size:16px;font-weight:600;padding:8px;"));nowPlayingExtras->addWidget(m_lyricsLabel,1);auto *loadLyrics=new QPushButton(tr("Load lyrics…"),root);loadLyrics->setToolTip(tr("Choose a synchronized .lrc file for local or online playback"));connect(loadLyrics,&QPushButton::clicked,this,&MainWindow::chooseLyricsFile);nowPlayingExtras->addWidget(loadLyrics);layout->addLayout(nowPlayingExtras);
  m_lyricsTimer=new QTimer(this);m_lyricsTimer->setInterval(250);connect(m_lyricsTimer,&QTimer::timeout,this,&MainWindow::refreshSynchronizedLyrics);m_lyricsTimer->start();
  m_seek=new QSlider(Qt::Horizontal,root);m_seek->setRange(0,1000);connect(m_seek,&QSlider::sliderPressed,this,[this]{m_userSeeking=true;});
  connect(m_seek,&QSlider::sliderReleased,this,[this]{if(m_media->duration()>0)m_media->seek(m_media->duration()*m_seek->value()/1000);m_userSeeking=false;});layout->addWidget(m_seek);
@@ -644,6 +644,39 @@ void MainWindow::openEqualizer(){
  buttons->addWidget(reset);buttons->addWidget(savePreset);buttons->addWidget(deletePreset);buttons->addStretch();auto *close=new QPushButton(tr("Close"),&dialog);connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);buttons->addWidget(close);layout->addLayout(buttons);
  dialog.exec();
 }
+void MainWindow::chooseLyricsFile(){
+ const QString path=QFileDialog::getOpenFileName(this,tr("Load synchronized lyrics"),QDir::homePath(),tr("LRC lyrics (*.lrc);;All files (*)"));
+ if(!path.isEmpty())loadLyricsFile(path);
+}
+void MainWindow::loadLyricsFile(const QString &path){
+ m_lyricsLines.clear();
+ if(!m_lyricsLabel)return;
+ const QFileInfo info(path);
+ if(!info.exists()||!info.isFile()){m_lyricsLabel->setText(tr("Selected lyrics file is not available."));return;}
+ if(info.size()>2*1024*1024){m_lyricsLabel->setText(tr("Lyrics file exceeds the 2 MB safety limit."));return;}
+ QFile lyrics(path);
+ if(!lyrics.open(QIODevice::ReadOnly|QIODevice::Text)){m_lyricsLabel->setText(tr("Could not read the selected lyrics file."));return;}
+ const QByteArray bytes=lyrics.read(2*1024*1024+1);
+ lyrics.close();
+ if(bytes.size()>2*1024*1024){m_lyricsLabel->setText(tr("Lyrics file exceeds the 2 MB safety limit."));return;}
+ QString content=QString::fromUtf8(bytes);
+ if(!content.isEmpty()&&content.front()==QChar::ByteOrderMark)content.remove(0,1);
+ static const QRegularExpression timestamp(QStringLiteral("\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?\\]"));
+ for(const QString &line:content.split(QRegularExpression(QStringLiteral("[\\r\\n]+")),Qt::SkipEmptyParts)){
+  auto it=timestamp.globalMatch(line);QString lyricText=line;QVector<qint64> times;
+  while(it.hasNext()){
+   const auto match=it.next();const qint64 minutes=match.captured(1).toLongLong(),seconds=match.captured(2).toLongLong();
+   QString fraction=match.captured(3);while(fraction.size()<3)fraction.append(QLatin1Char('0'));
+   const qint64 milliseconds=fraction.isEmpty()?0:fraction.left(3).toLongLong();
+   times.append((minutes*60+seconds)*1000+milliseconds);
+  }
+  lyricText.remove(timestamp);lyricText=lyricText.trimmed();if(lyricText.isEmpty())continue;
+  for(qint64 time:times)m_lyricsLines.append(qMakePair(time,lyricText));
+ }
+ std::sort(m_lyricsLines.begin(),m_lyricsLines.end(),[](const QPair<qint64,QString> &a,const QPair<qint64,QString> &b){return a.first<b.first;});
+ if(m_lyricsLines.isEmpty())m_lyricsLabel->setText(tr("No timestamped lyrics found in %1.").arg(info.fileName()));
+ else refreshSynchronizedLyrics();
+}
 void MainWindow::loadNowPlayingMetadata(const QString &location){
  m_lyricsLines.clear();if(m_lyricsLabel)m_lyricsLabel->setText(tr("Lyrics will appear here when a matching .lrc file is found."));
  if(m_artworkLabel){m_artworkLabel->setPixmap(QPixmap());m_artworkLabel->setText(tr("Artwork"));}
@@ -660,19 +693,7 @@ void MainWindow::loadNowPlayingMetadata(const QString &location){
   if(!icon.isNull()&&m_artworkLabel){m_artworkLabel->setPixmap(icon.pixmap(m_artworkLabel->size()));sidecarArtworkLoaded=true;break;}
  }
  if(!sidecarArtworkLoaded)loadEmbeddedArtwork(location,3);
- const QString lrcPath=directory+QLatin1Char('/')+base+QStringLiteral(".lrc");QFile lyrics(lrcPath);if(!lyrics.open(QIODevice::ReadOnly|QIODevice::Text))return;
- if(lyrics.size()>2*1024*1024){lyrics.close();m_lyricsLabel->setText(tr("Lyrics file exceeds the 2 MB safety limit."));return;}
- const QString content=QString::fromUtf8(lyrics.readAll());lyrics.close();
- static const QRegularExpression timestamp(QStringLiteral("\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?\\]"));
- for(const QString &line:content.split(QRegularExpression(QStringLiteral("[\\r\\n]+")),Qt::SkipEmptyParts)){
-  auto it=timestamp.globalMatch(line);QString text=line;QVector<qint64> times;
-  while(it.hasNext()){const auto match=it.next();const qint64 minutes=match.captured(1).toLongLong(),seconds=match.captured(2).toLongLong();QString fraction=match.captured(3);while(fraction.size()<3)fraction.append(QLatin1Char('0'));const qint64 milliseconds=fraction.isEmpty()?0:fraction.left(3).toLongLong();times.append((minutes*60+seconds)*1000+milliseconds);}
-  text.remove(timestamp);text=text.trimmed();if(text.isEmpty())continue;
-  for(qint64 time:times)m_lyricsLines.append(qMakePair(time,text));
- }
- std::sort(m_lyricsLines.begin(),m_lyricsLines.end(),[](const QPair<qint64,QString> &a,const QPair<qint64,QString> &b){return a.first<b.first;});
- if(m_lyricsLines.isEmpty())m_lyricsLabel->setText(tr("No timestamped lyrics found in the matching .lrc file."));
- else refreshSynchronizedLyrics();
+ const QString lrcPath=directory+QLatin1Char('/')+base+QStringLiteral(".lrc");if(QFileInfo::exists(lrcPath))loadLyricsFile(lrcPath);
 }
 
 void MainWindow::loadEmbeddedArtwork(const QString &location,int attemptsRemaining){
