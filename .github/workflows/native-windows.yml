@@ -254,7 +254,7 @@ jobs:
           Copy-Item "native-windows/DENO-NOTICE.md" "native-windows/build/Release/DENO-NOTICE.md"
 
       - name: Sign native player executable
-        if: vars.ENABLE_NATIVE_CODE_SIGNING == 'true'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/native-windows' && vars.ENABLE_NATIVE_CODE_SIGNING == 'true'
         shell: pwsh
         env:
           CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CODESIGN_CERTIFICATE_BASE64 }}
@@ -302,7 +302,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
 
       - name: Sign Windows installer
-        if: vars.ENABLE_NATIVE_CODE_SIGNING == 'true'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/native-windows' && vars.ENABLE_NATIVE_CODE_SIGNING == 'true'
         shell: pwsh
         env:
           CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CODESIGN_CERTIFICATE_BASE64 }}
