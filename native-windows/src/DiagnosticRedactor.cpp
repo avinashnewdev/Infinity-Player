@@ -1,41 +1,65 @@
 #include "DiagnosticRedactor.h"
 
+#include <QPair>
 #include <QRegularExpression>
+#include <QVector>
+
+namespace {
+
+void replaceCapturedValues(QString &text,
+                           const QRegularExpression &expression,
+                           int captureGroup,
+                           const QString &replacement = QStringLiteral("[REDACTED]")) {
+    QVector<QPair<int, int>> ranges;
+    auto matches = expression.globalMatch(text);
+    while (matches.hasNext()) {
+        const QRegularExpressionMatch match = matches.next();
+        const int start = match.capturedStart(captureGroup);
+        const int length = match.capturedLength(captureGroup);
+        if (start >= 0 && length > 0)
+            ranges.append(qMakePair(start, length));
+    }
+
+    // Replace from right to left so earlier match offsets remain valid.
+    for (int index = ranges.size() - 1; index >= 0; --index)
+        text.replace(ranges.at(index).first, ranges.at(index).second, replacement);
+}
+
+} // namespace
 
 namespace DiagnosticRedactor {
 
 QString redactSensitiveData(const QString &text) {
     QString safe = text;
 
-    // Keep only the URL scheme; never retain embedded user-info credentials.
+    // Replace only URL user-info, preserving the scheme and host.
     static const QRegularExpression urlCredentials(
-        QStringLiteral(R"(([A-Za-z][A-Za-z0-9+.-]*://)[^/\s@]+@)"),
+        QStringLiteral(R"(([A-Za-z][A-Za-z0-9+.-]*://)([^/\s@]+)@)"),
         QRegularExpression::CaseInsensitiveOption);
-    safe.replace(urlCredentials, QStringLiteral(R"(\1[REDACTED]@)"));
+    replaceCapturedValues(safe, urlCredentials, 2);
 
-    // Keep the parameter name and equals sign, but replace its entire value.
-    // Signed CDN URLs may put credentials in any query parameter.
+    // Preserve query parameter names and replace each complete value.
     static const QRegularExpression queryValues(
-        QStringLiteral(R"(([?&][^=&#\s"'<>]+=)[^&#\s"'<>]*)"));
-    safe.replace(queryValues, QStringLiteral(R"(\1[REDACTED])"));
+        QStringLiteral(R"(([?&][^=&#\s"'<>]+=)([^&#\s"'<>]*))"));
+    replaceCapturedValues(safe, queryValues, 2);
 
-    // Mask entire Authorization headers (including Bearer and Basic schemes).
+    // Mask the value after Authorization or Proxy-Authorization, regardless of scheme.
     static const QRegularExpression authorizationValues(
-        QStringLiteral(R"((\b(?:authorization|proxy-authorization)\b\s*[:=]\s*)[^\r\n]*)"),
+        QStringLiteral(R"((\b(?:authorization|proxy-authorization)\b\s*[:=]\s*)([^\r\n]*))"),
         QRegularExpression::CaseInsensitiveOption);
-    safe.replace(authorizationValues, QStringLiteral(R"(\1[REDACTED])"));
+    replaceCapturedValues(safe, authorizationValues, 2);
 
-    // Also cover bearer tokens logged outside an Authorization header.
+    // Also cover Bearer tokens printed outside an Authorization header.
     static const QRegularExpression bearerCredentials(
-        QStringLiteral(R"((\bBearer\s+)\S+)"),
+        QStringLiteral(R"((\bBearer\s+)(\S+))"),
         QRegularExpression::CaseInsensitiveOption);
-    safe.replace(bearerCredentials, QStringLiteral(R"(\1[REDACTED])"));
+    replaceCapturedValues(safe, bearerCredentials, 2);
 
     // Cover secrets printed outside URLs, including environment/config values.
     static const QRegularExpression namedSecrets(
-        QStringLiteral(R"((\b(cookie|set-cookie|access[_-]?token|refresh[_-]?token|api[_-]?key|token|password|passwd|secret|session[_-]?id)\b\s*[:=]\s*)[^\s,;]+)"),
+        QStringLiteral(R"((\b(?:cookie|set-cookie|access[_-]?token|refresh[_-]?token|api[_-]?key|token|password|passwd|secret|session[_-]?id)\b\s*[:=]\s*)([^\s,;]+))"),
         QRegularExpression::CaseInsensitiveOption);
-    safe.replace(namedSecrets, QStringLiteral(R"(\1[REDACTED])"));
+    replaceCapturedValues(safe, namedSecrets, 2);
 
     return safe;
 }
