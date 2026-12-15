@@ -23,7 +23,7 @@ install(TARGETS InfinityPlayer RUNTIME DESTINATION .)
 
 include(CTest)
 if(BUILD_TESTING)
-  add_executable(LibraryStoreTests tests/LibraryStoreTests.cpp src/LibraryStore.cpp src/LibraryStore.h)
+  add_executable(LibraryStoreTests tests/LibraryStoreTests.cpp src/LibraryStore.cpp src/LibraryStore.h src/ProfileStateStore.cpp src/ProfileStateStore.h)
   target_include_directories(LibraryStoreTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
   target_link_libraries(LibraryStoreTests PRIVATE Qt6::Core Qt6::Gui)
   add_test(NAME LibraryStoreTests COMMAND LibraryStoreTests)
