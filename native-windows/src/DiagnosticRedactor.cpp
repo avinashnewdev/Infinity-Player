@@ -19,13 +19,20 @@ QString redactSensitiveData(const QString &text) {
         QStringLiteral(R"(([?&][^=&#\s"'<>]+)=([^&#\s"'<>]*))"));
     safe.replace(queryValues, QStringLiteral(R"(\1=[REDACTED])"));
 
-    // Cover secrets printed outside URLs, including environment/config values.
+    // Preserve the authentication scheme for readability while masking its token.
     static const QRegularExpression bearerCredentials(
-        QStringLiteral(R"((?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*)"));
-    safe.replace(bearerCredentials, QStringLiteral("Bearer [REDACTED]"));
+        QStringLiteral(R"(((?i)\bBearer\s+)[A-Za-z0-9._~+/-]+=*)"));
+    safe.replace(bearerCredentials, QStringLiteral(R"(\1[REDACTED])"));
 
+    // Non-Bearer Authorization values (for example Basic credentials) are also
+    // sensitive. The negative lookahead keeps the already-redacted Bearer marker.
+    static const QRegularExpression authorizationCredentials(
+        QStringLiteral(R"((?i)\b(authorization|proxy-authorization)\b(\s*[:=]\s*)(?!Bearer\s+\[REDACTED\])([^\s,;"'<>]+))"));
+    safe.replace(authorizationCredentials, QStringLiteral(R"(\1\2[REDACTED])"));
+
+    // Cover secrets printed outside URLs, including environment/config values.
     static const QRegularExpression namedSecrets(
-        QStringLiteral(R"((?i)\b(authorization|proxy-authorization|cookie|set-cookie|access[_-]?token|refresh[_-]?token|api[_-]?key|token|password|passwd|secret|session[_-]?id)\b(\s*[:=]\s*)([^\s,;"'<>]+))"));
+        QStringLiteral(R"((?i)\b(cookie|set-cookie|access[_-]?token|refresh[_-]?token|api[_-]?key|token|password|passwd|secret|session[_-]?id)\b(\s*[:=]\s*)([^\s,;"'<>]+))"));
     safe.replace(namedSecrets, QStringLiteral(R"(\1\2[REDACTED])"));
 
     return safe;
