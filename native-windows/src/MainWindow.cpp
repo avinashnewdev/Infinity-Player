@@ -6,6 +6,7 @@
 #include "ProfileStateStore.h"
 #include "MediaLibraryQuery.h"
 #include "LyricsParser.h"
+#include "XmltvTimeParser.h"
 #include <QMenu>
 #include <QCheckBox>
 #include <QAbstractItemModel>
@@ -887,13 +888,7 @@ void MainWindow::importXmltvEpg(){
  QXmlStreamReader xml(&file);QMap<QString,QString> channels;
  struct Programme{QDateTime start;QDateTime stop;QString channel;QString title;QString description;};
  QList<Programme> programmes;const QDateTime now=QDateTime::currentDateTimeUtc();
- auto parseXmltvTime=[](const QString &value)->QDateTime{
-  static const QRegularExpression pattern(QStringLiteral("^(\\d{14})(?:\\s*([+-])(\\d{2})(\\d{2}))?"));
-  const auto match=pattern.match(value.trimmed());if(!match.hasMatch())return {};
-  QDateTime date=QDateTime::fromString(match.captured(1),QStringLiteral("yyyyMMddHHmmss"));if(!date.isValid())return {};date.setTimeSpec(Qt::UTC);
-  if(!match.captured(2).isEmpty()){const int offset=(match.captured(3).toInt()*60+match.captured(4).toInt())*60;date=date.addSecs(match.captured(2)==QStringLiteral("+")?-offset:offset);}
-  return date;
- };
+ auto parseXmltvTime=[](const QString &value)->QDateTime{return XmltvTimeParser::parseUtc(value);};
 
  while(!xml.atEnd()){
   xml.readNext();if(!xml.isStartElement())continue;
