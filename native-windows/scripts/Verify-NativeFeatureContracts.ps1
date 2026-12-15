@@ -58,6 +58,7 @@ $checks = @(
   @{ Name="Folder indexing uses background worker"; Pattern='(?s)QFutureWatcher.*QtConcurrent::run.*cancelled'; Text=$main },
   @{ Name="Folder indexing supports cancellation"; Pattern='QProgressDialog.*canceled.*cancelled.store\(true\)'; Text=$main },
   @{ Name="Saved library folder roots are isolated by active profile"; Pattern='ProfileStateStore::settingsKey\(m_library\.activeProfile\(\),QStringLiteral\("library/folders"\)\)'; Text=$main },
+  @{ Name="Saved library folder list is bounded per profile"; Pattern='folders\.size\(\)>=256.*maximum of 256 saved Library folders'; Text=$main },
   @{ Name="Library manager exposes the saved folder manager without adding a toolbar control"; Pattern='(?s)void MainWindow::showLibraryManager.*Manage folders….*manageLibraryFolders'; Text=$main },
   @{ Name="Library folder manager supports manual re-scan and forget"; Pattern='(?s)void MainWindow::manageLibraryFolders.*scanFolderIntoLibrary.*Forget selected.*Existing Library entries and files will not be deleted'; Text=$main },
   @{ Name="Profile export includes saved library folder roots"; Pattern='(?s)ProfileStateStore::settingsKey\(activeProfile\(\), QStringLiteral\("library/folders"\)\).*libraryFolders.*insert\(QStringLiteral\("libraryFolders"\)\)'; Text=$store },
