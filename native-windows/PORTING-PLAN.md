@@ -38,7 +38,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 - The native shell uses the original Infinity Player SVG logo, rounded translucent glass-inspired Qt theme, persistent playback bar, and five-second fullscreen control/cursor auto-hide; the Windows executable is built with the GUI subsystem and CI verifies the PE subsystem value.
 - Network/live stream caching and generic libVLC stream error reporting.
 - Windows GitHub Actions build, Qt/libVLC deployment, portable ZIP, Inno Setup installer and runtime dependency SHA-256 manifest; public artifact upload is gated until the dependency licensing audit is cleared.
-- Local same-name `.lrc`, `.srt`, `.vtt` and `.txt` lyrics plus a manual lyrics picker for local/online media; LRC/SRT/WebVTT use a shared timestamp parser, static TXT is not given fake timing, UTF-8/BOM input and a 2 MB cap are enforced, and dedicated Qt parser regression tests are registered.
+- Local same-name `.lrc`, `.srt`, `.vtt` and `.txt` lyrics; a manual picker; and LRCLIB online search/fetch for the current track. The online client uses HTTPS, a descriptive User-Agent, bounded requests/responses, response validation and Retry-After messaging. Synchronized LRC is preferred; plain text remains untimed. Local parser and online-client Qt regression tests are registered.
 - Third-party notices and a manual test matrix are included in the package.
 
 ## Remaining implementation work
@@ -49,10 +49,11 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 4. **Audio/visualizer:** verify equalizer, spectrum module and audio output against real local and network audio.
 5. **Video controls:** verify zoom, crop, aspect ratio, fullscreen and remaining original player functions on target hardware.
 6. **Online video:** add separate DASH audio/video merging and robust handling of upstream extractor changes. Optional English/Hindi subtitle-only download and muxed-format quality selection are implemented. The resolver is an external yt-dlp helper, not an official YouTube API integration; complete terms/licensing review before public distribution.
-7. **HEVC:** test known-good HEVC Main/Main10 files in software-only and automatic hardware modes. Record GPU, driver, bit depth, chroma format and actual decoder path.
-8. **Windows 11:** install the final installer on a clean Windows 11 x64 machine, launch it, play local and network media, verify uninstall and test the portable ZIP from a non-admin folder.
-9. **Licensing:** complete the exact Qt module, libVLC, VLC plugin, FFmpeg and codec inventory. Exclude GPL-only plugins if the app is to remain proprietary, or choose a compatible licensing route. Review H.264/HEVC patent obligations by distribution territory.
-10. **Release:** only after all above gates pass, create signed release packages and the private TXT completion report.
+7. **Lyrics acceptance:** validate LRCLIB search, correct recording selection, synchronized LRC at real playback positions, plain-text fallback, instrumental/no-match responses and provider rate limits on Windows 11; compare cue edge cases with the original HTML player.
+8. **HEVC:** test known-good HEVC Main/Main10 files in software-only and automatic hardware modes. Record GPU, driver, bit depth, chroma format and actual decoder path.
+9. **Windows 11:** install the final installer on a clean Windows 11 x64 machine, launch it, play local and network media, verify uninstall and test the portable ZIP from a non-admin folder.
+10. **Licensing:** complete the exact Qt module, libVLC, VLC plugin, FFmpeg and codec inventory. Exclude GPL-only plugins if the app is to remain proprietary, or choose a compatible licensing route. Review H.264/HEVC patent obligations by distribution territory.
+11. **Release:** only after all above gates pass, create signed release packages and the private TXT completion report.
 
 ## Acceptance criteria
 
