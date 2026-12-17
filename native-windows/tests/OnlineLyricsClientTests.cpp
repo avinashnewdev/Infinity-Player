@@ -25,7 +25,7 @@ int main(int argc, char **argv)
     expect(QUrlQuery(search).queryItemValue(QStringLiteral("q")) == QStringLiteral("Still Alive Portal"),
            "Search query must be URL encoded and recoverable");
 
-    expect(!OnlineLyricsClient::lyricsUrl(0).isValid(), "Invalid record IDs must not create a fetch URL");
+    expect(OnlineLyricsClient::lyricsUrl(0).isEmpty(), "Invalid record IDs must not create a fetch URL");
     expect(OnlineLyricsClient::lyricsUrl(42).path() == QStringLiteral("/api/get/42"),
            "Fetch URL must use the stable ID endpoint");
 
@@ -69,6 +69,11 @@ int main(int argc, char **argv)
     const QByteArray instrumentalRecord = R"({"id":46,"instrumental":true,"plainLyrics":null,"syncedLyrics":null})";
     expect(!OnlineLyricsClient::parseLyricsRecord(instrumentalRecord, &lyrics, &format, &error),
            "Instrumental records must not be presented as lyrics");
+
+    const QByteArray oversizedRecord = QByteArrayLiteral("{\"id\":47,\"instrumental\":false,\"plainLyrics\":\"")
+        + QByteArray(2 * 1024 * 1024 + 1, 'x') + QByteArrayLiteral("\",\"syncedLyrics\":null}");
+    expect(!OnlineLyricsClient::parseLyricsRecord(oversizedRecord, &lyrics, &format, &error),
+           "Lyrics above the 2 MB safety limit must be rejected");
 
     return EXIT_SUCCESS;
 }

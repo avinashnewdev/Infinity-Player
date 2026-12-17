@@ -651,6 +651,7 @@ void MainWindow::openEqualizer(){
 }
 void MainWindow::findOnlineLyrics(){
  if(!m_network||!m_lyricsLabel)return;
+ if(m_currentMediaLocation.trimmed().isEmpty()){QMessageBox::information(this,tr("Find online lyrics"),tr("Start playing a track before searching for its lyrics."));return;}
  const QString mediaLocation=m_currentMediaLocation;
  QUrl mediaUrl(mediaLocation);
  QString defaultQuery=mediaUrl.isLocalFile()
@@ -690,11 +691,11 @@ void MainWindow::findOnlineLyrics(){
   request.setTransferTimeout(15000);
   return request;
  };
- const auto startSearch=[this,&dialog,query,searchButton,results,status,&activeReply,makeRequest](){
+ const auto startSearch=[this,&dialog,query,searchButton,fetchButton,results,status,&activeReply,makeRequest](){
   const QString term=query->text().trimmed();
   if(term.isEmpty()){status->setText(tr("Enter a song title or artist first."));return;}
   if(activeReply){activeReply->abort();activeReply->deleteLater();activeReply=nullptr;}
-  results->clear();
+  results->clear();fetchButton->setEnabled(false);
   searchButton->setEnabled(false);status->setText(tr("Searching LRCLIB…"));
   QNetworkReply *reply=m_network->get(makeRequest(OnlineLyricsClient::searchUrl(term)));
   activeReply=reply;
@@ -709,8 +710,10 @@ void MainWindow::findOnlineLyrics(){
    const bool tooLarge=reply->property("lyricsTooLarge").toBool();
    const QByteArray body=reply->read(2*1024*1024+1);
    const QString networkError=reply->errorString();
+   const QString retryAfter=QString::fromLatin1(reply->rawHeader("Retry-After"));
    reply->deleteLater();
    if(tooLarge||body.size()>2*1024*1024){status->setText(QObject::tr("The search response exceeded the 2 MB safety limit."));return;}
+   if(httpStatus==429||httpStatus==503){status->setText(QObject::tr("LRCLIB is rate-limiting or temporarily busy. Retry after %1 second(s).").arg(retryAfter.isEmpty()?QStringLiteral("a short wait"):retryAfter));return;}
    if(httpStatus!=200||!contentType.contains(QStringLiteral("json"),Qt::CaseInsensitive)){
     status->setText(QObject::tr("Lyrics search failed (HTTP %1): %2").arg(httpStatus).arg(networkError));return;
    }
@@ -750,8 +753,10 @@ void MainWindow::findOnlineLyrics(){
    const bool tooLarge=reply->property("lyricsTooLarge").toBool();
    const QByteArray body=reply->read(2*1024*1024+1);
    const QString networkError=reply->errorString();
+   const QString retryAfter=QString::fromLatin1(reply->rawHeader("Retry-After"));
    reply->deleteLater();
    if(tooLarge||body.size()>2*1024*1024){status->setText(tr("The lyrics response exceeded the 2 MB safety limit."));return;}
+   if(httpStatus==429||httpStatus==503){status->setText(tr("LRCLIB is rate-limiting or temporarily busy. Retry after %1 second(s).").arg(retryAfter.isEmpty()?QStringLiteral("a short wait"):retryAfter));return;}
    if(httpStatus!=200||!contentType.contains(QStringLiteral("json"),Qt::CaseInsensitive)){
     status->setText(tr("Could not fetch lyrics (HTTP %1): %2").arg(httpStatus).arg(networkError));return;
    }
