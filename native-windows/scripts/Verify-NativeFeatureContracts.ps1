@@ -5,11 +5,14 @@ $ErrorActionPreference = "Stop"
 $main = Get-Content (Join-Path $SourceRoot "src/MainWindow.cpp") -Raw
 $header = Get-Content (Join-Path $SourceRoot "src/MainWindow.h") -Raw
 $media = Get-Content (Join-Path $SourceRoot "src/MediaController.cpp") -Raw
+$redactor = Get-Content (Join-Path $SourceRoot "src/DiagnosticRedactor.cpp") -Raw
+$redactorTests = Get-Content (Join-Path $SourceRoot "tests/DiagnosticRedactorTests.cpp") -Raw
 $matcher = Get-Content (Join-Path $SourceRoot "src/EpgChannelMatcher.cpp") -Raw
 $store = Get-Content (Join-Path $SourceRoot "src/LibraryStore.cpp") -Raw
 $assets = Get-Content (Join-Path $SourceRoot "src/ProfileAssetStore.cpp") -Raw
 $profileState = Get-Content (Join-Path $SourceRoot "src/ProfileStateStore.cpp") -Raw
 $query = Get-Content (Join-Path $SourceRoot "src/MediaLibraryQuery.cpp") -Raw
+$xmltvTime = Get-Content (Join-Path $SourceRoot "src/XmltvTimeParser.cpp") -Raw
 $cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
 $installer = Get-Content (Join-Path $SourceRoot "installer/InfinityPlayer.iss") -Raw
 $checks = @(
@@ -24,6 +27,9 @@ $checks = @(
   @{ Name="Remote M3U relative paths use validated final redirect URL"; Pattern='(?s)importM3uUrl.*reply->url\(\).*finalUrl.*finalScheme.*importM3uText\(body,finalUrl'; Text=$main },
   @{ Name="Profile playlist tvg-id persistence"; Pattern='tvgId'; Text=$main },
   @{ Name="XMLTV to M3U channel mapping"; Pattern='matchXmltvChannels'; Text=$main },
+  @{ Name="XMLTV timestamps use the strict UTC timezone parser"; Pattern='parseXmltvTime=.*XmltvTimeParser::parseUtc'; Text=$main },
+  @{ Name="XMLTV timezone parser validates full timestamp and offset ranges"; Pattern='(?s)QDateTime parseUtc.*QDateTime::fromString.*Qt::UTC.*hours > 23.*minutes > 59'; Text=$xmltvTime },
+  @{ Name="XMLTV timezone parser regression tests are registered with CTest"; Pattern='add_test\(NAME XmltvTimeParserTests COMMAND XmltvTimeParserTests\)'; Text=$cmake },
   @{ Name="EPG matcher regression test registered with CTest"; Pattern='add_test\(NAME EpgChannelMatcherTests'; Text=$cmake },
   @{ Name="XMLTV normalized channel-name fallback"; Pattern='(?s)normalizeChannelName.*playlistPathByName'; Text=$matcher },
   @{ Name="Ambiguous duplicate channel names are not auto-matched"; Pattern='ambiguousPlaylistNames'; Text=$matcher },
@@ -35,12 +41,22 @@ $checks = @(
   @{ Name="YouTube playlist extraction has a hard timeout"; Pattern='(?s)resolveYouTubePlaylist.*QTimer::singleShot\(60000,process,\[process\].*process->kill'; Text=$main },
   @{ Name="YouTube extraction retries are bounded"; Pattern='--retries.*--fragment-retries.*--extractor-retries'; Text=$main },
   @{ Name="YouTube quality caps include 1440p and 4K"; Pattern='1440p.*2160p / 4K'; Text=$main },
+  @{ Name="libVLC diagnostic log redacts messages before writing to disk"; Pattern='(?s)DiagnosticRedactor::redactSensitiveData.*safeMessage.*QTextStream'; Text=$media },
+  @{ Name="Diagnostic redactor removes URL user-info, query, authorization and named secrets"; Pattern='(?s)urlCredentials.*queryValues.*authorizationValues.*bearerCredentials.*namedSecrets'; Text=$redactor },
+  @{ Name="Diagnostic redactor regression covers signed URLs and prefixed API hashes"; Pattern='(?s)Signed URL should retain parameter names.*OVDT_TELEGRAM_API_HASH.*Prefixed API hash'; Text=$redactorTests },
+  @{ Name="Diagnostic redactor CTest target is registered"; Pattern='add_test\(NAME DiagnosticRedactorTests COMMAND DiagnosticRedactorTests\)'; Text=$cmake },
   @{ Name="Audio output device enumeration releases native device list"; Pattern='(?s)libvlc_audio_output_device_enum.*libvlc_audio_output_device_list_release'; Text=$media },
   @{ Name="Audio output device selection is persisted by Settings"; Pattern='audio/outputDevice.*setAudioOutputDevice'; Text=$main },
   @{ Name="Selected audio output is reapplied when playback opens"; Pattern='m_audioOutputDeviceId.*libvlc_audio_output_device_set'; Text=$media },
   @{ Name="libVLC external audio slave"; Pattern=':input-slave='; Text=$media },
   @{ Name="LRC sidecar loading"; Pattern='\.lrc'; Text=$main },
   @{ Name="Synchronized lyric timeline"; Pattern='refreshSynchronizedLyrics'; Text=$main },
+  @{ Name="Now Playing exposes manual synchronized LRC selection"; Pattern='(?s)m_lyricsLabel=new QLabel.*Load lyrics….*chooseLyricsFile'; Text=$main },
+  @{ Name="External lyrics loader is bounded, UTF-8 aware and uses the shared parser"; Pattern='(?s)void MainWindow::loadLyricsFile.*setTextFormat\(Qt::PlainText\).*2\*1024\*1024.*QChar::ByteOrderMark.*LyricsParser::parseTimedLyrics'; Text=$main },
+  @{ Name="Manual lyrics chooser supports LRC, SRT, WebVTT and text"; Pattern='(?s)Load lyrics.*SubRip.*WebVTT.*Text lyrics'; Text=$main },
+  @{ Name="Same-name lyric sidecars support LRC, SRT, WebVTT and text"; Pattern='(?s)lyricExtensions.*lrc.*srt.*vtt.*txt.*loadLyricsFile'; Text=$main },
+  @{ Name="Lyrics parser supports SRT and WebVTT cue formats"; Pattern='normalized == QStringLiteral\("srt"\).*normalized == QStringLiteral\("vtt"\)'; Text=(Get-Content (Join-Path $SourceRoot "src/LyricsParser.cpp") -Raw) },
+  @{ Name="Lyrics parser regression tests are registered with CTest"; Pattern='add_test\(NAME LyricsParserTests COMMAND LyricsParserTests\)'; Text=$cmake },
   @{ Name="Embedded artwork metadata is queried through libVLC"; Pattern='libvlc_media_get_meta\(media,libvlc_meta_ArtworkURL\)'; Text=$media },
   @{ Name="Local embedded artwork metadata parse is asynchronous"; Pattern='(?s)libvlc_media_fetch_local.*libvlc_media_parse_with_options\(media,parseFlags,1000\)'; Text=$media },
   @{ Name="Sidecar and embedded artwork use bounded image decoding"; Pattern='(?s)loadNowPlayingMetadata.*8\*1024\*1024.*boundedImageIcon.*loadEmbeddedArtwork'; Text=$main },
@@ -57,6 +73,16 @@ $checks = @(
   @{ Name="Crop geometry preference persistence"; Pattern='video/cropGeometry'; Text=$main },
   @{ Name="Folder indexing uses background worker"; Pattern='(?s)QFutureWatcher.*QtConcurrent::run.*cancelled'; Text=$main },
   @{ Name="Folder indexing supports cancellation"; Pattern='QProgressDialog.*canceled.*cancelled.store\(true\)'; Text=$main },
+  @{ Name="Saved library folder roots are isolated by active profile"; Pattern='ProfileStateStore::settingsKey\(m_library\.activeProfile\(\),QStringLiteral\("library/folders"\)\)'; Text=$main },
+  @{ Name="Saved library folder list is bounded per profile"; Pattern='folders\.size\(\)>=256.*maximum of 256 saved Library folders'; Text=$main },
+  @{ Name="Library manager exposes the saved folder manager without adding a toolbar control"; Pattern='(?s)void MainWindow::showLibraryManager.*Manage folders….*manageLibraryFolders'; Text=$main },
+  @{ Name="Library folder manager supports manual re-scan and forget"; Pattern='(?s)void MainWindow::manageLibraryFolders(?=.*?Forget selected)(?=.*?scanFolderIntoLibrary)(?=.*?Existing Library entries and files will not be deleted)'; Text=$main },
+  @{ Name="Profile export includes saved library folder roots"; Pattern='(?s)QStringList\s+savedFolderRoots\s*=\s*settings\.value\(\s*ProfileStateStore::settingsKey\(activeProfile\(\),\s*QStringLiteral\("library/folders"\)\)\)\.toStringList\(\).*backup\.insert\(QStringLiteral\("libraryFolders"\),\s*libraryFolders\)'; Text=$store },
+  @{ Name="Profile import validates and restores folder roots without scanning"; Pattern='(?s)libraryFoldersValue.*QDir::isAbsolutePath.*settings\.setValue\(ProfileStateStore::settingsKey\(clean, QStringLiteral\("library/folders"\)\), libraryFolders\)'; Text=$store },
+  @{ Name="Deleting a profile removes its profile-scoped settings"; Pattern='ProfileStateStore::settingsKey\(storedName, QString\(\)\)'; Text=$store },
+  @{ Name="Folder re-scan preserves bounded and cancellable background indexing"; Pattern='(?s)void MainWindow::scanFolderIntoLibrary.*found\.size\(\)<10000.*cancelled\.load\(\)'; Text=$main },
+  @{ Name="Rescan progress is parented to the active Library folders dialog"; Pattern='(?s)scanFolderIntoLibrary\(const QString &folder,QWidget \*progressParent\).*dialogParent=progressParent\?progressParent:this.*QProgressDialog progress.*dialogParent'; Text=$main },
+  @{ Name="Rescan callback captures the Library dialog used as progress parent"; Pattern='(?s)connect\(rescan,&QPushButton::clicked,&dialog,\[this,list,&dialog\].*scanFolderIntoLibrary.*,&dialog\)'; Text=$main },
   @{ Name="Master Search supports Library, Recent and Favourite source scopes"; Pattern='scopeFilter->addItem.*Recently played.*Favourites'; Text=$main },
   @{ Name="Master Search source scope selects profile-isolated data sources"; Pattern='(?s)scope==QStringLiteral\("library"\).*m_library\.libraryItems.*scope==QStringLiteral\("recent"\).*historyItems.*favouriteItems'; Text=$main },
   @{ Name="Audio and Video library pages use shared URL-aware media type matching"; Pattern='(?s)MediaLibraryQuery::matchesMediaType\(p,QStringLiteral\("audio"\)\).*MediaLibraryQuery::matchesMediaType\(p,QStringLiteral\("video"\)\)'; Text=$main },

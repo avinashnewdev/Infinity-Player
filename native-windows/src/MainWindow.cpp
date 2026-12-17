@@ -5,6 +5,8 @@
 #include "ProfileAssetStore.h"
 #include "ProfileStateStore.h"
 #include "MediaLibraryQuery.h"
+#include "LyricsParser.h"
+#include "XmltvTimeParser.h"
 #include <QMenu>
 #include <QCheckBox>
 #include <QAbstractItemModel>
@@ -191,7 +193,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
  auto *mini=new QPushButton(tr("Mini Player"),root);mini->setToolTip(tr("Open a compact always-on-top video player"));connect(mini,&QPushButton::clicked,this,&MainWindow::openMiniPlayer);top->addWidget(mini);auto *full=new QPushButton(tr("Fullscreen"),root);connect(full,&QPushButton::clicked,this,&MainWindow::toggleFullscreen);top->addWidget(full);layout->addLayout(top);
  m_videoSurface=new QWidget(root);m_videoSurface->setObjectName(QStringLiteral("videoSurface"));m_videoSurface->setAttribute(Qt::WA_NativeWindow);m_videoSurface->setMinimumHeight(300);layout->addWidget(m_videoSurface,1);
  auto *nowPlayingExtras=new QHBoxLayout; m_artworkLabel=new QLabel(root);m_artworkLabel->setFixedSize(88,88);m_artworkLabel->setAlignment(Qt::AlignCenter);m_artworkLabel->setText(tr("Artwork"));m_artworkLabel->setStyleSheet(QStringLiteral("background:rgba(127,127,127,0.12);border-radius:8px;"));nowPlayingExtras->addWidget(m_artworkLabel);
- m_lyricsLabel=new QLabel(tr("Lyrics will appear here when a matching .lrc file is found."),root);m_lyricsLabel->setWordWrap(true);m_lyricsLabel->setAlignment(Qt::AlignVCenter|Qt::AlignLeft);m_lyricsLabel->setMinimumHeight(64);m_lyricsLabel->setStyleSheet(QStringLiteral("font-size:16px;font-weight:600;padding:8px;"));nowPlayingExtras->addWidget(m_lyricsLabel,1);layout->addLayout(nowPlayingExtras);
+ m_lyricsLabel=new QLabel(tr("Lyrics will appear here when a matching .lrc file is found."),root);m_lyricsLabel->setWordWrap(true);m_lyricsLabel->setAlignment(Qt::AlignVCenter|Qt::AlignLeft);m_lyricsLabel->setMinimumHeight(64);m_lyricsLabel->setStyleSheet(QStringLiteral("font-size:16px;font-weight:600;padding:8px;"));nowPlayingExtras->addWidget(m_lyricsLabel,1);auto *loadLyrics=new QPushButton(tr("Load lyrics…"),root);loadLyrics->setToolTip(tr("Choose synchronized .lrc/.srt/.vtt or plain-text lyrics for local or online playback"));connect(loadLyrics,&QPushButton::clicked,this,&MainWindow::chooseLyricsFile);nowPlayingExtras->addWidget(loadLyrics);layout->addLayout(nowPlayingExtras);
  m_lyricsTimer=new QTimer(this);m_lyricsTimer->setInterval(250);connect(m_lyricsTimer,&QTimer::timeout,this,&MainWindow::refreshSynchronizedLyrics);m_lyricsTimer->start();
  m_seek=new QSlider(Qt::Horizontal,root);m_seek->setRange(0,1000);connect(m_seek,&QSlider::sliderPressed,this,[this]{m_userSeeking=true;});
  connect(m_seek,&QSlider::sliderReleased,this,[this]{if(m_media->duration()>0)m_media->seek(m_media->duration()*m_seek->value()/1000);m_userSeeking=false;});layout->addWidget(m_seek);
@@ -443,20 +445,90 @@ void MainWindow::chooseFile(){const QString p=QFileDialog::getOpenFileName(this,
 void MainWindow::addFolderToLibrary(){
  const QString folder=QFileDialog::getExistingDirectory(this,tr("Add folder to Media Library"),QDir::homePath(),QFileDialog::ShowDirsOnly);
  if(folder.isEmpty())return;
+ QString savedPath=QDir(folder).canonicalPath();
+ if(savedPath.isEmpty())savedPath=QDir::cleanPath(QFileInfo(folder).absoluteFilePath());
+ const QString key=ProfileStateStore::settingsKey(m_library.activeProfile(),QStringLiteral("library/folders"));
+ QSettings settings;QStringList folders=settings.value(key).toStringList();
+ bool alreadySaved=false;
+ for(const QString &existing:folders){
+#ifdef Q_OS_WIN
+  if(existing.compare(savedPath,Qt::CaseInsensitive)==0){alreadySaved=true;break;}
+#else
+  if(existing==savedPath){alreadySaved=true;break;}
+#endif
+ }
+ if(!alreadySaved){if(folders.size()>=256){QMessageBox::warning(this,tr("Add folder"),tr("A maximum of 256 saved Library folders is supported for each profile."));return;}folders.append(savedPath);settings.setValue(key,folders);}
+ scanFolderIntoLibrary(savedPath);
+}
+void MainWindow::scanFolderIntoLibrary(const QString &folder,QWidget *progressParent){
+ QWidget *dialogParent=progressParent?progressParent:this;
+ if(!QDir(folder).exists()){QMessageBox::warning(dialogParent,tr("Scan folder"),tr("This folder is no longer available. Remove it from Manage folders or reconnect the drive."));return;}
  const QStringList filters{QStringLiteral("*.mp4"),QStringLiteral("*.m4v"),QStringLiteral("*.mkv"),QStringLiteral("*.mov"),QStringLiteral("*.avi"),QStringLiteral("*.wmv"),QStringLiteral("*.webm"),QStringLiteral("*.ts"),QStringLiteral("*.m2ts"),QStringLiteral("*.mp3"),QStringLiteral("*.m4a"),QStringLiteral("*.aac"),QStringLiteral("*.flac"),QStringLiteral("*.wav"),QStringLiteral("*.ogg"),QStringLiteral("*.opus"),QStringLiteral("*.wma"),QStringLiteral("*.aiff")};
- std::atomic_bool cancelled{false};QProgressDialog progress(tr("Scanning media files…"),tr("Cancel"),0,10001,this);progress.setWindowModality(Qt::WindowModal);progress.setMinimumDuration(300);progress.setValue(0);
- QFutureWatcher<QStringList> watcher;connect(&progress,&QProgressDialog::canceled,&progress,[&cancelled]{cancelled.store(true);});connect(&watcher,&QFutureWatcher<QStringList>::finished,&progress,&QProgressDialog::accept);
+ std::atomic_bool cancelled{false};
+ QProgressDialog progress(tr("Scanning media files…"),tr("Cancel"),0,10001,dialogParent);
+ progress.setWindowModality(Qt::WindowModal);progress.setMinimumDuration(300);progress.setValue(0);
+ QFutureWatcher<QStringList> watcher;
+ connect(&progress,&QProgressDialog::canceled,&progress,[&cancelled]{cancelled.store(true);});
+ connect(&watcher,&QFutureWatcher<QStringList>::finished,&progress,&QProgressDialog::accept);
  watcher.setFuture(QtConcurrent::run([folder,filters,&cancelled,&progress]{
-  QStringList found;QDirIterator iterator(folder,filters,QDir::Files|QDir::Readable|QDir::NoSymLinks,QDirIterator::Subdirectories);
+  QStringList found;
+  QDirIterator iterator(folder,filters,QDir::Files|QDir::Readable|QDir::NoSymLinks,QDirIterator::Subdirectories);
   while(iterator.hasNext()&&found.size()<10000&&!cancelled.load()){
    const QString path=iterator.next();found.append(path);
-   if(found.size()%100==0){const int count=found.size();QMetaObject::invokeMethod(&progress,[&progress,count]{progress.setLabelText(QObject::tr("Found %1 media files…").arg(count));progress.setValue(count);},Qt::QueuedConnection);}
+   if(found.size()%100==0){
+    const int count=found.size();
+    QMetaObject::invokeMethod(&progress,[&progress,count]{progress.setLabelText(QObject::tr("Found %1 media files…").arg(count));progress.setValue(count);},Qt::QueuedConnection);
+   }
   }
   return found;
  }));
- progress.exec();if(progress.wasCanceled())cancelled.store(true);watcher.waitForFinished();const QStringList found=watcher.result();m_library.addManyToLibrary(found);const int indexed=found.size();
- for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(m_currentMediaLocation)?tr("★ Favourited"):tr("☆ Favourite"));
+ progress.exec();
+ if(progress.wasCanceled())cancelled.store(true);
+ watcher.waitForFinished();
+ const QStringList found=watcher.result();
+ m_library.addManyToLibrary(found);
+ const int indexed=found.size();
+ for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();
+ if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(m_currentMediaLocation)?tr("★ Favourited"):tr("☆ Favourite"));
  m_status->setText(cancelled.load()?tr("Indexed %1 media files before cancellation from %2").arg(indexed).arg(folder):tr("Indexed %1 media files from %2").arg(indexed).arg(folder));
+}
+void MainWindow::manageLibraryFolders(){
+ QDialog dialog(this);dialog.setWindowTitle(tr("Manage Library Folders"));dialog.resize(680,420);
+ auto *layout=new QVBoxLayout(&dialog);
+ layout->addWidget(new QLabel(tr("Saved folders belong to the active profile. Rescan updates the Library; Forget removes only the folder registration and never deletes media files or existing Library entries."),&dialog));
+ auto *list=new QListWidget(&dialog);layout->addWidget(list,1);
+ const QString key=ProfileStateStore::settingsKey(m_library.activeProfile(),QStringLiteral("library/folders"));
+ auto refresh=[list,key]{
+  list->clear();
+  const QStringList folders=QSettings().value(key).toStringList();
+  for(const QString &path:folders){
+   auto *item=new QListWidgetItem(path,list);
+   item->setToolTip(QDir(path).exists()?path:QObject::tr("Folder is currently unavailable"));
+   item->setData(Qt::UserRole,path);
+  }
+ };
+ refresh();
+ auto *actions=new QHBoxLayout;
+ auto *add=new QPushButton(tr("Add & scan…"),&dialog);
+ auto *rescan=new QPushButton(tr("Rescan selected"),&dialog);
+ auto *forget=new QPushButton(tr("Forget selected"),&dialog);
+ auto *close=new QPushButton(tr("Close"),&dialog);
+ actions->addWidget(add);actions->addWidget(rescan);actions->addWidget(forget);actions->addStretch();actions->addWidget(close);layout->addLayout(actions);
+ connect(add,&QPushButton::clicked,&dialog,[this,&dialog]{dialog.accept();QTimer::singleShot(0,this,[this]{addFolderToLibrary();});});
+ connect(rescan,&QPushButton::clicked,&dialog,[this,list,&dialog]{
+  if(!list->currentItem())return;
+  scanFolderIntoLibrary(list->currentItem()->data(Qt::UserRole).toString(),&dialog);
+ });
+ connect(forget,&QPushButton::clicked,&dialog,[this,list,key,&refresh]{
+  if(!list->currentItem())return;
+  const QString path=list->currentItem()->data(Qt::UserRole).toString();
+  if(QMessageBox::question(this,tr("Forget folder"),tr("Remove this folder from the active profile's saved folder list? Existing Library entries and files will not be deleted."))!=QMessageBox::Yes)return;
+  QStringList folders=QSettings().value(key).toStringList();
+  folders.removeAll(path);QSettings().setValue(key,folders);refresh();
+  m_status->setText(tr("Folder registration removed; existing Library entries were kept."));
+ });
+ connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);
+ dialog.exec();
 }
 void MainWindow::openNetworkUrl(){bool ok=false;const QString u=QInputDialog::getText(this,tr("Open network stream"),tr("Enter a full HTTP(S), HLS/M3U8, RTSP or libVLC-supported URL:"),QLineEdit::Normal,QString(),&ok).trimmed();if(!ok||u.isEmpty())return;const QUrl parsed(u);if(!parsed.isValid()||parsed.scheme().isEmpty()){QMessageBox::warning(this,tr("Invalid URL"),tr("Enter a complete URL including its protocol."));return;}openFile(u);}
 void MainWindow::chooseSubtitle(){const QString p=QFileDialog::getOpenFileName(this,tr("Load subtitle"),QString(),tr("Subtitles (*.srt *.ass *.ssa *.sub *.vtt);;All files (*)"));if(!p.isEmpty()&&!m_media->loadExternalSubtitle(p))QMessageBox::warning(this,tr("Subtitle"),tr("Could not load selected subtitle."));}
@@ -574,6 +646,32 @@ void MainWindow::openEqualizer(){
  buttons->addWidget(reset);buttons->addWidget(savePreset);buttons->addWidget(deletePreset);buttons->addStretch();auto *close=new QPushButton(tr("Close"),&dialog);connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);buttons->addWidget(close);layout->addLayout(buttons);
  dialog.exec();
 }
+void MainWindow::chooseLyricsFile(){
+ const QString path=QFileDialog::getOpenFileName(this,tr("Load lyrics"),QDir::homePath(),
+     tr("Lyrics (*.lrc *.srt *.vtt *.txt);;LRC (*.lrc);;SubRip (*.srt);;WebVTT (*.vtt);;Text lyrics (*.txt);;All files (*)"));
+ if(!path.isEmpty())loadLyricsFile(path);
+}
+void MainWindow::loadLyricsFile(const QString &path){
+ m_lyricsLines.clear();
+ if(!m_lyricsLabel)return;
+ m_lyricsLabel->setTextFormat(Qt::PlainText);
+ const QFileInfo info(path);
+ if(!info.exists()||!info.isFile()){m_lyricsLabel->setText(tr("Selected lyrics file is not available."));return;}
+ if(info.size()>2*1024*1024){m_lyricsLabel->setText(tr("Lyrics file exceeds the 2 MB safety limit."));return;}
+ QFile lyrics(path);
+ if(!lyrics.open(QIODevice::ReadOnly|QIODevice::Text)){m_lyricsLabel->setText(tr("Could not read the selected lyrics file."));return;}
+ const QByteArray bytes=lyrics.read(2*1024*1024+1);
+ lyrics.close();
+ if(bytes.size()>2*1024*1024){m_lyricsLabel->setText(tr("Lyrics file exceeds the 2 MB safety limit."));return;}
+ QString content=QString::fromUtf8(bytes);
+ if(!content.isEmpty()&&content.front()==QChar::ByteOrderMark)content.remove(0,1);
+ m_lyricsLines=LyricsParser::parseTimedLyrics(content,info.suffix());
+ if(!m_lyricsLines.isEmpty())refreshSynchronizedLyrics();
+ else if(info.suffix().compare(QStringLiteral("txt"),Qt::CaseInsensitive)==0){
+  const QString plainText=content.trimmed();
+  m_lyricsLabel->setText(plainText.isEmpty()?tr("The selected lyrics file is empty."):plainText);
+ }else m_lyricsLabel->setText(tr("No timestamped lyrics found in %1.").arg(info.fileName()));
+}
 void MainWindow::loadNowPlayingMetadata(const QString &location){
  m_lyricsLines.clear();if(m_lyricsLabel)m_lyricsLabel->setText(tr("Lyrics will appear here when a matching .lrc file is found."));
  if(m_artworkLabel){m_artworkLabel->setPixmap(QPixmap());m_artworkLabel->setText(tr("Artwork"));}
@@ -590,19 +688,8 @@ void MainWindow::loadNowPlayingMetadata(const QString &location){
   if(!icon.isNull()&&m_artworkLabel){m_artworkLabel->setPixmap(icon.pixmap(m_artworkLabel->size()));sidecarArtworkLoaded=true;break;}
  }
  if(!sidecarArtworkLoaded)loadEmbeddedArtwork(location,3);
- const QString lrcPath=directory+QLatin1Char('/')+base+QStringLiteral(".lrc");QFile lyrics(lrcPath);if(!lyrics.open(QIODevice::ReadOnly|QIODevice::Text))return;
- if(lyrics.size()>2*1024*1024){lyrics.close();m_lyricsLabel->setText(tr("Lyrics file exceeds the 2 MB safety limit."));return;}
- const QString content=QString::fromUtf8(lyrics.readAll());lyrics.close();
- static const QRegularExpression timestamp(QStringLiteral("\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?\\]"));
- for(const QString &line:content.split(QRegularExpression(QStringLiteral("[\\r\\n]+")),Qt::SkipEmptyParts)){
-  auto it=timestamp.globalMatch(line);QString text=line;QVector<qint64> times;
-  while(it.hasNext()){const auto match=it.next();const qint64 minutes=match.captured(1).toLongLong(),seconds=match.captured(2).toLongLong();QString fraction=match.captured(3);while(fraction.size()<3)fraction.append(QLatin1Char('0'));const qint64 milliseconds=fraction.isEmpty()?0:fraction.left(3).toLongLong();times.append((minutes*60+seconds)*1000+milliseconds);}
-  text.remove(timestamp);text=text.trimmed();if(text.isEmpty())continue;
-  for(qint64 time:times)m_lyricsLines.append(qMakePair(time,text));
- }
- std::sort(m_lyricsLines.begin(),m_lyricsLines.end(),[](const QPair<qint64,QString> &a,const QPair<qint64,QString> &b){return a.first<b.first;});
- if(m_lyricsLines.isEmpty())m_lyricsLabel->setText(tr("No timestamped lyrics found in the matching .lrc file."));
- else refreshSynchronizedLyrics();
+ const QStringList lyricExtensions{QStringLiteral("lrc"),QStringLiteral("srt"),QStringLiteral("vtt"),QStringLiteral("txt")};
+ for(const QString &extension:lyricExtensions){const QString lyricsPath=directory+QLatin1Char('/')+base+QLatin1Char('.')+extension;if(QFileInfo::exists(lyricsPath)){loadLyricsFile(lyricsPath);break;}}
 }
 
 void MainWindow::loadEmbeddedArtwork(const QString &location,int attemptsRemaining){
@@ -801,13 +888,7 @@ void MainWindow::importXmltvEpg(){
  QXmlStreamReader xml(&file);QMap<QString,QString> channels;
  struct Programme{QDateTime start;QDateTime stop;QString channel;QString title;QString description;};
  QList<Programme> programmes;const QDateTime now=QDateTime::currentDateTimeUtc();
- auto parseXmltvTime=[](const QString &value)->QDateTime{
-  static const QRegularExpression pattern(QStringLiteral("^(\\d{14})(?:\\s*([+-])(\\d{2})(\\d{2}))?"));
-  const auto match=pattern.match(value.trimmed());if(!match.hasMatch())return {};
-  QDateTime date=QDateTime::fromString(match.captured(1),QStringLiteral("yyyyMMddHHmmss"));if(!date.isValid())return {};date.setTimeSpec(Qt::UTC);
-  if(!match.captured(2).isEmpty()){const int offset=(match.captured(3).toInt()*60+match.captured(4).toInt())*60;date=date.addSecs(match.captured(2)==QStringLiteral("+")?-offset:offset);}
-  return date;
- };
+ auto parseXmltvTime=[](const QString &value)->QDateTime{return XmltvTimeParser::parseUtc(value);};
 
  while(!xml.atEnd()){
   xml.readNext();if(!xml.isStartElement())continue;
@@ -973,5 +1054,5 @@ void MainWindow::showLibraryManager(){
  addListTab(tr("Media Library"),[this]{return m_library.libraryItems();},[this](const QString &p){m_library.removeFromLibrary(p);},true,false);
  addListTab(tr("Recently Played"),[this]{return m_library.historyItems();},[this](const QString &p){m_library.removeFromHistory(p);},false,true);
  addListTab(tr("Favourites"),[this]{return m_library.favouriteItems();},[this](const QString &p){m_library.removeFavourite(p);},false,false);
- auto *close=new QPushButton(tr("Close"),&dialog);connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);layout->addWidget(close,0,Qt::AlignRight);dialog.exec();
+ auto *footer=new QHBoxLayout;auto *manageFolders=new QPushButton(tr("Manage folders…"),&dialog);connect(manageFolders,&QPushButton::clicked,this,&MainWindow::manageLibraryFolders);footer->addWidget(manageFolders);footer->addStretch();auto *close=new QPushButton(tr("Close"),&dialog);connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);footer->addWidget(close);layout->addLayout(footer);dialog.exec();
 }
