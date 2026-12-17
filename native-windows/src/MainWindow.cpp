@@ -6,6 +6,7 @@
 #include "ProfileStateStore.h"
 #include "MediaLibraryQuery.h"
 #include "LyricsParser.h"
+#include "OnlineLyricsClient.h"
 #include "XmltvTimeParser.h"
 #include <QMenu>
 #include <QCheckBox>
@@ -59,6 +60,8 @@
 #include <QNetworkAccessManager>
 #include <QNetworkRequest>
 #include <QNetworkReply>
+#include <QPointer>
+#include <QUrlQuery>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QProgressDialog>
@@ -193,7 +196,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
  auto *mini=new QPushButton(tr("Mini Player"),root);mini->setToolTip(tr("Open a compact always-on-top video player"));connect(mini,&QPushButton::clicked,this,&MainWindow::openMiniPlayer);top->addWidget(mini);auto *full=new QPushButton(tr("Fullscreen"),root);connect(full,&QPushButton::clicked,this,&MainWindow::toggleFullscreen);top->addWidget(full);layout->addLayout(top);
  m_videoSurface=new QWidget(root);m_videoSurface->setObjectName(QStringLiteral("videoSurface"));m_videoSurface->setAttribute(Qt::WA_NativeWindow);m_videoSurface->setMinimumHeight(300);layout->addWidget(m_videoSurface,1);
  auto *nowPlayingExtras=new QHBoxLayout; m_artworkLabel=new QLabel(root);m_artworkLabel->setFixedSize(88,88);m_artworkLabel->setAlignment(Qt::AlignCenter);m_artworkLabel->setText(tr("Artwork"));m_artworkLabel->setStyleSheet(QStringLiteral("background:rgba(127,127,127,0.12);border-radius:8px;"));nowPlayingExtras->addWidget(m_artworkLabel);
- m_lyricsLabel=new QLabel(tr("Lyrics will appear here when a matching .lrc file is found."),root);m_lyricsLabel->setWordWrap(true);m_lyricsLabel->setAlignment(Qt::AlignVCenter|Qt::AlignLeft);m_lyricsLabel->setMinimumHeight(64);m_lyricsLabel->setStyleSheet(QStringLiteral("font-size:16px;font-weight:600;padding:8px;"));nowPlayingExtras->addWidget(m_lyricsLabel,1);auto *loadLyrics=new QPushButton(tr("Load lyrics…"),root);loadLyrics->setToolTip(tr("Choose synchronized .lrc/.srt/.vtt or plain-text lyrics for local or online playback"));connect(loadLyrics,&QPushButton::clicked,this,&MainWindow::chooseLyricsFile);nowPlayingExtras->addWidget(loadLyrics);layout->addLayout(nowPlayingExtras);
+ m_lyricsLabel=new QLabel(tr("Lyrics will appear here when a matching .lrc file is found."),root);m_lyricsLabel->setWordWrap(true);m_lyricsLabel->setAlignment(Qt::AlignVCenter|Qt::AlignLeft);m_lyricsLabel->setMinimumHeight(64);m_lyricsLabel->setStyleSheet(QStringLiteral("font-size:16px;font-weight:600;padding:8px;"));nowPlayingExtras->addWidget(m_lyricsLabel,1);auto *loadLyrics=new QPushButton(tr("Load lyrics…"),root);loadLyrics->setToolTip(tr("Choose synchronized .lrc/.srt/.vtt or plain-text lyrics for local or online playback"));connect(loadLyrics,&QPushButton::clicked,this,&MainWindow::chooseLyricsFile);nowPlayingExtras->addWidget(loadLyrics);auto *onlineLyrics=new QPushButton(tr("Find online…"),root);onlineLyrics->setToolTip(tr("Search LRCLIB and load synchronized or plain-text lyrics"));connect(onlineLyrics,&QPushButton::clicked,this,&MainWindow::findOnlineLyrics);nowPlayingExtras->addWidget(onlineLyrics);layout->addLayout(nowPlayingExtras);
  m_lyricsTimer=new QTimer(this);m_lyricsTimer->setInterval(250);connect(m_lyricsTimer,&QTimer::timeout,this,&MainWindow::refreshSynchronizedLyrics);m_lyricsTimer->start();
  m_seek=new QSlider(Qt::Horizontal,root);m_seek->setRange(0,1000);connect(m_seek,&QSlider::sliderPressed,this,[this]{m_userSeeking=true;});
  connect(m_seek,&QSlider::sliderReleased,this,[this]{if(m_media->duration()>0)m_media->seek(m_media->duration()*m_seek->value()/1000);m_userSeeking=false;});layout->addWidget(m_seek);
@@ -646,6 +649,142 @@ void MainWindow::openEqualizer(){
  buttons->addWidget(reset);buttons->addWidget(savePreset);buttons->addWidget(deletePreset);buttons->addStretch();auto *close=new QPushButton(tr("Close"),&dialog);connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);buttons->addWidget(close);layout->addLayout(buttons);
  dialog.exec();
 }
+void MainWindow::findOnlineLyrics(){
+ if(!m_network||!m_lyricsLabel)return;
+ const QString mediaLocation=m_currentMediaLocation;
+ QUrl mediaUrl(mediaLocation);
+ QString defaultQuery=mediaUrl.isLocalFile()
+     ?QFileInfo(mediaUrl.toLocalFile()).completeBaseName()
+     :QFileInfo(mediaUrl.path()).completeBaseName();
+ if(defaultQuery.isEmpty())defaultQuery=mediaLocation.left(240);
+
+ QDialog dialog(this);
+ dialog.setWindowTitle(tr("Find online lyrics"));
+ dialog.resize(650,460);
+ auto *layout=new QVBoxLayout(&dialog);
+ auto *queryRow=new QHBoxLayout;
+ auto *query=new QLineEdit(defaultQuery,&dialog);
+ query->setClearButtonEnabled(true);
+ query->setPlaceholderText(tr("Song title, artist or album"));
+ auto *searchButton=new QPushButton(tr("Search"),&dialog);
+ queryRow->addWidget(query,1);queryRow->addWidget(searchButton);
+ layout->addLayout(queryRow);
+ auto *results=new QListWidget(&dialog);
+ results->setAlternatingRowColors(true);
+ layout->addWidget(results,1);
+ auto *status=new QLabel(tr("Search LRCLIB for synchronized or plain-text lyrics."),&dialog);
+ status->setWordWrap(true);
+ layout->addWidget(status);
+ auto *actions=new QHBoxLayout;
+ auto *fetchButton=new QPushButton(tr("Load selected lyrics"),&dialog);
+ fetchButton->setEnabled(false);
+ auto *closeButton=new QPushButton(tr("Close"),&dialog);
+ actions->addStretch();actions->addWidget(fetchButton);actions->addWidget(closeButton);
+ layout->addLayout(actions);
+
+ QPointer<QNetworkReply> activeReply;
+ const auto makeRequest=[this](const QUrl &url){
+  QNetworkRequest request(url);
+  request.setHeader(QNetworkRequest::UserAgentHeader,
+      QStringLiteral("InfinityPlayer/0.1.0 (https://github.com/avinashnewdev/Infinity-Player)"));
+  request.setTransferTimeout(15000);
+  return request;
+ };
+ const auto startSearch=[this,&dialog,query,searchButton,results,status,&activeReply,makeRequest](){
+  const QString term=query->text().trimmed();
+  if(term.isEmpty()){status->setText(tr("Enter a song title or artist first."));return;}
+  if(activeReply){activeReply->abort();activeReply->deleteLater();activeReply=nullptr;}
+  results->clear();
+  searchButton->setEnabled(false);status->setText(tr("Searching LRCLIB…"));
+  QNetworkReply *reply=m_network->get(makeRequest(OnlineLyricsClient::searchUrl(term)));
+  activeReply=reply;
+  connect(reply,&QNetworkReply::downloadProgress,reply,[reply](qint64 received,qint64 total){
+   if(received>2*1024*1024||total>2*1024*1024){reply->setProperty("lyricsTooLarge",true);reply->abort();}
+  });
+  connect(reply,&QNetworkReply::finished,&dialog,[reply,&activeReply,results,status,searchButton](){
+   if(activeReply!=reply){reply->deleteLater();return;}
+   activeReply=nullptr;searchButton->setEnabled(true);
+   const int httpStatus=reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+   const QString contentType=reply->header(QNetworkRequest::ContentTypeHeader).toString();
+   const bool tooLarge=reply->property("lyricsTooLarge").toBool();
+   const QByteArray body=reply->read(2*1024*1024+1);
+   const QString networkError=reply->errorString();
+   reply->deleteLater();
+   if(tooLarge||body.size()>2*1024*1024){status->setText(QObject::tr("The search response exceeded the 2 MB safety limit."));return;}
+   if(httpStatus!=200||!contentType.contains(QStringLiteral("json"),Qt::CaseInsensitive)){
+    status->setText(QObject::tr("Lyrics search failed (HTTP %1): %2").arg(httpStatus).arg(networkError));return;
+   }
+   QString parseError;
+   const auto matches=OnlineLyricsClient::parseSearchResults(body,&parseError);
+   if(!parseError.isEmpty()){status->setText(parseError);return;}
+   for(const auto &match:matches){
+    QString label=QStringLiteral("%1 — %2").arg(match.trackName,match.artistName);
+    if(!match.albumName.isEmpty())label+=QStringLiteral("  ·  ")+match.albumName;
+    auto *item=new QListWidgetItem(label,results);
+    item->setData(Qt::UserRole,QVariant::fromValue<qlonglong>(match.id));
+   }
+   status->setText(matches.isEmpty()?QObject::tr("No lyrics records found. Try a different title or artist.")
+                                     :QObject::tr("%1 result(s). Select the correct recording, then load its lyrics.").arg(matches.size()));
+  });
+ };
+ connect(searchButton,&QPushButton::clicked,&dialog,startSearch);
+ connect(query,&QLineEdit::returnPressed,&dialog,startSearch);
+ connect(results,&QListWidget::itemSelectionChanged,&dialog,[results,fetchButton](){fetchButton->setEnabled(results->currentItem()!=nullptr);});
+ connect(fetchButton,&QPushButton::clicked,&dialog,[this,&dialog,mediaLocation,results,status,fetchButton,&activeReply,makeRequest](){
+  if(!results->currentItem())return;
+  const qint64 id=results->currentItem()->data(Qt::UserRole).toLongLong();
+  const QUrl url=OnlineLyricsClient::lyricsUrl(id);
+  if(!url.isValid()){status->setText(tr("The selected result has an invalid ID."));return;}
+  if(activeReply){activeReply->abort();activeReply->deleteLater();activeReply=nullptr;}
+  fetchButton->setEnabled(false);status->setText(tr("Fetching lyrics…"));
+  QNetworkReply *reply=m_network->get(makeRequest(url));
+  activeReply=reply;
+  connect(reply,&QNetworkReply::downloadProgress,reply,[reply](qint64 received,qint64 total){
+   if(received>2*1024*1024||total>2*1024*1024){reply->setProperty("lyricsTooLarge",true);reply->abort();}
+  });
+  connect(reply,&QNetworkReply::finished,&dialog,[this,&dialog,mediaLocation,reply,&activeReply,status,fetchButton](){
+   if(activeReply!=reply){reply->deleteLater();return;}
+   activeReply=nullptr;fetchButton->setEnabled(true);
+   const int httpStatus=reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+   const QString contentType=reply->header(QNetworkRequest::ContentTypeHeader).toString();
+   const bool tooLarge=reply->property("lyricsTooLarge").toBool();
+   const QByteArray body=reply->read(2*1024*1024+1);
+   const QString networkError=reply->errorString();
+   reply->deleteLater();
+   if(tooLarge||body.size()>2*1024*1024){status->setText(tr("The lyrics response exceeded the 2 MB safety limit."));return;}
+   if(httpStatus!=200||!contentType.contains(QStringLiteral("json"),Qt::CaseInsensitive)){
+    status->setText(tr("Could not fetch lyrics (HTTP %1): %2").arg(httpStatus).arg(networkError));return;
+   }
+   if(m_currentMediaLocation!=mediaLocation){
+    status->setText(tr("The current track changed while lyrics were loading. Search again for the new track."));
+    return;
+   }
+   QString lyrics,format,parseError;
+   if(!OnlineLyricsClient::parseLyricsRecord(body,&lyrics,&format,&parseError)){
+    status->setText(parseError);return;
+   }
+   m_lyricsLabel->setTextFormat(Qt::PlainText);
+   m_lyricsLines.clear();
+   if(format==QStringLiteral("lrc")){
+    m_lyricsLines=LyricsParser::parseTimedLyrics(lyrics,QStringLiteral("lrc"));
+    if(!m_lyricsLines.isEmpty())refreshSynchronizedLyrics();
+    else m_lyricsLabel->setText(lyrics);
+   }else{
+    m_lyricsLabel->setText(lyrics);
+   }
+   m_status->setText(tr("Online lyrics loaded from LRCLIB."));
+   status->setText(tr("Lyrics loaded. Close this window to return to Now Playing."));
+   dialog.accept();
+  });
+ });
+ connect(closeButton,&QPushButton::clicked,&dialog,&QDialog::reject);
+ QObject::connect(&dialog,&QDialog::rejected,&dialog,[&activeReply](){
+  if(activeReply){activeReply->abort();activeReply=nullptr;}
+ });
+ dialog.exec();
+ if(activeReply){activeReply->abort();activeReply=nullptr;}
+}
+
 void MainWindow::chooseLyricsFile(){
  const QString path=QFileDialog::getOpenFileName(this,tr("Load lyrics"),QDir::homePath(),
      tr("Lyrics (*.lrc *.srt *.vtt *.txt);;LRC (*.lrc);;SubRip (*.srt);;WebVTT (*.vtt);;Text lyrics (*.txt);;All files (*)"));

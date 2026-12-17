@@ -1,0 +1,74 @@
+#include "OnlineLyricsClient.h"
+
+#include <QCoreApplication>
+#include <QUrlQuery>
+
+#include <cstdlib>
+#include <iostream>
+
+static void expect(bool condition, const char *message)
+{
+    if (condition)
+        return;
+    std::cerr << message << '\n';
+    std::exit(EXIT_FAILURE);
+}
+
+int main(int argc, char **argv)
+{
+    QCoreApplication app(argc, argv);
+
+    const QUrl search = OnlineLyricsClient::searchUrl(QStringLiteral("Still Alive Portal"));
+    expect(search.host() == QStringLiteral("lrclib.net"), "Search must use the LRCLIB HTTPS host");
+    expect(search.scheme() == QStringLiteral("https"), "Search must use HTTPS");
+    expect(search.path() == QStringLiteral("/api/search"), "Search must use the stable v1 endpoint");
+    expect(QUrlQuery(search).queryItemValue(QStringLiteral("q")) == QStringLiteral("Still Alive Portal"),
+           "Search query must be URL encoded and recoverable");
+
+    expect(!OnlineLyricsClient::lyricsUrl(0).isValid(), "Invalid record IDs must not create a fetch URL");
+    expect(OnlineLyricsClient::lyricsUrl(42).path() == QStringLiteral("/api/get/42"),
+           "Fetch URL must use the stable ID endpoint");
+
+    const QByteArray searchJson = R"([
+      {"id":42,"trackName":"Still Alive","artistName":"Jonathan Coulton","albumName":"Portal","instrumental":false},
+      {"id":43,"trackName":"Silence","artistName":"Unknown","instrumental":true},
+      {"id":0,"trackName":"Bad ID","artistName":"Unknown","instrumental":false},
+      {"id":44,"trackName":"Missing Artist","artistName":"","instrumental":false}
+    ])";
+    QString error;
+    const auto results = OnlineLyricsClient::parseSearchResults(searchJson, &error);
+    expect(error.isEmpty(), "Valid search arrays must not return an error");
+    expect(results.size() == 1, "Search parsing must reject instrumental and incomplete records");
+    expect(results.first().id == 42 && results.first().trackName == QStringLiteral("Still Alive"),
+           "Search parsing must preserve the selected track metadata");
+
+    expect(OnlineLyricsClient::parseSearchResults(QByteArrayLiteral("{bad json"), &error).isEmpty(),
+           "Malformed search JSON must be rejected");
+    expect(!error.isEmpty(), "Malformed search JSON must provide a useful error");
+
+    const QByteArray syncedRecord = R"({
+      "id":42,"trackName":"Still Alive","artistName":"Jonathan Coulton","instrumental":false,
+      "plainLyrics":"Plain fallback","syncedLyrics":"[00:01.20]Hello\n[00:02.40]World"
+    })";
+    QString lyrics;
+    QString format;
+    expect(OnlineLyricsClient::parseLyricsRecord(syncedRecord, &lyrics, &format, &error),
+           "A valid synchronized lyrics record must parse");
+    expect(format == QStringLiteral("lrc") && lyrics.startsWith(QStringLiteral("[00:01.20]")),
+           "Synchronized lyrics must be preferred and identified as LRC");
+
+    const QByteArray plainRecord = R"({
+      "id":45,"trackName":"Track","artistName":"Artist","instrumental":false,
+      "plainLyrics":"First line\nSecond line","syncedLyrics":null
+    })";
+    expect(OnlineLyricsClient::parseLyricsRecord(plainRecord, &lyrics, &format, &error),
+           "A valid plain lyrics record must parse");
+    expect(format == QStringLiteral("txt") && lyrics.contains(QStringLiteral("Second line")),
+           "Plain lyrics must remain static text rather than synthetic timestamps");
+
+    const QByteArray instrumentalRecord = R"({"id":46,"instrumental":true,"plainLyrics":null,"syncedLyrics":null})";
+    expect(!OnlineLyricsClient::parseLyricsRecord(instrumentalRecord, &lyrics, &format, &error),
+           "Instrumental records must not be presented as lyrics");
+
+    return EXIT_SUCCESS;
+}
