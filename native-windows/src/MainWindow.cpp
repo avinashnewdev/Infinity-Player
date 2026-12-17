@@ -912,6 +912,7 @@ void MainWindow::importXmltvEpgUrl(const QString &urlText){
   const QString finalScheme=finalUrl.scheme().toLower();
   if(!finalUrl.isValid()||finalUrl.host().isEmpty()||(finalScheme!=QStringLiteral("http")&&finalScheme!=QStringLiteral("https"))){QMessageBox::warning(this,tr("XMLTV EPG"),tr("The XMLTV redirect did not end at a valid HTTP or HTTPS URL."));return;}
   if(data.isEmpty()){QMessageBox::warning(this,tr("XMLTV EPG"),tr("The XMLTV feed response was empty."));return;}
+  if(m_status)m_status->setText(tr("XMLTV guide loaded from %1").arg(finalUrl.host()));
   showXmltvEpgData(data,finalUrl.host());
  });
 }
@@ -926,7 +927,7 @@ void MainWindow::showXmltvEpgData(const QByteArray &data,const QString &sourceLa
  int matchedChannelCount=0,matchedByNameCount=0;
  for(auto it=channelMatches.cbegin();it!=channelMatches.cend();++it){if(!it.value().path.isEmpty()){++matchedChannelCount;if(it.value().matchedByName)++matchedByNameCount;}}
  QDialog dialog(this);dialog.setWindowTitle(tr("TV Guide · XMLTV"));dialog.resize(820,640);auto *layout=new QVBoxLayout(&dialog);
- auto *heading=new QLabel(tr("Current and upcoming programmes · next 48 hours · %1").arg(sourceLabel),&dialog);heading->setStyleSheet(QStringLiteral("font-size:20px;font-weight:800;"));layout->addWidget(heading);
+ auto *heading=new QLabel(tr("Current and upcoming programmes · next 48 hours · %1").arg(sourceLabel),&dialog);heading->setTextFormat(Qt::PlainText);heading->setStyleSheet(QStringLiteral("font-size:20px;font-weight:800;"));layout->addWidget(heading);
  auto *summary=new QLabel(tr("%1 XMLTV channels · %2 matched (%3 by channel name)").arg(channels.size()).arg(matchedChannelCount).arg(matchedByNameCount),&dialog);layout->addWidget(summary);
  auto *search=new QLineEdit(&dialog);search->setPlaceholderText(tr("Search channel or programme…"));layout->addWidget(search);
  auto *list=new QListWidget(&dialog);layout->addWidget(list,1);
