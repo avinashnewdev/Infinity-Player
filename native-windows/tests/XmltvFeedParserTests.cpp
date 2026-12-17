@@ -61,10 +61,21 @@ int main(int argc, char **argv) {
     expect(!malformed.ok && !malformed.error.isEmpty(),
            "Malformed XMLTV should return an explicit parse error");
 
-    const auto dtd = XmltvFeedParser::parse(
-        QByteArrayLiteral("<!DOCTYPE tv [<!ENTITY x 'expanded'>]><tv></tv>"), utcNow);
-    expect(!dtd.ok && dtd.error.contains(QStringLiteral("DTD")),
-           "XMLTV DTD declarations should be rejected");
+    const auto externalDtd = XmltvFeedParser::parse(
+        QByteArrayLiteral("<!DOCTYPE tv SYSTEM \"https://example.invalid/xmltv.dtd\"><tv>"
+                          "<channel id=\"external\"><display-name>External DTD feed</display-name></channel>"
+                          "</tv>"), utcNow);
+    expect(externalDtd.ok && externalDtd.channels.value(QStringLiteral("external"))
+               == QStringLiteral("External DTD feed"),
+           "External DTD declarations should be accepted without fetching their system identifier");
+
+    const QByteArray oversizedEntity =
+        QByteArrayLiteral("<!DOCTYPE tv [<!ENTITY huge '") + QByteArray(300, 'x')
+        + QByteArrayLiteral("'>]><tv><channel id=\"x\"><display-name>&huge;</display-name>"
+                            "</channel></tv>");
+    const auto entityExpansion = XmltvFeedParser::parse(oversizedEntity, utcNow);
+    expect(!entityExpansion.ok,
+           "Internal entity expansion above the configured safety limit should be rejected");
 
     const auto tooLarge = XmltvFeedParser::parse(QByteArray(25 * 1024 * 1024 + 1, 'x'), utcNow);
     expect(!tooLarge.ok, "XMLTV parser should enforce the 25 MB input cap");
