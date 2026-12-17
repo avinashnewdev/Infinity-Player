@@ -5,6 +5,8 @@ $ErrorActionPreference = "Stop"
 $main = Get-Content (Join-Path $SourceRoot "src/MainWindow.cpp") -Raw
 $header = Get-Content (Join-Path $SourceRoot "src/MainWindow.h") -Raw
 $media = Get-Content (Join-Path $SourceRoot "src/MediaController.cpp") -Raw
+$redactor = Get-Content (Join-Path $SourceRoot "src/DiagnosticRedactor.cpp") -Raw
+$redactorTests = Get-Content (Join-Path $SourceRoot "tests/DiagnosticRedactorTests.cpp") -Raw
 $matcher = Get-Content (Join-Path $SourceRoot "src/EpgChannelMatcher.cpp") -Raw
 $store = Get-Content (Join-Path $SourceRoot "src/LibraryStore.cpp") -Raw
 $assets = Get-Content (Join-Path $SourceRoot "src/ProfileAssetStore.cpp") -Raw
@@ -39,6 +41,10 @@ $checks = @(
   @{ Name="YouTube playlist extraction has a hard timeout"; Pattern='(?s)resolveYouTubePlaylist.*QTimer::singleShot\(60000,process,\[process\].*process->kill'; Text=$main },
   @{ Name="YouTube extraction retries are bounded"; Pattern='--retries.*--fragment-retries.*--extractor-retries'; Text=$main },
   @{ Name="YouTube quality caps include 1440p and 4K"; Pattern='1440p.*2160p / 4K'; Text=$main },
+  @{ Name="libVLC diagnostic log redacts messages before writing to disk"; Pattern='(?s)DiagnosticRedactor::redactSensitiveData.*safeMessage.*QTextStream'; Text=$media },
+  @{ Name="Diagnostic redactor removes URL user-info, query, authorization and named secrets"; Pattern='urlCredentials.*queryValues.*authorizationValues.*bearerCredentials.*namedSecrets'; Text=$redactor },
+  @{ Name="Diagnostic redactor regression covers signed URLs and prefixed API hashes"; Pattern='Signed URL should retain parameter names.*OVDT_TELEGRAM_API_HASH.*Prefixed API hash'; Text=$redactorTests },
+  @{ Name="Diagnostic redactor CTest target is registered"; Pattern='add_test\(NAME DiagnosticRedactorTests COMMAND DiagnosticRedactorTests\)'; Text=$cmake },
   @{ Name="Audio output device enumeration releases native device list"; Pattern='(?s)libvlc_audio_output_device_enum.*libvlc_audio_output_device_list_release'; Text=$media },
   @{ Name="Audio output device selection is persisted by Settings"; Pattern='audio/outputDevice.*setAudioOutputDevice'; Text=$main },
   @{ Name="Selected audio output is reapplied when playback opens"; Pattern='m_audioOutputDeviceId.*libvlc_audio_output_device_set'; Text=$media },
