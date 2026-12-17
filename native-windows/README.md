@@ -46,11 +46,11 @@ Run from the repository root in PowerShell:
 
 ## Latest CI validation
 
-GitHub Actions [Native Windows CI #491](https://github.com/avinashnewdev/Infinity-Player/actions/runs/49495238706), run on 2026-12-15 for base commit `2e023886b525ee79c8360c141ec9c5aa2b070822`, passed the Qt/MSVC Release build and all five registered CTest targets (`LibraryStoreTests`, `EpgChannelMatcherTests`, `ProfileAssetStoreTests`, `ProfileStateStoreTests` and `MediaLibraryQueryTests`; 5/5). CodeQL C++ analysis and the workflow findings-review step passed; native feature-contract checks passed; the Windows GUI subsystem, Qt/VLC runtime deployment, synthetic HLS/AAC and HEVC software-decoding smoke tests, yt-dlp/Deno verification, Microsoft Visual C++ prerequisite check, dependency manifest/notices, installer build/install/launch/uninstall and portable ZIP creation/extraction/launch also passed.
+GitHub Actions [Native Windows CI #519](https://github.com/avinashnewdev/Infinity-Player/actions/runs/49502730573), run on 2026-12-15 for merged base commit `6c149aad5bc89119f125f50d7c0a1c44f91d7cb8`, passed the Qt/MSVC Release build and all six registered CTest targets, including the newly merged `DiagnosticRedactorTests` (6/6). CodeQL C++ analysis and findings review passed; native feature-contract checks passed; the Windows GUI subsystem, Qt/VLC runtime deployment, synthetic HLS/AAC and HEVC software-decoding smoke tests, yt-dlp/Deno verification, Microsoft Visual C++ prerequisite check, dependency manifest/notices, installer build/install/launch/uninstall and portable ZIP creation/extraction/launch also passed.
 
-The workflow now includes optional Authenticode signing for the executable and installer. Both signing steps were skipped in run #491 because no signing certificate was configured. Installer and portable artifact uploads were also skipped by the release gate; run #491 did not publish downloadable binaries. The run used a GitHub-hosted Windows Server 2022 runner, not the target Windows 11 PC.
+The CI workflow has optional Authenticode signing for the executable and installer. Signing was skipped because no certificate was configured. Installer and portable artifact uploads were skipped by the release gate; run #519 did not publish downloadable binaries. The run used a GitHub-hosted Windows Server 2022 runner, not the target Windows 11 PC.
 
-This CI result does not prove original UI parity, audible IPTV audio/alternate renditions, Bluetooth/USB routing, live XMLTV feeds, real YouTube DASH/caption synchronization, actual GPU HEVC decoding, clean Windows 11 acceptance, code signing, or third-party licensing clearance.
+The new profile-folder, SRT/WebVTT/TXT lyrics and strict XMLTV timezone parser work is covered by dedicated CTest targets in the integrated feature branch; that combined eight-test build must pass before merging. CI cannot prove original UI parity, audible IPTV audio/alternate renditions, Bluetooth/USB routing, live XMLTV feeds, real YouTube DASH/caption synchronization, actual GPU HEVC decoding, clean Windows 11 acceptance, code signing, or third-party licensing clearance.
 
 ## Remaining work and release blockers
 
@@ -58,7 +58,7 @@ This CI result does not prove original UI parity, audible IPTV audio/alternate r
 - Test IPTV/HLS on a real Windows 11 device, including alternate audio renditions, reconnect behavior, track selection and audible output.
 - Test separate YouTube DASH audio/video playback, synchronization, resolution selection, playlist playback and captions on Windows 11. YouTube availability and extractor compatibility can change upstream.
 - Test HEVC Main/Main10 software decoding on a target Windows 11 machine and verify actual GPU hardware decoding separately. CI only verified software decode using synthetic test media.
-- Test embedded artwork, broader metadata and additional lyric formats; only local sidecar artwork and LRC are currently implemented.
+- Remaining lyrics work: add an online lyric search/fetch workflow, validate timestamp synchronization against real playback positions on Windows 11, and compare malformed/empty cue behavior with the original HTML player.
 - Complete clean-machine Windows 11 install/portable acceptance with actual media playback.
 - Complete the Qt, libVLC, VLC plugin, codec, yt-dlp, Deno and Microsoft runtime redistribution review, plus codec patent/territory review.
 
