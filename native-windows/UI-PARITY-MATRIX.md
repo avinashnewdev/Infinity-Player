@@ -1,6 +1,6 @@
 # Infinity Player — Original UI to Native Windows parity matrix
 
-A report updated against native branch merge commit `b47f5867a4d6284bd170ec21ce398c704ef7e7ac` (2026-12-14); the validation docs were refreshed after this merge.
+A report updated against native branch merge commit `6c149aad5bc89119f125f50d7c0a1c44f91d7cb8` (2026-12-15), including native diagnostic redaction; profile-folder management, multi-format lyrics and strict XMLTV timestamp updates are in the current integration PR.
 Reference UI: `main/index.html` at `0fb9e6cfbe94491c392e46f007af3f71610d33a7`.
 This is an engineering gap list, not a completion claim. The original web/PWA branch is read-only for this work.
 
