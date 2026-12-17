@@ -13,6 +13,7 @@ $assets = Get-Content (Join-Path $SourceRoot "src/ProfileAssetStore.cpp") -Raw
 $profileState = Get-Content (Join-Path $SourceRoot "src/ProfileStateStore.cpp") -Raw
 $query = Get-Content (Join-Path $SourceRoot "src/MediaLibraryQuery.cpp") -Raw
 $xmltvTime = Get-Content (Join-Path $SourceRoot "src/XmltvTimeParser.cpp") -Raw
+$xmltvFeed = Get-Content (Join-Path $SourceRoot "src/XmltvFeedParser.cpp") -Raw
 $cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
 $installer = Get-Content (Join-Path $SourceRoot "installer/InfinityPlayer.iss") -Raw
 $checks = @(
@@ -30,6 +31,14 @@ $checks = @(
   @{ Name="XMLTV timestamps use the strict UTC timezone parser"; Pattern='parseXmltvTime=.*XmltvTimeParser::parseUtc'; Text=$main },
   @{ Name="XMLTV timezone parser validates full timestamp and offset ranges"; Pattern='(?s)QDateTime parseUtc.*QDateTime::fromString.*Qt::UTC.*hours > 23.*minutes > 59'; Text=$xmltvTime },
   @{ Name="XMLTV timezone parser regression tests are registered with CTest"; Pattern='add_test\(NAME XmltvTimeParserTests COMMAND XmltvTimeParserTests\)'; Text=$cmake },
+  @{ Name="XMLTV feed parser uses strict UTC timestamp conversion"; Pattern='XmltvTimeParser::parseUtc'; Text=$xmltvFeed },
+  @{ Name="XMLTV feed parser rejects DTD and limits document size and programme count"; Pattern='(?s)xmlData\.size\(\) > 25 \* 1024 \* 1024.*QXmlStreamReader::DTD.*maximumProgrammes'; Text=$xmltvFeed },
+  @{ Name="Local XMLTV file and remote feed share the same feed parser"; Pattern='(?s)importXmltvEpg\(\).*showXmltvEpgData.*showXmltvEpgData\(const QByteArray.*XmltvFeedParser::parse'; Text=$main },
+  @{ Name="Remote XMLTV importer accepts only HTTP(S) and uses a bounded timeout"; Pattern='(?s)importXmltvEpgUrl.*parsed\.scheme\(\).*http.*https.*setTransferTimeout\(20000\)'; Text=$main },
+  @{ Name="Remote XMLTV importer caps responses at 25 MB and validates redirect target"; Pattern='(?s)importXmltvEpgUrl.*25\*1024\*1024.*reply->url\(\).*finalScheme.*https'; Text=$main },
+  @{ Name="IPTV page exposes a separate remote XMLTV URL refresh control"; Pattern='(?s)XMLTV feed URL.*Import / Refresh EPG URL.*importXmltvEpgUrl'; Text=$main },
+  @{ Name="XMLTV feed parser regression tests are registered with CTest"; Pattern='add_test\(NAME XmltvFeedParserTests COMMAND XmltvFeedParserTests\)'; Text=$cmake },
+  @{ Name="XMLTV feed parser regression tests cover timezone normalization and malformed input"; Pattern='(?s)XMLTV offset should be normalized to UTC.*Malformed XMLTV.*DTD declarations.*25 MB'; Text=(Get-Content (Join-Path $SourceRoot "tests/XmltvFeedParserTests.cpp") -Raw) },
   @{ Name="EPG matcher regression test registered with CTest"; Pattern='add_test\(NAME EpgChannelMatcherTests'; Text=$cmake },
   @{ Name="XMLTV normalized channel-name fallback"; Pattern='(?s)normalizeChannelName.*playlistPathByName'; Text=$matcher },
   @{ Name="Ambiguous duplicate channel names are not auto-matched"; Pattern='ambiguousPlaylistNames'; Text=$matcher },
