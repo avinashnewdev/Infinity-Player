@@ -20,15 +20,14 @@ Result parse(const QByteArray &xmlData, const QDateTime &nowUtc, int maximumProg
     }
 
     QXmlStreamReader xml(xmlData);
+    // QXmlStreamReader does not resolve external parsed entities. Keep that default,
+    // but bound expansion of any internal entities declared by an untrusted feed.
+    xml.setEntityExpansionLimit(256);
     const QDateTime now = nowUtc.toUTC();
     const QDateTime horizon = now.addDays(2);
 
     while (!xml.atEnd()) {
         xml.readNext();
-        if (xml.tokenType() == QXmlStreamReader::DTD) {
-            result.error = QStringLiteral("XMLTV documents containing DTD declarations are not supported.");
-            return result;
-        }
         if (!xml.isStartElement())
             continue;
 
