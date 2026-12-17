@@ -38,7 +38,7 @@ $checks = @(
   @{ Name="Remote XMLTV importer caps responses at 25 MB and validates redirect target"; Pattern='(?s)importXmltvEpgUrl.*25\*1024\*1024.*reply->url\(\).*finalScheme.*https'; Text=$main },
   @{ Name="IPTV page exposes a separate remote XMLTV URL refresh control"; Pattern='(?s)XMLTV feed URL.*Import / Refresh EPG URL.*importXmltvEpgUrl'; Text=$main },
   @{ Name="XMLTV feed parser regression tests are registered with CTest"; Pattern='add_test\(NAME XmltvFeedParserTests COMMAND XmltvFeedParserTests\)'; Text=$cmake },
-  @{ Name="XMLTV feed parser regression tests cover timezone normalization and malformed input"; Pattern='(?s)XMLTV offset should be normalized to UTC.*Malformed XMLTV.*DTD declarations.*25 MB'; Text=(Get-Content (Join-Path $SourceRoot "tests/XmltvFeedParserTests.cpp") -Raw) },
+  @{ Name="XMLTV feed parser regression tests cover timezone normalization and malformed input"; Pattern='(?s)XMLTV programme offset should be normalized to UTC.*Malformed XMLTV.*DTD declarations.*25 MB'; Text=(Get-Content (Join-Path $SourceRoot "tests/XmltvFeedParserTests.cpp") -Raw) },
   @{ Name="EPG matcher regression test registered with CTest"; Pattern='add_test\(NAME EpgChannelMatcherTests'; Text=$cmake },
   @{ Name="XMLTV normalized channel-name fallback"; Pattern='(?s)normalizeChannelName.*playlistPathByName'; Text=$matcher },
   @{ Name="Ambiguous duplicate channel names are not auto-matched"; Pattern='ambiguousPlaylistNames'; Text=$matcher },
