@@ -236,11 +236,11 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
   if(heading==tr("Master Search")){
    auto *filters=new QHBoxLayout;
    scopeFilter=new QComboBox(page);scopeFilter->addItem(tr("All sources"),"all");scopeFilter->addItem(tr("Library"),"library");scopeFilter->addItem(tr("Recently played"),"recent");scopeFilter->addItem(tr("Favourites"),"favourites");
-   typeFilter=new QComboBox(page);typeFilter->addItem(tr("All media"),"all");typeFilter->addItem(tr("Audio"),"audio");typeFilter->addItem(tr("Video"),"video");typeFilter->addItem(tr("Other / playlists"),"other");typeFilter->hide();
+   typeFilter=new QComboBox(page);typeFilter->addItem(tr("All media"),"all");typeFilter->addItem(tr("Audio"),"audio");typeFilter->addItem(tr("Video"),"video");typeFilter->addItem(tr("Other"),"other");typeFilter->addItem(tr("Playlists"),"playlists");typeFilter->hide();
    sortFilter=new QComboBox(page);sortFilter->addItem(tr("Default order"),"default");sortFilter->addItem(tr("Name A–Z"),"name-asc");sortFilter->addItem(tr("Name Z–A"),"name-desc");
    filters->addWidget(new QLabel(tr("Source"),page));filters->addWidget(scopeFilter,1);filters->addWidget(new QLabel(tr("Sort"),page));filters->addWidget(sortFilter,1);v->addLayout(filters);
    typeChipGroup=new QButtonGroup(page);typeChipGroup->setExclusive(true);auto *typeChips=new QHBoxLayout;typeChips->setSpacing(8);
-   const QVector<QPair<QString,QString>> chipOptions{{QStringLiteral("All"),QStringLiteral("all")},{QStringLiteral("Audio"),QStringLiteral("audio")},{QStringLiteral("Video"),QStringLiteral("video")},{QStringLiteral("Playlists"),QStringLiteral("other")}};
+   const QVector<QPair<QString,QString>> chipOptions{{QStringLiteral("All"),QStringLiteral("all")},{QStringLiteral("Audio"),QStringLiteral("audio")},{QStringLiteral("Video"),QStringLiteral("video")},{QStringLiteral("Other"),QStringLiteral("other")},{QStringLiteral("Playlists"),QStringLiteral("playlists")}};
    for(int index=0;index<chipOptions.size();++index){
     auto *chip=new QPushButton(chipOptions.at(index).first,page);chip->setCheckable(true);chip->setMinimumHeight(34);
     chip->setStyleSheet(QStringLiteral("QPushButton{border:1px solid palette(mid);border-radius:16px;padding:6px 16px;background:palette(base);color:palette(text);font-weight:600;}QPushButton:hover{border:1px solid palette(highlight);}QPushButton:checked{background:palette(highlight);color:palette(highlighted-text);border-color:palette(highlight);font-weight:800;}"));
@@ -258,6 +258,35 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
   auto *list=new QListWidget(page);list->setAlternatingRowColors(true);list->setIconSize(QSize(44,44));v->addWidget(list,1);
   auto *emptyState=new QLabel(tr("No matching media found. Try a different search or clear the filters."),page);emptyState->setAlignment(Qt::AlignCenter);emptyState->setStyleSheet(QStringLiteral("color:palette(mid);padding:18px;"));emptyState->setWordWrap(true);emptyState->setVisible(false);v->addWidget(emptyState);
   auto refresh=[this,source,accept,list,search,scopeFilter,typeFilter,sortFilter,folderFilter,resultsLabel,emptyState](){
+   if(typeFilter&&typeFilter->currentData().toString()==QStringLiteral("playlists")){
+    const QString query=search->text().trimmed();
+    QVector<QPair<QString,bool>> matches;
+    for(bool video:{false,true}){
+     for(const QString &name:m_library.savedPlaylistNames(video)){
+      if(query.isEmpty()||name.contains(query,Qt::CaseInsensitive))matches.append(qMakePair(name,video));
+     }
+    }
+    const QString playlistSort=sortFilter?sortFilter->currentData().toString():QStringLiteral("default");
+    if(playlistSort==QStringLiteral("name-asc")||playlistSort==QStringLiteral("name-desc")){
+     const bool descending=playlistSort==QStringLiteral("name-desc");
+     std::stable_sort(matches.begin(),matches.end(),[descending](const auto &left,const auto &right){
+      const int order=QString::compare(left.first,right.first,Qt::CaseInsensitive);
+      return descending?order>0:order<0;
+     });
+    }
+    list->clear();
+    for(const auto &entry:matches){
+     const QString typeLabel=entry.second?tr("Video playlist"):tr("Audio playlist");
+     auto *item=new QListWidgetItem(typeLabel+QStringLiteral("  ·  ")+entry.first,list);
+     item->setToolTip(tr("%1 playlist in the active profile").arg(typeLabel));
+     item->setData(Qt::UserRole,entry.first);
+     item->setData(Qt::UserRole+1,true);
+     item->setData(Qt::UserRole+2,entry.second);
+    }
+    if(resultsLabel)resultsLabel->setText(tr("%1 saved playlist(s)").arg(matches.size()));
+    const bool empty=matches.isEmpty();list->setVisible(!empty);emptyState->setVisible(empty);
+    return;
+   }
    QStringList candidates;
    const QString scope=scopeFilter?scopeFilter->currentData().toString():QStringLiteral("all");
    if(scope==QStringLiteral("library"))candidates=m_library.libraryItems();
@@ -287,15 +316,15 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
   refresh();m_pageRefreshers.append(refresh);connect(search,&QLineEdit::textChanged,this,[refresh]{refresh();});
   if(scopeFilter)connect(scopeFilter,qOverload<int>(&QComboBox::currentIndexChanged),this,[refresh](int){refresh();});
   if(typeChipGroup&&typeFilter)connect(typeChipGroup,&QButtonGroup::idClicked,this,[typeFilter](int id){if(id>=0&&id<typeFilter->count())typeFilter->setCurrentIndex(id);});
-  if(typeFilter)connect(typeFilter,qOverload<int>(&QComboBox::currentIndexChanged),this,[refresh,typeChipGroup](int index){if(typeChipGroup&&typeChipGroup->button(index))typeChipGroup->button(index)->setChecked(true);refresh();});
+  if(typeFilter)connect(typeFilter,qOverload<int>(&QComboBox::currentIndexChanged),this,[refresh,typeChipGroup,scopeFilter,typeFilter](int index){if(typeChipGroup&&typeChipGroup->button(index))typeChipGroup->button(index)->setChecked(true);if(scopeFilter)scopeFilter->setEnabled(typeFilter->itemData(index).toString()!=QStringLiteral("playlists"));refresh();});
   if(sortFilter)connect(sortFilter,qOverload<int>(&QComboBox::currentIndexChanged),this,[refresh](int){refresh();});
   if(folderFilter)connect(folderFilter,qOverload<int>(&QComboBox::currentIndexChanged),this,[refresh](int){refresh();});
-  connect(list,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)openFile(item->data(Qt::UserRole).toString());});
+  connect(list,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(!item)return;if(item->data(Qt::UserRole+1).toBool())loadNamedPlaylist(item->data(Qt::UserRole).toString(),item->data(Qt::UserRole+2).toBool());else openFile(item->data(Qt::UserRole).toString());});
   auto *actions=new QHBoxLayout;auto *playSelected=new QPushButton(tr("Play selected"),page);auto *favouriteSelected=new QPushButton(tr("Add / remove Favourite"),page);auto *removeSelected=new QPushButton(tr("Remove selected"),page);auto *refreshButton=new QPushButton(tr("Refresh"),page);actions->addWidget(playSelected);actions->addWidget(favouriteSelected);actions->addWidget(removeSelected);actions->addWidget(refreshButton);actions->addStretch();v->addLayout(actions);
-  connect(playSelected,&QPushButton::clicked,this,[this,list]{if(list->currentItem())openFile(list->currentItem()->data(Qt::UserRole).toString());});
-  connect(favouriteSelected,&QPushButton::clicked,this,[this,list]{if(!list->currentItem())return;m_library.toggleFavourite(list->currentItem()->data(Qt::UserRole).toString());for(const auto &update:m_pageRefreshers)if(update)update();});
+  connect(playSelected,&QPushButton::clicked,this,[this,list]{if(!list->currentItem())return;auto *item=list->currentItem();if(item->data(Qt::UserRole+1).toBool())loadNamedPlaylist(item->data(Qt::UserRole).toString(),item->data(Qt::UserRole+2).toBool());else openFile(item->data(Qt::UserRole).toString());});
+  connect(favouriteSelected,&QPushButton::clicked,this,[this,list]{if(!list->currentItem())return;auto *item=list->currentItem();if(item->data(Qt::UserRole+1).toBool()){QMessageBox::information(this,tr("Saved playlists"),tr("Saved playlists are profile collections and cannot be added as media favourites."));return;}m_library.toggleFavourite(item->data(Qt::UserRole).toString());for(const auto &update:m_pageRefreshers)if(update)update();});
   connect(removeSelected,&QPushButton::clicked,this,[this,list,heading,scopeFilter,refresh]{
-   if(!list->currentItem())return;const QString location=list->currentItem()->data(Qt::UserRole).toString();const QString scope=scopeFilter?scopeFilter->currentData().toString():QStringLiteral("all");
+   if(!list->currentItem())return;auto *selectedItem=list->currentItem();if(selectedItem->data(Qt::UserRole+1).toBool()){const QString playlistName=selectedItem->data(Qt::UserRole).toString();const bool videoPlaylist=selectedItem->data(Qt::UserRole+2).toBool();const QString playlistType=videoPlaylist?tr("Video"):tr("Audio");if(QMessageBox::question(this,tr("Delete saved playlist"),tr("Delete the %1 playlist “%2” from the active profile?").arg(playlistType,playlistName))!=QMessageBox::Yes)return;if(!m_library.deleteNamedPlaylist(playlistName,videoPlaylist)){QMessageBox::warning(this,tr("Delete saved playlist"),tr("Could not delete the selected playlist."));return;}for(const auto &update:m_pageRefreshers)if(update)update();refresh();return;}const QString location=selectedItem->data(Qt::UserRole).toString();const QString scope=scopeFilter?scopeFilter->currentData().toString():QStringLiteral("all");
    if(heading==tr("Recently Played"))m_library.removeFromHistory(location);
    else if(heading==tr("Favourites"))m_library.removeFavourite(location);
    else if(heading==tr("Master Search")){
@@ -1201,7 +1230,7 @@ void MainWindow::showLibraryManager(){
   if(allowClear){auto *clear=new QPushButton(tr("Clear list"),page);actions->addWidget(clear);connect(clear,&QPushButton::clicked,this,[this,refresh,title]{if(title==tr("Recently Played"))m_library.clearHistory();refresh();});}
   actions->addStretch();v->addLayout(actions);
   connect(play,&QPushButton::clicked,this,[this,list]{if(list->currentItem())openFile(list->currentItem()->data(Qt::UserRole).toString());});
-  connect(list,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)openFile(item->data(Qt::UserRole).toString());});
+  connect(list,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(!item)return;if(item->data(Qt::UserRole+1).toBool())loadNamedPlaylist(item->data(Qt::UserRole).toString(),item->data(Qt::UserRole+2).toBool());else openFile(item->data(Qt::UserRole).toString());});
   connect(removeButton,&QPushButton::clicked,this,[list,remove,refresh]{if(list->currentItem()){remove(list->currentItem()->data(Qt::UserRole).toString());refresh();}});
   tabs->addTab(page,title);
  };
