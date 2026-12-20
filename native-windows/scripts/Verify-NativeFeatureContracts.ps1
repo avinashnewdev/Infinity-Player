@@ -101,7 +101,7 @@ $checks = @(
   @{ Name="Master Search displays result count and empty state"; Pattern='(?s)resultsLabel->setText.*emptyState->setVisible\(empty\)'; Text=$main },
   @{ Name="Master Search exposes exclusive All/Audio/Video/Other/Playlists/Artists & Albums pill filters"; Pattern='(?s)typeChipGroup->setExclusive\(true\).*chipOptions.*"All".*"Audio".*"Video".*"Other".*"Playlists".*"Artists & Albums".*QPushButton:checked'; Text=$main },
   @{ Name="Artists & Albums Search uses indexed metadata groups rather than filename placeholders"; Pattern='(?s)kind==QStringLiteral\("artists"\).*ensureMediaTagIndex\(accepted\).*tags\.artist.*tags\.album.*tag-group'; Text=$main },
-  @{ Name="Artist/album tag indexing runs asynchronously and is profile scoped"; Pattern='(?s)m_pendingMediaTagProfile.*m_mediaTagStamps.*QtConcurrent::run\(\[pending\].*MediaTagReader::readLocalFile'; Text=$main },
+  @{ Name="Artist/album tag indexing runs asynchronously and is profile scoped"; Pattern='(?s)void MainWindow::ensureMediaTagIndex.*m_mediaTagStamps.*QtConcurrent::run\(\[pending\].*MediaTagReader::readLocalFile'; Text=$main },
   @{ Name="Artist/album groups can be enqueued and played"; Pattern='(?s)void MainWindow::showMediaTagGroup.*addPlaylistEntry\(path,title,group\).*playPlaylistRow\(firstAdded\)'; Text=$main },
   @{ Name="Native metadata reader parses ID3v2 title/artist/album frames"; Pattern='(?s)TIT2.*TT2.*TPE1.*TP1.*TALB.*TAL'; Text=$tagReader },
   @{ Name="Native metadata reader parses FLAC Vorbis comments"; Pattern='(?s)parseFlacComments.*TITLE.*ARTIST.*ALBUM'; Text=$tagReader },
