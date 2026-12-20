@@ -134,13 +134,12 @@ function Resolve-Import {
         }
     }
 
-    foreach ($systemDirectory in @((Join-Path $env:WINDIR "System32"), (Join-Path $env:WINDIR "SysWOW64"))) {
-        if (Test-Path -LiteralPath (Join-Path $systemDirectory $DependencyName) -PathType Leaf) {
-            return [pscustomobject]@{
-                name = $DependencyName
-                resolution = "windows-system"
-                stagedPaths = @()
-            }
+    $systemDllPath = Join-Path (Join-Path $env:WINDIR "System32") $DependencyName
+    if (Test-Path -LiteralPath $systemDllPath -PathType Leaf) {
+        return [pscustomobject]@{
+            name = $DependencyName
+            resolution = "windows-system"
+            stagedPaths = @()
         }
     }
 
