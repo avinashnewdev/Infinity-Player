@@ -2,6 +2,7 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QObject>
 #include <QVector>
 #include <QtEndian>
 #include <algorithm>

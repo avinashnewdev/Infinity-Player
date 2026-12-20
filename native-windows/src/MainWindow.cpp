@@ -371,7 +371,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
        return descending?order>0:order<0;
       });
       list->clear();
-     for(const AudioTagGroup &group:rows){
+     for(const MediaTagReader::Group &group:rows){
       auto *item=new QListWidgetItem(tr("%1 (%2 tracks)").arg(group.label).arg(group.paths.size()),list);
       item->setToolTip(tr("Open this group to browse and queue its tagged tracks."));
       item->setData(Qt::UserRole,group.label);
@@ -410,7 +410,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
      });
      list->clear();
     int artistGroups=0,albumGroups=0;
-    for(const TagGroup &group:rows){
+    for(const MediaTagReader::Group &group:rows){
      if(group.key.startsWith(QStringLiteral("artist|")))++artistGroups;else ++albumGroups;
      auto *item=new QListWidgetItem(tr("%1 (%2 tracks)").arg(group.label).arg(group.paths.size()),list);
      item->setToolTip(tr("Open the group to browse its tagged media tracks."));
