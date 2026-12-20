@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QTemporaryFile>
+#include <algorithm>
 #include <cstdio>
 
 namespace {
@@ -207,6 +208,36 @@ int main(int argc, char **argv) {
 
     if (MediaTagReader::readLocalFile(QDir::tempPath(), &tags))
         return fail(5, "Directory path was accepted as a metadata source");
+
+    QHash<QString, MediaTagReader::Tags> tagIndex;
+    tagIndex.insert(QStringLiteral("a1"), {QStringLiteral("Song 1"), QStringLiteral("Artist A"), QStringLiteral("Same Album")});
+    tagIndex.insert(QStringLiteral("a2"), {QStringLiteral("Song 2"), QStringLiteral("artist a"), QStringLiteral("Same Album")});
+    tagIndex.insert(QStringLiteral("b1"), {QStringLiteral("Song 3"), QStringLiteral("Artist B"), QStringLiteral("Same Album")});
+    tagIndex.insert(QStringLiteral("b2"), {QStringLiteral("Song 4"), QStringLiteral("Artist B"), QStringLiteral("Live")});
+    tagIndex.insert(QStringLiteral("untagged"), {});
+    const QStringList groupingPaths{
+        QStringLiteral("a1"), QStringLiteral("a2"), QStringLiteral("b1"),
+        QStringLiteral("b2"), QStringLiteral("untagged"), QStringLiteral("a1")
+    };
+    const auto artistGroups = MediaTagReader::groupLocalFiles(
+        groupingPaths, tagIndex, MediaTagReader::GroupMode::Artist);
+    if (artistGroups.size() != 2)
+        return fail(8, "Artist grouping did not collapse case-only names and duplicate paths");
+    const auto artistA = std::find_if(artistGroups.cbegin(), artistGroups.cend(), [](const auto &group) {
+        return group.key == QStringLiteral("artist||artist a");
+    });
+    if (artistA == artistGroups.cend() || artistA->paths.size() != 2)
+        return fail(9, "Artist group paths were not deduplicated");
+
+    const auto albumGroups = MediaTagReader::groupLocalFiles(
+        groupingPaths, tagIndex, MediaTagReader::GroupMode::Album);
+    if (albumGroups.size() != 3)
+        return fail(10, "Same-name albums by different artists were incorrectly combined");
+
+    const auto combinedGroups = MediaTagReader::groupLocalFiles(
+        groupingPaths, tagIndex, MediaTagReader::GroupMode::ArtistsAndAlbums);
+    if (combinedGroups.size() != 5)
+        return fail(11, "Combined artist/album grouping returned the wrong number of groups");
 
     std::puts("MediaTagReader tests passed");
     return 0;
