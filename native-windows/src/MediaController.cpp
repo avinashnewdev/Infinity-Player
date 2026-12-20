@@ -93,6 +93,9 @@ static QVector<QPair<int,QString>> descriptions(libvlc_track_description_t *trac
 QVector<QPair<int,QString>> MediaController::audioTracks()const{return m_player?descriptions(libvlc_audio_get_track_description(m_player)):QVector<QPair<int,QString>>{};}
 QVector<QPair<int,QString>> MediaController::subtitleTracks()const{return m_player?descriptions(libvlc_video_get_spu_description(m_player)):QVector<QPair<int,QString>>{};}
 QVector<QPair<int,QString>> MediaController::videoTracks()const{return m_player?descriptions(libvlc_video_get_track_description(m_player)):QVector<QPair<int,QString>>{};}
+int MediaController::currentAudioTrack()const{return m_player?libvlc_audio_get_track(m_player):-1;}
+int MediaController::currentSubtitleTrack()const{return m_player?libvlc_video_get_spu(m_player):-1;}
+int MediaController::currentVideoTrack()const{return m_player?libvlc_video_get_track(m_player):-1;}
 void MediaController::selectAudioTrack(int id){if(m_player)libvlc_audio_set_track(m_player,id);}
 void MediaController::selectSubtitleTrack(int id){if(m_player)libvlc_video_set_spu(m_player,id);}
 void MediaController::selectVideoTrack(int id){if(m_player)libvlc_video_set_track(m_player,id);}

@@ -26,6 +26,9 @@ public:
     QVector<QPair<int, QString>> audioTracks() const;
     QVector<QPair<int, QString>> subtitleTracks() const;
     QVector<QPair<int, QString>> videoTracks() const;
+    int currentAudioTrack() const;
+    int currentSubtitleTrack() const;
+    int currentVideoTrack() const;
     void selectAudioTrack(int id); void selectSubtitleTrack(int id); void selectVideoTrack(int id);
     bool loadExternalSubtitle(const QString &path);
     void setPlaybackRate(float rate);
