@@ -38,6 +38,7 @@ int main(int argc, char **argv)
     expect(!OnlineLyricsClient::makeRequest(QUrl(QStringLiteral("https://evil.example/api/search"))).url().isValid(), "Untrusted URLs must not create requests");
 
     expect(OnlineLyricsClient::lyricsUrl(0).isEmpty(), "Invalid record IDs must not create a fetch URL");
+    expect(OnlineLyricsClient::lyricsUrl(9007199254740992LL).isEmpty(), "IDs outside the exact JSON integer range must not create a fetch URL");
     expect(OnlineLyricsClient::lyricsUrl(42).path() == QStringLiteral("/api/get/42"),
            "Fetch URL must use the stable ID endpoint");
 
@@ -45,7 +46,9 @@ int main(int argc, char **argv)
       {"id":42,"trackName":"Still Alive","artistName":"Jonathan Coulton","albumName":"Portal","instrumental":false},
       {"id":43,"trackName":"Silence","artistName":"Unknown","instrumental":true},
       {"id":0,"trackName":"Bad ID","artistName":"Unknown","instrumental":false},
-      {"id":44,"trackName":"Missing Artist","artistName":"","instrumental":false}
+      {"id":44,"trackName":"Missing Artist","artistName":"","instrumental":false},
+      {"id":45.5,"trackName":"Fractional ID","artistName":"Unknown","instrumental":false},
+      {"id":9007199254740992,"trackName":"Unsafe integer ID","artistName":"Unknown","instrumental":false}
     ])";
     QString error;
     const auto results = OnlineLyricsClient::parseSearchResults(searchJson, &error);
