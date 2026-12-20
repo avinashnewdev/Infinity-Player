@@ -1,0 +1,69 @@
+# Native Windows licensing audit — evidence and release decision
+
+Audit date: 2026-12-20  
+Scope: current native-windows packaging configuration for proprietary Infinity Player distribution.  
+Status: BLOCKED — preliminary engineering review complete; legal and exact-binary clearance incomplete.
+
+This is an engineering evidence record, not legal advice or a legal opinion. It distinguishes upstream licence information from the exact contents of the Windows package. A third-party executable being a separate process does not, by itself, establish that redistribution of the complete installer is compliant.
+
+## 1. Package configuration examined
+
+The current Windows workflow:
+- builds against Qt 6.8.3 (Widgets, Network, Concurrent, Gui);
+- downloads the VLC 3.0.24 Windows SDK/runtime and verifies its archive hash;
+- deploys the Qt runtime with windeployqt;
+- copies the entire VLC plugins directory and VLC runtime DLLs;
+- packages yt-dlp 2026.12.06 as yt-dlp.exe, with its upstream LICENSE and THIRD_PARTY_LICENSES.txt;
+- packages Deno 2.9.9 with its upstream MIT licence;
+- deploys the MSVC runtime and the official Microsoft Visual C++ Redistributable bootstrapper;
+- builds an installer and portable ZIP, while public artifact uploads are gated.
+
+The repository's earlier generated test-package inventory recorded 383 runtime files, including 360 VLC plugin DLLs. It identified libx264_plugin.dll, libx26410b_plugin.dll, libx265_plugin.dll, libfaad_plugin.dll, and libavcodec_plugin.dll. That inventory is historical evidence, not a substitute for regenerating and reviewing the exact DLL/plugin manifest from the final candidate package.
+
+## 2. Component findings
+
+| Component | Upstream licence evidence | Preliminary implication for this package | Decision |
+|---|---|---|---|
+| Qt 6.8.3 | Qt offers commercial terms and open-source terms. The open-source route is LGPLv3 for eligible modules; some Qt modules are GPLv3-only. Qt also ships third-party code. | The app currently uses Widgets, Network, Concurrent and Gui and dynamically deploys Qt DLLs. The exact Qt module/plugin/SBOM inventory, LGPL texts, corresponding source/offer, relinking/replacement process and end-user instructions still need to be archived and validated. Do not assume the Qt licence alone clears every Qt plugin. | NOT CLEARED |
+| libVLC 3.0.24 | VideoLAN describes libVLC as LGPLv2-or-later, while VLC itself is GPLv2-or-later and some dependencies can affect the effective licence. | Dynamic libVLC linking is promising for a closed-source app only if the exact LGPL obligations are met. This does not clear the separate VLC plugin DLLs. | NOT CLEARED |
+| VLC plugin directory | VideoLAN distinguishes libVLC from VLC/plugin licensing; the workflow copies the full plugin directory without an approved per-file allowlist. | A full plugin directory can include GPL and differently licensed modules. The current package cannot be approved for proprietary redistribution until each DLL and its transitive dependencies are identified, licensed and checked. | HIGH-RISK BLOCKER |
+| x264 / x265 | VideoLAN's VLC inventory identifies x264 and x265 as GPLv2-or-later components; x265's upstream documentation also describes a separate commercial licence. | The old package inventory includes x264/x265 plugin DLLs. Remove unneeded encoder plugins from a player-only runtime, or obtain appropriate commercial rights / use a distribution licence compatible with the exact components. Removing encoder plugins does not remove all H.264/HEVC decoder patent questions. | HIGH-RISK BLOCKER |
+| FFmpeg / libavcodec | FFmpeg describes the base project as LGPLv2.1-or-later, but GPL-covered options/components make the build GPL. | The exact VLC 3.0.24 FFmpeg build configuration, linked libraries, enabled GPL options and plugin dependencies have not been inventoried. | NOT CLEARED |
+| yt-dlp 2026.12.06 Windows executable | yt-dlp's upstream README says the project source is Unlicense, but PyInstaller-bundled executables include GPLv3-or-later code and the combined executable is GPLv3-or-later. | The workflow distributes the Windows .exe, not just the Unlicense source tree. Verify the pinned tag's own README, exact binary, complete third-party licence file, corresponding source and all GPLv3 obligations. The fact that Infinity Player launches yt-dlp as a separate process is not a blanket compliance exemption. | NOT CLEARED |
+| Deno 2.9.9 | Upstream Deno runtime is distributed under MIT terms. | Retain the pinned version's exact MIT licence and copyright notice in the package; confirm the release-source hash and bundled file are the same release. | NOTICE PRESENT; VERIFY PACKAGE |
+| Microsoft Visual C++ runtime | Microsoft limits redistribution of the runtime package and individual binaries to licensed Visual Studio users and applicable Microsoft Software License Terms / REDIST list. | Verify the actual runtime files and bootstrapper against the toolchain's current REDIST list. A valid Authenticode signature proves publisher/integrity, not redistribution permission. | NOT CLEARED |
+| H.264 / AVC patent rights | Via Licensing's AVC/H.264 portfolio expressly covers use in media-player and personal-computer software, among other product types. | Copyright licences do not provide patent rights. Applicability, thresholds, geography, product role and distribution route need specialist review. | NOT CLEARED |
+| HEVC / H.265 patent rights | Access Advance states its pool licenses HEVC decoders/encoders in consumer products, including software and desktop-PC categories. | A free download is not automatically exempt. Determine applicable pool coverage, territories, exemptions and royalties for the exact decoder distribution. x265 software copyright terms and HEVC patent rights are separate questions. | NOT CLEARED |
+| AAC and other codecs | The current package can expose AAC and other codec implementations through VLC plugins. | Identify actual implementations and applicable copyright/patent licences by exact DLL and territory; current source/package inventory is insufficient. | NOT CLEARED |
+
+## 3. Non-negotiable release blockers
+
+1. Freeze a candidate package. Generate the final installer and portable ZIP from one commit. Produce a machine-readable manifest containing every EXE, DLL, Qt plugin, VLC plugin, codec library, version, SHA-256, source URL and licence.
+2. Map plugin dependencies. For each VLC plugin, record direct and transitive dependencies, copyright holder, exact licence file, source archive/revision, build flags and redistribution conditions. Review plugin dependencies, not only top-level DLL names.
+3. Select a licensing route. Either (a) retain a proprietary Infinity Player licence and obtain commercial rights / use a vetted LGPL-compatible Qt + libVLC + minimal non-GPL plugin set, or (b) choose an overall open-source licence compatible with every shipped component and satisfy its corresponding-source and notice obligations. Do not mix these routes by assumption.
+4. Rebuild a minimal runtime. Do not copy the complete VLC plugin folder. Establish a playback-tested allowlist for the codecs/features actually shipped, then repeat the dependency and licence scan against the new candidate package.
+5. Resolve yt-dlp's binary obligations. Verify the pinned 2026.12.06 tag and binary, retain all bundled notices, locate and archive the corresponding source and confirm the chosen distribution arrangement is compatible with Infinity Player's licence.
+6. Complete Qt / MSVC compliance. Archive Qt's exact SBOM and licence texts, source or compliant offers, replacement/relinking instructions, and end-user installation information. Verify every MSVC runtime item against the applicable REDIST list.
+7. Obtain patent review. Check AVC/H.264, HEVC/H.265, AAC and other enabled codecs in every country where the app will be offered. Obtain specialist advice; successful playback or open-source copyright licensing does not resolve patent rights.
+8. Sign off the exact build. Attach the approved dependency manifest, notices, source/relink package, patent/licensing decision and reviewer/date to the release record. Only then enable artifact upload and public release.
+
+## 4. Current decision
+
+- The current all-VLC-plugins candidate is NOT approved for proprietary redistribution.
+- ALLOW_NATIVE_TEST_ARTIFACTS must remain disabled for public distribution; test artifacts must not be described as cleared releases.
+- Code signing is a separate trust/integrity control. It does not cure any copyright, copyleft, source-offer or patent issue.
+- The current release gate remains BLOCKED. Engineering has established the major risks, but the exact package inventory, plugin allowlist, legal decisions and territory-specific patent clearance are still outstanding.
+
+## 5. Primary upstream references
+
+- Qt 6 licensing: https://doc.qt.io/qt-6.8/licensing.html
+- Qt LGPL obligations: https://www.qt.io/development/open-source-lgpl-obligations
+- Qt 6.8 SBOM documentation: https://doc.qt.io/qt-6/sbom.html
+- VideoLAN VLC / libVLC licensing: https://github.com/videolan/vlc#license
+- FFmpeg licence and legal considerations: https://ffmpeg.org/legal.html
+- x265 licence and commercial option: https://github.com/videolan/x265/blob/master/doc/reST/introduction.rst
+- yt-dlp licensing notes: https://github.com/yt-dlp/yt-dlp#licensing
+- Deno source and licence: https://github.com/denoland/deno/tree/v2.9.9
+- Microsoft Visual C++ redistribution: https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
+- AVC/H.264 patent portfolio: https://www.via-la.com/licensing-programs/avc-h-264/
+- HEVC Advance licensing scope: https://accessadvance.com/topic-what-do-we-license/
