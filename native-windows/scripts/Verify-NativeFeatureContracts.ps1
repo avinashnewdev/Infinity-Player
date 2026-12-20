@@ -15,7 +15,14 @@ $query = Get-Content (Join-Path $SourceRoot "src/MediaLibraryQuery.cpp") -Raw
 $xmltvTime = Get-Content (Join-Path $SourceRoot "src/XmltvTimeParser.cpp") -Raw
 $cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
 $installer = Get-Content (Join-Path $SourceRoot "installer/InfinityPlayer.iss") -Raw
+$repoRoot = Split-Path -Parent $SourceRoot
+$vlcImportAudit = Get-Content (Join-Path $SourceRoot "scripts/Audit-VlcPluginImports.ps1") -Raw
+$workflow = Get-Content (Join-Path $repoRoot ".github/workflows/native-windows.yml") -Raw
 $checks = @(
+  @{ Name="VLC plugin dependency audit reads PE imports using dumpbin"; Pattern='(?s)dumpbin /nologo /dependents.*Image has the following dependencies'; Text=$vlcImportAudit },
+  @{ Name="VLC plugin dependency audit classifies staged, Windows system, API-set and unresolved imports"; Pattern='(?s)windows-system.*windows-api-set.*unresolved'; Text=$vlcImportAudit },
+  @{ Name="Native CI runs the VLC plugin PE import audit"; Pattern='Audit-VlcPluginImports\.ps1.*VLC-PLUGIN-PE-DEPENDENCIES\.json'; Text=$workflow },
+  @{ Name="Native CI uploads the PE dependency map with the licensing audit"; Pattern='VLC-PLUGIN-PE-DEPENDENCIES\.json'; Text=$workflow },
   @{ Name="Installer only allows x64-compatible Windows"; Pattern='ArchitecturesAllowed=x64compatible'; Text=$installer },
   @{ Name="Installer enables 64-bit mode on x64-compatible Windows"; Pattern='ArchitecturesInstallIn64BitMode=x64compatible'; Text=$installer },
   @{ Name="LibraryStore regression test registered with CTest"; Pattern="add_test\(NAME LibraryStoreTests"; Text=$cmake },
