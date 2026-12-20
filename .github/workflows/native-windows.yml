@@ -140,10 +140,30 @@ jobs:
           $segments = Join-Path $testDir "segment%02d.ts"
           & $ffmpeg -hide_banner -loglevel error -f lavfi -i "testsrc2=size=320x180:rate=24" -f lavfi -i "sine=frequency=1000:sample_rate=48000" -t 6 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -f hls -hls_time 2 -hls_list_size 0 -hls_segment_filename $segments $hls
           if ($LASTEXITCODE -ne 0 -or !(Test-Path $hls)) { throw "Could not generate synthetic HLS/AAC test stream." }
+
+          # Build a local HLS master playlist with two language-labelled alternate audio renditions.
+          # This exercises the manifest/track-group path without claiming audible device routing.
+          $altAudioDir = Join-Path $testDir "alternate-audio"
+          New-Item -ItemType Directory -Force -Path $altAudioDir | Out-Null
+          $altMaster = Join-Path $altAudioDir "master.m3u8"
+          $altVariants = Join-Path $altAudioDir "variant_%v.m3u8"
+          $altSegments = Join-Path $altAudioDir "segment_%v_%02d.ts"
+          & $ffmpeg -hide_banner -loglevel error -f lavfi -i "testsrc2=size=320x180:rate=24" -f lavfi -i "sine=frequency=440:sample_rate=48000" -f lavfi -i "sine=frequency=880:sample_rate=48000" -t 8 -map 1:a:0 -map 2:a:0 -map 0:v:0 -c:a aac -b:a:0 64k -b:a:1 64k -c:v libx264 -preset ultrafast -pix_fmt yuv420p -f hls -hls_time 2 -hls_list_size 0 -var_stream_map "a:0,agroup:aud_low,default:yes,language:eng,name:English a:1,agroup:aud_low,language:spa,name:Spanish v:0,agroup:aud_low" -master_pl_name master.m3u8 -hls_segment_filename $altSegments $altVariants
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $altMaster)) { throw "Could not generate synthetic HLS alternate-audio master playlist." }
+          $altManifestText = Get-Content $altMaster -Raw
+          if (($altManifestText -split '(?i)#EXT-X-MEDIA:TYPE=AUDIO').Count -ne 3 -or
+              $altManifestText -notmatch '(?i)GROUP-ID="group_aud_low"' -or
+              $altManifestText -notmatch '(?i)LANGUAGE="eng"' -or
+              $altManifestText -notmatch '(?i)LANGUAGE="spa"' -or
+              $altManifestText -notmatch '(?i)AUDIO="group_aud_low"') {
+            throw "Synthetic HLS master playlist is missing its two alternate audio renditions or video-to-audio group linkage."
+          }
+
           $hevc = Join-Path $testDir "hevc-test.mkv"
           & $ffmpeg -hide_banner -loglevel error -f lavfi -i "testsrc2=size=320x180:rate=24" -f lavfi -i "sine=frequency=500:sample_rate=48000" -t 6 -c:v libx265 -x265-params "pools=1:frame-threads=1" -pix_fmt yuv420p -c:a aac $hevc
           if ($LASTEXITCODE -ne 0 -or !(Test-Path $hevc)) { throw "Could not generate synthetic HEVC test media." }
           "INFINITY_HLS_TEST=$hls" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "INFINITY_HLS_ALT_TEST=$altMaster" | Out-File -FilePath $env:GITHUB_ENV -Append
           "INFINITY_HEVC_TEST=$hevc" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Verify VLC HLS and HEVC software decoding
@@ -156,10 +176,15 @@ jobs:
           $hlsLog = Join-Path $env:RUNNER_TEMP "vlc-hls-smoke.log"
           & $vlc --intf dummy --no-one-instance --play-and-exit --vout dummy --aout dummy --avcodec-hw=none --verbose=2 $env:INFINITY_HLS_TEST 2>&1 | Tee-Object -FilePath $hlsLog
           if ($LASTEXITCODE -ne 0) { throw "VLC failed to play generated HLS/AAC test stream. See $hlsLog" }
+
+          $altHlsLog = Join-Path $env:RUNNER_TEMP "vlc-hls-alt-audio-smoke.log"
+          & $vlc --intf dummy --no-one-instance --play-and-exit --vout dummy --aout dummy --avcodec-hw=none --verbose=2 $env:INFINITY_HLS_ALT_TEST 2>&1 | Tee-Object -FilePath $altHlsLog
+          if ($LASTEXITCODE -ne 0) { throw "VLC failed to play generated HLS alternate-audio master playlist. See $altHlsLog" }
+
           $hevcLog = Join-Path $env:RUNNER_TEMP "vlc-hevc-smoke.log"
           & $vlc --intf dummy --no-one-instance --play-and-exit --vout dummy --aout dummy --avcodec-hw=none --verbose=2 $env:INFINITY_HEVC_TEST 2>&1 | Tee-Object -FilePath $hevcLog
           if ($LASTEXITCODE -ne 0) { throw "VLC failed to software-decode generated HEVC test media. See $hevcLog" }
-          Write-Host "Synthetic HLS/AAC and HEVC software-decoding smoke tests passed. GPU hardware decoding requires a physical Windows GPU test."
+          Write-Host "Synthetic single-audio HLS, two-rendition alternate-audio HLS master playback and HEVC software-decoding smoke tests passed. Audible track switching and GPU hardware decoding require a physical Windows 11 device test."
 
       - name: Download and verify Microsoft Visual C++ Redistributable
         shell: pwsh
