@@ -113,7 +113,7 @@ $checks = @(
   @{ Name="Artist/album groups can be queued and played"; Pattern='(?s)void MainWindow::showMediaTagGroup.*addPlaylistEntry\(path,title,group\).*playPlaylistRow\(firstAdded\)'; Text=$main },
   @{ Name="Native media tag reader parses ID3v2 title/artist/album frames"; Pattern='(?s)TIT2.*TT2.*TPE1.*TP1.*TALB.*TAL'; Text=$tagReader },
   @{ Name="Native media tag reader parses FLAC Vorbis comments"; Pattern='(?s)parseFlacComments.*TITLE.*ARTIST.*ALBUM'; Text=$tagReader },
-  @{ Name="Native media tag reader parses MP4 text metadata atoms"; Pattern='(?s)parseMp4Item.*nam.*ART.*alb.*parseMp4Boxes.*dataType == 1 \|\| dataType == 2'; Text=$tagReader },
+  @{ Name="Native media tag reader parses MP4 text metadata atoms"; Pattern='(?s)void parseMp4Item.*dataType == 1 \|\| dataType == 2.*QByteArrayLiteral\("nam"\).*QByteArrayLiteral\("ART"\).*QByteArrayLiteral\("alb"\).*void parseMp4Boxes'; Text=$tagReader },
   @{ Name="MediaTagReader regression test registered with CTest"; Pattern='add_test\(NAME MediaTagReaderTests COMMAND MediaTagReaderTests\)'; Text=$cmake },
   @{ Name="MediaTagReader test covers ID3v2.4 Unicode and large FLAC picture blocks"; Pattern='(?s)makeId3V24Utf16.*Björk Artist.*makeFlacWithLargePicture.*8 \* 1024 \* 1024'; Text=(Get-Content (Join-Path $SourceRoot "tests/MediaTagReaderTests.cpp") -Raw) },
   @{ Name="Saved Playlists filter searches active-profile Audio and Video playlist names"; Pattern='(?s)currentData\(\)\.toString\(\)==QStringLiteral\("playlists"\).*savedPlaylistNames\(video\).*loadNamedPlaylist'; Text=$main },
