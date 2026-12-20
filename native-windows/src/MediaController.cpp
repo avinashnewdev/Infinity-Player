@@ -23,7 +23,8 @@ MediaController::MediaController(QObject *parent) : QObject(parent) {
  }
  if(m_instance)m_player=libvlc_media_player_new(m_instance);
  if(!m_player&&m_instance){libvlc_log_unset(m_instance);libvlc_release(m_instance);m_instance=nullptr;}
- if(m_player){auto *events=libvlc_media_player_event_manager(m_player);libvlc_event_attach(events,libvlc_MediaPlayerEndReached,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerESAdded,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerESDeleted,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerEncounteredError,&MediaController::handlePlayerEvent,this);}
+ if(m_player){auto *events=libvlc_media_player_event_manager(m_player);libvlc_event_attach(events,libvlc_MediaPlayerPlaying,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerEndReached,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerESAdded,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerESDeleted,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerEncounteredError,&MediaController::handlePlayerEvent,this);}
+ connect(this,&MediaController::playbackStarted,this,&MediaController::reapplyAudioOutputDevice,Qt::QueuedConnection);
  m_equalizer=libvlc_audio_equalizer_new();
 }
 void MediaController::handleLibVlcLog(void *userData,int level,const libvlc_log_t *context,const char *format,va_list args){
@@ -37,12 +38,13 @@ void MediaController::handleLibVlcLog(void *userData,int level,const libvlc_log_
 void MediaController::handlePlayerEvent(const libvlc_event_t *event,void *userData){
  if(!event||!userData)return;
  auto *self=static_cast<MediaController*>(userData);
- if(event->type==libvlc_MediaPlayerEndReached)emit self->playbackEnded();
+ if(event->type==libvlc_MediaPlayerPlaying)emit self->playbackStarted();
+ else if(event->type==libvlc_MediaPlayerEndReached)emit self->playbackEnded();
  else if(event->type==libvlc_MediaPlayerESAdded||event->type==libvlc_MediaPlayerESDeleted)emit self->tracksChanged();
  else if(event->type==libvlc_MediaPlayerEncounteredError)emit self->playbackError(QObject::tr("libVLC encountered a stream or decoder error. Check the media URL, codec and VLC plugin set."));
 }
 MediaController::~MediaController(){
- if(m_player){auto *events=libvlc_media_player_event_manager(m_player);libvlc_event_detach(events,libvlc_MediaPlayerEndReached,&MediaController::handlePlayerEvent,this);libvlc_event_detach(events,libvlc_MediaPlayerESAdded,&MediaController::handlePlayerEvent,this);libvlc_event_detach(events,libvlc_MediaPlayerESDeleted,&MediaController::handlePlayerEvent,this);libvlc_event_detach(events,libvlc_MediaPlayerEncounteredError,&MediaController::handlePlayerEvent,this);libvlc_media_player_stop(m_player);libvlc_media_player_release(m_player);}
+ if(m_player){auto *events=libvlc_media_player_event_manager(m_player);libvlc_event_detach(events,libvlc_MediaPlayerPlaying,&MediaController::handlePlayerEvent,this);libvlc_event_detach(events,libvlc_MediaPlayerEndReached,&MediaController::handlePlayerEvent,this);libvlc_event_detach(events,libvlc_MediaPlayerESAdded,&MediaController::handlePlayerEvent,this);libvlc_event_detach(events,libvlc_MediaPlayerESDeleted,&MediaController::handlePlayerEvent,this);libvlc_event_detach(events,libvlc_MediaPlayerEncounteredError,&MediaController::handlePlayerEvent,this);libvlc_media_player_stop(m_player);libvlc_media_player_release(m_player);}
  if(m_equalizer)libvlc_audio_equalizer_release(m_equalizer);
  if(m_instance){libvlc_log_unset(m_instance);libvlc_release(m_instance);}
 }
@@ -73,7 +75,7 @@ bool MediaController::open(const QString &location,const QString &httpReferer,co
  m_artworkParseStarted=false;libvlc_media_player_set_media(m_player,media);libvlc_media_release(media);
  if(m_equalizerEnabled&&m_equalizer)libvlc_media_player_set_equalizer(m_player,m_equalizer);
  if(libvlc_media_player_play(m_player)<0){emit playbackError(tr("libVLC failed to start playback."));return false;}
- if(!m_audioOutputDeviceId.isEmpty()){const QByteArray outputDevice=m_audioOutputDeviceId.toUtf8();libvlc_audio_output_device_set(m_player,nullptr,outputDevice.constData());}
+ reapplyAudioOutputDevice();
  return true;
 }
 void MediaController::play(){if(m_player)libvlc_media_player_play(m_player);}
@@ -165,8 +167,12 @@ QVector<QPair<QString,QString>> MediaController::audioOutputDevices() const {
 }
 bool MediaController::setAudioOutputDevice(const QString &deviceId) {
  if(!m_player)return false;
- const QByteArray encoded=deviceId.toUtf8();
- libvlc_audio_output_device_set(m_player,nullptr,encoded.isEmpty()?nullptr:encoded.constData());
  m_audioOutputDeviceId=deviceId;
+ reapplyAudioOutputDevice();
  return true;
+}
+void MediaController::reapplyAudioOutputDevice(){
+ if(!m_player||m_audioOutputDeviceId.isEmpty())return;
+ const QByteArray encoded=m_audioOutputDeviceId.toUtf8();
+ libvlc_audio_output_device_set(m_player,nullptr,encoded.constData());
 }
