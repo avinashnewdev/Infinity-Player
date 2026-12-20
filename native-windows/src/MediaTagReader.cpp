@@ -285,14 +285,16 @@ void parseMp4Item(const QByteArray &data, qsizetype start, qsizetype end,
             const quint32 dataType = bigEndian32(data.constData() + offset + headerBytes) & 0xFFFFFF;
             const qsizetype valueOffset = offset + headerBytes + 8;
             const qsizetype valueLength = static_cast<qsizetype>(atomBytes) - headerBytes - 8;
-            const QString value = decodeMp4Text(dataType, data.mid(valueOffset, valueLength));
-            if (!value.isEmpty()) {
+            if (dataType == 1 || dataType == 2) { // Only UTF-8 or UTF-16 text values.
+                const QString value = decodeMp4Text(dataType, data.mid(valueOffset, valueLength));
+                if (!value.isEmpty()) {
                 if (itemType == (QByteArray(1, char(0xA9)) + QByteArrayLiteral("nam")) && tags->title.isEmpty())
                     tags->title = value;
                 else if (itemType == (QByteArray(1, char(0xA9)) + QByteArrayLiteral("ART")) && tags->artist.isEmpty())
                     tags->artist = value;
                 else if (itemType == (QByteArray(1, char(0xA9)) + QByteArrayLiteral("alb")) && tags->album.isEmpty())
                     tags->album = value;
+                }
             }
         }
         offset += static_cast<qsizetype>(atomBytes);
