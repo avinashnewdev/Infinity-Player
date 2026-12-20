@@ -17,6 +17,8 @@ $onlineLyrics = Get-Content (Join-Path $SourceRoot "src/OnlineLyricsClient.cpp")
 $onlineLyricsTests = Get-Content (Join-Path $SourceRoot "tests/OnlineLyricsClientTests.cpp") -Raw
 $mediaTagTests = Get-Content (Join-Path $SourceRoot "tests/MediaTagReaderTests.cpp") -Raw
 $xmltvTime = Get-Content (Join-Path $SourceRoot "src/XmltvTimeParser.cpp") -Raw
+$xmltvFeed = Get-Content (Join-Path $SourceRoot "src/XmltvFeedParser.cpp") -Raw
+$xmltvFeedTests = Get-Content (Join-Path $SourceRoot "tests/XmltvFeedParserTests.cpp") -Raw
 $cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
 $installer = Get-Content (Join-Path $SourceRoot "installer/InfinityPlayer.iss") -Raw
 $resolvedSourceRoot = (Resolve-Path -LiteralPath $SourceRoot).Path
@@ -42,6 +44,14 @@ $checks = @(
   @{ Name="XMLTV timestamps use the strict UTC timezone parser"; Pattern='parseXmltvTime=.*XmltvTimeParser::parseUtc'; Text=$main },
   @{ Name="XMLTV timezone parser validates full timestamp and offset ranges"; Pattern='(?s)QDateTime parseUtc.*QDateTime::fromString.*Qt::UTC.*hours > 23.*minutes > 59'; Text=$xmltvTime },
   @{ Name="XMLTV timezone parser regression tests are registered with CTest"; Pattern='add_test\(NAME XmltvTimeParserTests COMMAND XmltvTimeParserTests\)'; Text=$cmake },
+  @{ Name="XMLTV feed parser uses strict UTC timestamp conversion"; Pattern='XmltvTimeParser::parseUtc'; Text=$xmltvFeed },
+  @{ Name="XMLTV feed parser caps document size, entity expansion and programme count"; Pattern='(?s)xmlData\.size\(\) > 25.*maximumProgrammes < 1.*setEntityExpansionLimit\(256\).*result\.programmes\.size\(\) < maximumProgrammes'; Text=$xmltvFeed },
+  @{ Name="Local XMLTV file and remote URL use the shared feed parser"; Pattern='(?s)importXmltvEpg\(\).*showXmltvEpgData\(data.*importXmltvEpgUrl.*showXmltvEpgData\(data.*XmltvFeedParser::parse'; Text=$main },
+  @{ Name="Remote XMLTV feed accepts HTTP(S) only and rejects credentials/fragments"; Pattern='(?s)importXmltvEpgUrl.*scheme.*http.*https.*userInfo\(\).*fragment\(\)'; Text=$main },
+  @{ Name="Remote XMLTV feed uses bounded timeout, response size and safe redirects"; Pattern='(?s)importXmltvEpgUrl.*setTransferTimeout\(20000\).*NoLessSafeRedirectPolicy.*25\*1024\*1024.*finalScheme.*userInfo\(\)'; Text=$main },
+  @{ Name="IPTV page exposes a separate remote XMLTV import and refresh control"; Pattern='(?s)XMLTV feed URL.*Import / Refresh EPG URL.*importXmltvEpgUrl'; Text=$main },
+  @{ Name="XMLTV feed parser regression tests are registered with CTest"; Pattern='add_test\(NAME XmltvFeedParserTests COMMAND XmltvFeedParserTests\)'; Text=$cmake },
+  @{ Name="XMLTV feed parser tests cover UTC, entity expansion, DTD, malformed XML and size limits"; Pattern='(?s)XMLTV programme offset should be normalized to UTC.*Malformed XMLTV.*External DTD declarations should be accepted.*Internal entity expansion above.*25 MB'; Text=$xmltvFeedTests },
   @{ Name="EPG matcher regression test registered with CTest"; Pattern='add_test\(NAME EpgChannelMatcherTests'; Text=$cmake },
   @{ Name="XMLTV normalized channel-name fallback"; Pattern='(?s)normalizeChannelName.*playlistPathByName'; Text=$matcher },
   @{ Name="Ambiguous duplicate channel names are not auto-matched"; Pattern='ambiguousPlaylistNames'; Text=$matcher },
