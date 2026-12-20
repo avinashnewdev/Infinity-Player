@@ -261,7 +261,8 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
    if(typeFilter&&typeFilter->currentData().toString()==QStringLiteral("playlists")){
     const QString query=search->text().trimmed();
     QVector<QPair<QString,bool>> matches;
-    for(bool video:{false,true}){
+    for(int videoType=0;videoType<2;++videoType){
+     const bool video=videoType==1;
      for(const QString &name:m_library.savedPlaylistNames(video)){
       if(query.isEmpty()||name.contains(query,Qt::CaseInsensitive))matches.append(qMakePair(name,video));
      }
