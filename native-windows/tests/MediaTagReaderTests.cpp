@@ -56,6 +56,37 @@ QByteArray makeId3() {
     return result;
 }
 
+QByteArray id3FrameV24Utf16(const QByteArray &name, const QString &value) {
+    QByteArray content;
+    content.append(char(1)); // UTF-16 with BOM.
+    content.append(char(0xFF));
+    content.append(char(0xFE));
+    for (const QChar character : value) {
+        const ushort unit = character.unicode();
+        content.append(static_cast<char>(unit & 0xFF));
+        content.append(static_cast<char>((unit >> 8) & 0xFF));
+    }
+    QByteArray frame = name;
+    appendSynchsafe(&frame, static_cast<quint32>(content.size()));
+    frame.append("\0\0", 2);
+    frame += content;
+    return frame;
+}
+
+QByteArray makeId3V24Utf16() {
+    QByteArray frames;
+    frames += id3FrameV24Utf16("TIT2", QStringLiteral("Unicode Song"));
+    frames += id3FrameV24Utf16("TPE1", QStringLiteral("Björk Artist"));
+    frames += id3FrameV24Utf16("TALB", QStringLiteral("Álbum"));
+    QByteArray result("ID3", 3);
+    result.append(char(4));
+    result.append(char(0));
+    result.append(char(0));
+    appendSynchsafe(&result, static_cast<quint32>(frames.size()));
+    result += frames;
+    return result;
+}
+
 QByteArray makeFlac() {
     QByteArray comments;
     const QByteArray vendor("Infinity Player tests");
@@ -78,6 +109,19 @@ QByteArray makeFlac() {
     result.append(static_cast<char>((comments.size() >> 8) & 0xFF));
     result.append(static_cast<char>(comments.size() & 0xFF));
     result += comments;
+    return result;
+}
+
+QByteArray makeFlacWithLargePicture() {
+    const QByteArray normal = makeFlac();
+    QByteArray result("fLaC", 4);
+    const QByteArray picturePayload(8 * 1024 * 1024 + 64, char(0x5A));
+    result.append(char(0x06)); // PICTURE metadata block, not the last block.
+    result.append(static_cast<char>((picturePayload.size() >> 16) & 0xFF));
+    result.append(static_cast<char>((picturePayload.size() >> 8) & 0xFF));
+    result.append(static_cast<char>(picturePayload.size() & 0xFF));
+    result += picturePayload;
+    result += normal.mid(4); // Append the final Vorbis-comment block.
     return result;
 }
 
@@ -132,11 +176,23 @@ int main(int argc, char **argv) {
         || tags.album != QStringLiteral("Test Album"))
         return fail(1, "ID3v2 title/artist/album tags were not parsed");
 
+    if (!readFixture(makeId3V24Utf16(), QStringLiteral("mp3"), &tags)
+        || tags.title != QStringLiteral("Unicode Song")
+        || tags.artist != QStringLiteral("Björk Artist")
+        || tags.album != QStringLiteral("Álbum"))
+        return fail(6, "ID3v2.4 UTF-16 text encoding was not parsed");
+
     if (!readFixture(makeFlac(), QStringLiteral("flac"), &tags)
         || tags.title != QStringLiteral("Flac Song")
         || tags.artist != QStringLiteral("Flac Artist")
         || tags.album != QStringLiteral("Flac Album"))
         return fail(2, "FLAC Vorbis comments were not parsed");
+
+    if (!readFixture(makeFlacWithLargePicture(), QStringLiteral("flac"), &tags)
+        || tags.title != QStringLiteral("Flac Song")
+        || tags.artist != QStringLiteral("Flac Artist")
+        || tags.album != QStringLiteral("Flac Album"))
+        return fail(7, "FLAC Vorbis comments after a large PICTURE block were not parsed");
 
     if (!readFixture(makeMp4(), QStringLiteral("m4a"), &tags)
         || tags.title != QStringLiteral("MP4 Song")
