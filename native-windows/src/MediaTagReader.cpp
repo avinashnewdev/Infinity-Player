@@ -405,4 +405,51 @@ bool readLocalFile(const QString &path, Tags *tags) {
     return parseMp4(file, tags);
 }
 
+QVector<Group> groupLocalFiles(const QStringList &paths,
+                               const QHash<QString, Tags> &tagsByPath,
+                               GroupMode mode) {
+    QHash<QString, Group> grouped;
+    const auto addGroup = [&grouped](const QString &path, const QString &type,
+                                     const QString &name, const QString &artist) {
+        if (name.trimmed().isEmpty())
+            return;
+        const QString identity = type + QLatin1Char('|')
+            + artist.toCaseFolded() + QLatin1Char('|') + name.toCaseFolded();
+        auto it = grouped.find(identity);
+        if (it == grouped.end()) {
+            Group group;
+            group.key = identity;
+            if (type == QStringLiteral("artist")) {
+                group.label = QObject::tr("Artist · %1").arg(name);
+            } else {
+                group.label = artist.isEmpty()
+                    ? QObject::tr("Album · %1").arg(name)
+                    : QObject::tr("Album · %1 — %2").arg(name, artist);
+            }
+            it = grouped.insert(identity, group);
+        }
+        if (!it->paths.contains(path))
+            it->paths.append(path);
+    };
+
+    for (const QString &path : paths) {
+        const auto tags = tagsByPath.constFind(path);
+        if (tags == tagsByPath.cend() || tags->isEmpty())
+            continue;
+        if (mode == GroupMode::Artist || mode == GroupMode::ArtistsAndAlbums)
+            addGroup(path, QStringLiteral("artist"), tags->artist, QString());
+        if (mode == GroupMode::Album || mode == GroupMode::ArtistsAndAlbums)
+            addGroup(path, QStringLiteral("album"), tags->album, tags->artist);
+    }
+
+    QVector<Group> result;
+    result.reserve(grouped.size());
+    for (auto it = grouped.cbegin(); it != grouped.cend(); ++it)
+        result.append(it.value());
+    std::stable_sort(result.begin(), result.end(), [](const Group &left, const Group &right) {
+        return QString::compare(left.label, right.label, Qt::CaseInsensitive) < 0;
+    });
+    return result;
+}
+
 } // namespace MediaTagReader
