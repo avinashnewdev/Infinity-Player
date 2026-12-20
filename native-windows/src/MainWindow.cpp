@@ -263,7 +263,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
   }
   v->addWidget(list,1);
   auto *emptyState=new QLabel(tr("No matching media found. Try a different search or clear the filters."),page);emptyState->setAlignment(Qt::AlignCenter);emptyState->setStyleSheet(QStringLiteral("color:palette(mid);padding:18px;"));emptyState->setWordWrap(true);emptyState->setVisible(false);v->addWidget(emptyState);
-  auto refresh=[this,source,accept,list,search,scopeFilter,typeFilter,sortFilter,folderFilter,resultsLabel,emptyState](){
+  auto refresh=[this,source,accept,list,search,scopeFilter,typeFilter,sortFilter,folderFilter,resultsLabel,emptyState,artworkGrid,audioGrid](){
    QStringList candidates;
    const QString scope=scopeFilter?scopeFilter->currentData().toString():QStringLiteral("all");
    if(scope==QStringLiteral("library"))candidates=m_library.libraryItems();
