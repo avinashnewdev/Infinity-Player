@@ -4,7 +4,7 @@
 
 This document is a release checklist, not a legal opinion. The current CI job deliberately keeps artifact uploads disabled unless the repository variable `ALLOW_NATIVE_TEST_ARTIFACTS` is explicitly enabled. Keep it disabled until every applicable item below has been reviewed and recorded. See LICENSING-AUDIT.md for the evidence-based engineering review and current blockers.
 
-The Windows CI also uploads a separate 14-day, non-binary dependency-audit artifact containing the generated DLL/plugin path, size, file-version and SHA-256 manifest plus licensing notices. It contains no application EXE, installer, portable ZIP, secrets or stream URLs. The repository is public, so treat this workflow artifact as publicly readable; it is not a private legal review. It is distinct from the blocked native binary uploads.
+The Windows CI also uploads a separate 14-day, non-binary dependency-audit artifact containing the generated DLL/plugin path, size, file-version and SHA-256 manifest plus licensing notices. Run #540 produced 385 runtime records, including 360 VLC plugin DLLs and two Blu-ray JARs. It contains no application installer or portable ZIP. The repository is public, so treat the artifact as publicly readable, not as a private legal review. See the exact package snapshot in LICENSING-AUDIT.md.
 
 ## Required clearance
 
