@@ -57,7 +57,7 @@ The integrated branch now includes profile-folder management, SRT/WebVTT/TXT sid
 - Complete the original Infinity Player UI port. The current native interface is functional scaffolding, not full visual/feature parity; original screens, settings, profile experience and animations remain incomplete.
 - Test IPTV/HLS on a real Windows 11 device, including alternate audio renditions, reconnect behavior, track selection and audible output.
 - Test separate YouTube DASH audio/video playback, synchronization, resolution selection, playlist playback and captions on Windows 11. YouTube availability and extractor compatibility can change upstream.
-- Test HEVC Main/Main10 software decoding on a target Windows 11 machine and verify actual GPU hardware decoding separately. CI only verified software decode using synthetic test media.
+- Test HEVC Main/Main10 software decoding on a target Windows 11 machine and verify actual GPU hardware decoding separately. CI verifies synthetic HEVC Main 8-bit and ffprobe-validated Main10 10-bit software-decode paths; real samples and GPU hardware decode still require a physical Windows 11 test.
 - Validate LRCLIB online lyric search accuracy, timestamp synchronization against real playback positions, and malformed/empty cue handling on Windows 11; online search/fetch is implemented.
 - Complete clean-machine Windows 11 install/portable acceptance with actual media playback.
 - Complete the Qt, libVLC, VLC plugin, codec, yt-dlp, Deno and Microsoft runtime redistribution review, plus codec patent/territory review.
