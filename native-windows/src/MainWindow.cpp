@@ -575,6 +575,103 @@ void MainWindow::toggleFullscreen(){
 void MainWindow::showFullscreenControls(){if(!isFullScreen())return;for(QWidget *widget:m_fullscreenControls)widget->show();if(m_cursorHidden){QApplication::restoreOverrideCursor();m_cursorHidden=false;}m_fullscreenControlsHidden=false;if(m_fullscreenHideTimer)m_fullscreenHideTimer->start(5000);}
 void MainWindow::hideFullscreenControls(){if(!isFullScreen())return;for(QWidget *widget:m_fullscreenControls)widget->hide();if(!m_cursorHidden){QApplication::setOverrideCursor(Qt::BlankCursor);m_cursorHidden=true;}m_fullscreenControlsHidden=true;}
 bool MainWindow::eventFilter(QObject *watched,QEvent *event){Q_UNUSED(watched);if(isFullScreen()&&event&&event->type()==QEvent::MouseMove)showFullscreenControls();return QMainWindow::eventFilter(watched,event);}
+void MainWindow::ensureMediaTagIndex(const QStringList &paths){
+ const QString profile=m_library.activeProfile();
+ if(m_mediaTagIndexBusy)return;
+ if(m_mediaTagProfile!=profile){
+  m_mediaTagIndex.clear();m_mediaTagStamps.clear();m_pendingMediaTagStamps.clear();m_mediaTagProfile=profile;
+ }
+ QStringList pending;
+ QHash<QString,QString> stamps;
+ for(const QString &path:paths){
+  const QUrl url(path);
+  if(url.scheme().compare(QStringLiteral("http"),Qt::CaseInsensitive)==0
+     ||url.scheme().compare(QStringLiteral("https"),Qt::CaseInsensitive)==0)continue;
+  const QString localPath=url.isLocalFile()?url.toLocalFile():path;
+  const QFileInfo info(localPath);
+  if(!info.exists()||!info.isFile()||info.isSymLink())continue;
+  const QString stamp=QString::number(info.size())+QLatin1Char(':')
+      +QString::number(info.lastModified().toMSecsSinceEpoch());
+  if(m_mediaTagStamps.value(path)==stamp)continue;
+  pending.append(path);stamps.insert(path,stamp);
+  if(pending.size()>=10000)break;
+ }
+ if(pending.isEmpty())return;
+ m_mediaTagIndexBusy=true;m_pendingMediaTagProfile=profile;m_pendingMediaTagStamps=stamps;
+ if(m_status)m_status->setText(tr("Reading artist and album tags for %1 local files…").arg(pending.size()));
+ m_mediaTagWatcher->setFuture(QtConcurrent::run([pending]{
+  QHash<QString,MediaTagReader::Tags> result;
+  for(const QString &path:pending){
+   const QUrl url(path);const QString localPath=url.isLocalFile()?url.toLocalFile():path;
+   MediaTagReader::Tags tags;
+   if(MediaTagReader::readLocalFile(localPath,&tags)&&!tags.isEmpty())
+    result.insert(path,tags);
+  }
+  return result;
+ }));
+}
+
+void MainWindow::showMediaTagGroup(const QString &heading,const QStringList &paths){
+ if(paths.isEmpty())return;
+ QDialog dialog(this);dialog.setWindowTitle(heading);dialog.resize(640,460);
+ auto *layout=new QVBoxLayout(&dialog);
+ auto *summary=new QLabel(tr("%1 tagged media file(s) in this group.").arg(paths.size()),&dialog);
+ summary->setStyleSheet(QStringLiteral("color:palette(mid);"));layout->addWidget(summary);
+ auto *tracks=new QListWidget(&dialog);tracks->setAlternatingRowColors(true);layout->addWidget(tracks,1);
+ QStringList ordered=paths;
+ std::stable_sort(ordered.begin(),ordered.end(),[this](const QString &left,const QString &right){
+  const QString leftTitle=m_mediaTagIndex.value(left).title.isEmpty()?QFileInfo(left).completeBaseName():m_mediaTagIndex.value(left).title;
+  const QString rightTitle=m_mediaTagIndex.value(right).title.isEmpty()?QFileInfo(right).completeBaseName():m_mediaTagIndex.value(right).title;
+  return QString::compare(leftTitle,rightTitle,Qt::CaseInsensitive)<0;
+ });
+ for(const QString &path:ordered){
+  const auto tags=m_mediaTagIndex.value(path);
+  QString label=tags.title.isEmpty()?QFileInfo(path).completeBaseName():tags.title;
+  QString details;
+  if(!tags.artist.isEmpty())details=tags.artist;
+  if(!tags.album.isEmpty())details+=details.isEmpty()?tags.album:QStringLiteral(" · ")+tags.album;
+  if(!details.isEmpty())label+=QStringLiteral("  —  ")+details;
+  auto *item=new QListWidgetItem(label,tracks);item->setToolTip(path);item->setData(Qt::UserRole,path);
+ }
+ auto *actions=new QHBoxLayout;
+ auto *playSelected=new QPushButton(tr("Play selected"),&dialog);
+ auto *playGroup=new QPushButton(tr("Play group"),&dialog);
+ auto *addGroup=new QPushButton(tr("Add group to queue"),&dialog);
+ auto *close=new QPushButton(tr("Close"),&dialog);
+ actions->addWidget(playSelected);actions->addWidget(playGroup);actions->addWidget(addGroup);actions->addStretch();actions->addWidget(close);layout->addLayout(actions);
+ auto queueGroup=[this,&dialog,&ordered](bool startPlayback){
+  int firstAdded=-1;
+  for(const QString &path:ordered){
+   if(m_playlistPaths.contains(path))continue;
+   const auto tags=m_mediaTagIndex.value(path);
+   const QString title=tags.title.isEmpty()?QFileInfo(path).completeBaseName():tags.title;
+   const QString group=!tags.album.isEmpty()?tags.album:tags.artist;
+   if(firstAdded<0)firstAdded=m_playlistPaths.size();
+   addPlaylistEntry(path,title,group);
+  }
+  savePlaylist();
+  if(m_playlistDock)m_playlistDock->show();
+  if(startPlayback){
+   if(firstAdded<0&&!ordered.isEmpty())firstAdded=m_playlistPaths.indexOf(ordered.first());
+   if(firstAdded>=0)playPlaylistRow(firstAdded);
+  }
+  dialog.accept();
+ };
+ connect(playSelected,&QPushButton::clicked,&dialog,[this,tracks,&dialog]{
+  if(!tracks->currentItem())return;
+  const QString path=tracks->currentItem()->data(Qt::UserRole).toString();
+  dialog.accept();openFile(path);
+ });
+ connect(playGroup,&QPushButton::clicked,&dialog,[queueGroup]{queueGroup(true);});
+ connect(addGroup,&QPushButton::clicked,&dialog,[queueGroup]{queueGroup(false);});
+ connect(close,&QPushButton::clicked,&dialog,&QDialog::reject);
+ connect(tracks,&QListWidget::itemDoubleClicked,&dialog,[this,&dialog](QListWidgetItem *item){
+  if(!item)return;const QString path=item->data(Qt::UserRole).toString();dialog.accept();openFile(path);
+ });
+ if(tracks->count()>0)tracks->setCurrentRow(0);
+ dialog.exec();
+}
+
 void MainWindow::chooseFile(){const QString p=QFileDialog::getOpenFileName(this,tr("Open media"),QString(),tr("Media (*.mp4 *.mkv *.mov *.avi *.mp3 *.flac *.wav *.m3u *.m3u8 *.ts);;All files (*)"));if(!p.isEmpty())openFile(p);}
 void MainWindow::addFolderToLibrary(){
  const QString folder=QFileDialog::getExistingDirectory(this,tr("Add folder to Media Library"),QDir::homePath(),QFileDialog::ShowDirsOnly);
