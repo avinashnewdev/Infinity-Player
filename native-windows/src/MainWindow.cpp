@@ -251,8 +251,8 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
   for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();
  });
  auto makeMediaListPage=[this](const QString &heading,const std::function<QStringList()> &source,const std::function<bool(const QString&)> &accept){
-  auto *page=new QWidget(m_pages);auto *v=new QVBoxLayout(page);auto *title=new QLabel(heading,page);title->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));v->addWidget(title);
-  auto *search=new QLineEdit(page);search->setClearButtonEnabled(true);search->setPlaceholderText(heading==tr("Master Search")?tr("Search library, recently played and favourites…"):tr("Filter media…"));v->addWidget(search);
+  auto *page=new QWidget(m_pages);page->setObjectName(QStringLiteral("mediaLibraryPage"));auto *v=new QVBoxLayout(page);v->setContentsMargins(18,14,18,18);v->setSpacing(12);auto *title=new QLabel(heading,page);title->setObjectName(QStringLiteral("pageHeading"));v->addWidget(title);
+  auto *search=new QLineEdit(page);search->setObjectName(QStringLiteral("pageSearch"));search->setClearButtonEnabled(true);search->setPlaceholderText(heading==tr("Master Search")?tr("Search library, recently played and favourites…"):tr("Filter media…"));v->addWidget(search);
   QComboBox *scopeFilter=nullptr,*typeFilter=nullptr,*sortFilter=nullptr,*folderFilter=nullptr,*audioBrowseFilter=nullptr;QButtonGroup *typeChipGroup=nullptr;QLabel *resultsLabel=nullptr;
   if(heading==tr("Master Search")){
    auto *filters=new QHBoxLayout;
@@ -268,7 +268,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
     typeChipGroup->addButton(chip,index);typeChips->addWidget(chip);if(index==0)chip->setChecked(true);
    }
    typeChips->addStretch();v->addLayout(typeChips);
-   resultsLabel=new QLabel(page);resultsLabel->setStyleSheet(QStringLiteral("color:palette(mid);"));v->addWidget(resultsLabel);
+   resultsLabel=new QLabel(page);resultsLabel->setObjectName(QStringLiteral("mediaResultsSummary"));resultsLabel->setStyleSheet(QStringLiteral("color:palette(mid);"));v->addWidget(resultsLabel);
   }else if(heading==tr("Audio Library")||heading==tr("Video Library")){
    auto *filters=new QHBoxLayout;
    folderFilter=new QComboBox(page);folderFilter->addItem(tr("All folders"),QString());
@@ -278,11 +278,11 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
     }
    sortFilter=new QComboBox(page);sortFilter->addItem(tr("Default order"),"default");sortFilter->addItem(tr("Name A–Z"),"name-asc");sortFilter->addItem(tr("Name Z–A"),"name-desc");
    filters->addWidget(new QLabel(tr("Folder"),page));filters->addWidget(folderFilter,2);filters->addWidget(new QLabel(tr("Sort"),page));filters->addWidget(sortFilter,1);v->addLayout(filters);
-   resultsLabel=new QLabel(page);resultsLabel->setStyleSheet(QStringLiteral("color:palette(mid);"));v->addWidget(resultsLabel);
+   resultsLabel=new QLabel(page);resultsLabel->setObjectName(QStringLiteral("mediaResultsSummary"));resultsLabel->setStyleSheet(QStringLiteral("color:palette(mid);"));v->addWidget(resultsLabel);
   }
   const bool artworkGrid=heading==tr("Audio Library")||heading==tr("Video Library");
   const bool audioGrid=heading==tr("Audio Library");
-  auto *list=new QListWidget(page);list->setAlternatingRowColors(true);list->setIconSize(QSize(44,44));
+  auto *list=new QListWidget(page);list->setObjectName(heading==tr("Master Search")?QStringLiteral("masterSearchResults"):heading==tr("Audio Library")?QStringLiteral("audioLibraryResults"):heading==tr("Video Library")?QStringLiteral("videoLibraryResults"):heading==tr("Recently Played")?QStringLiteral("recentlyPlayedResults"):heading==tr("Favourites")?QStringLiteral("favouritesResults"):QStringLiteral("libraryResults"));list->setAlternatingRowColors(true);list->setIconSize(QSize(44,44));
   if(artworkGrid){
    list->setViewMode(QListView::IconMode);list->setFlow(QListView::LeftToRight);list->setWrapping(true);
    list->setResizeMode(QListView::Adjust);list->setMovement(QListView::Static);list->setSpacing(12);
@@ -576,6 +576,12 @@ void MainWindow::applyNativeTheme(){
   "QListWidget::item{padding:9px 10px;border-radius:10px;}"
   "QListWidget::item:hover{background:%6;}"
   "QListWidget::item:selected{background:%7;color:#10131a;}"
+  "QLabel#pageHeading{font-size:26px;font-weight:900;letter-spacing:0.1px;padding:7px 2px 4px;}"
+  "QLineEdit#pageSearch{background:%5;border:1px solid %4;border-radius:18px;padding:11px 16px;font-size:14px;min-height:24px;}"
+  "QLineEdit#pageSearch:focus{border:1px solid %7;}"
+  "QLabel#mediaResultsSummary{color:palette(mid);font-size:12px;font-weight:700;padding:2px 4px;}"
+  "QListWidget#masterSearchResults,QListWidget#audioLibraryResults,QListWidget#videoLibraryResults,QListWidget#recentlyPlayedResults,QListWidget#favouritesResults,QListWidget#libraryResults{background:%5;border:1px solid %4;border-radius:18px;padding:8px;}"
+  "QListWidget#audioLibraryResults::item,QListWidget#videoLibraryResults::item{padding:9px;border-radius:14px;}"
   "QLabel#homeTitle{font-size:30px;font-weight:900;letter-spacing:0.2px;padding:8px 2px 0;}"
   "QLabel#homeSubtitle{color:palette(mid);font-size:14px;padding:0 2px 6px;}"
   "QLabel#homeSectionTitle{font-size:17px;font-weight:850;padding:8px 2px 2px;}"
