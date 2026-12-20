@@ -233,6 +233,19 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
  m_reconnectTimer=new QTimer(this);m_reconnectTimer->setSingleShot(true);connect(m_reconnectTimer,&QTimer::timeout,this,[this]{const QString location=m_currentMediaLocation;const QUrl url(location);if((url.scheme()!=QStringLiteral("http")&&url.scheme()!=QStringLiteral("https"))||!url.path().toLower().endsWith(QStringLiteral(".m3u8"))){m_reconnectAttempts=0;return;}m_status->setText(tr("Reconnecting IPTV stream · attempt %1/3").arg(m_reconnectAttempts));const bool opened=m_media->open(location);if(!opened&&!m_reconnectTimer->isActive())scheduleNetworkReconnect(tr("The IPTV stream could not be reopened."));});
  m_status=new QLabel(tr("Native playback shell — awaiting media"),root);m_status->setObjectName(QStringLiteral("status"));layout->addWidget(m_status);m_fullscreenControls.append(m_status);m_status->setMouseTracking(true);m_status->installEventFilter(this);
  m_pages=new QStackedWidget(this);m_pages->addWidget(root);
+ m_mediaTagWatcher=new QFutureWatcher<QHash<QString,MediaTagReader::Tags>>(this);
+ connect(m_mediaTagWatcher,&QFutureWatcher<QHash<QString,MediaTagReader::Tags>>::finished,this,[this]{
+  const QHash<QString,MediaTagReader::Tags> parsed=m_mediaTagWatcher->result();
+  if(m_pendingMediaTagProfile==m_library.activeProfile()){
+   for(auto it=m_pendingMediaTagStamps.cbegin();it!=m_pendingMediaTagStamps.cend();++it)m_mediaTagStamps.insert(it.key(),it.value());
+   for(auto it=parsed.cbegin();it!=parsed.cend();++it)m_mediaTagIndex.insert(it.key(),it.value());
+   if(m_status)m_status->setText(tr("Read artist/album tags from %1 local files").arg(m_pendingMediaTagStamps.size()));
+  }else if(m_status){
+   m_status->setText(tr("Media profile changed; discarded outdated tag-index results."));
+  }
+  m_pendingMediaTagStamps.clear();m_pendingMediaTagProfile.clear();m_mediaTagIndexBusy=false;
+  for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();
+ });
  auto makeMediaListPage=[this](const QString &heading,const std::function<QStringList()> &source,const std::function<bool(const QString&)> &accept){
   auto *page=new QWidget(m_pages);auto *v=new QVBoxLayout(page);auto *title=new QLabel(heading,page);title->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));v->addWidget(title);
   auto *search=new QLineEdit(page);search->setClearButtonEnabled(true);search->setPlaceholderText(heading==tr("Master Search")?tr("Search library, recently played and favourites…"):tr("Filter media…"));v->addWidget(search);
@@ -240,11 +253,11 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
   if(heading==tr("Master Search")){
    auto *filters=new QHBoxLayout;
    scopeFilter=new QComboBox(page);scopeFilter->addItem(tr("All sources"),"all");scopeFilter->addItem(tr("Library"),"library");scopeFilter->addItem(tr("Recently played"),"recent");scopeFilter->addItem(tr("Favourites"),"favourites");
-   typeFilter=new QComboBox(page);typeFilter->addItem(tr("All media"),"all");typeFilter->addItem(tr("Audio"),"audio");typeFilter->addItem(tr("Video"),"video");typeFilter->addItem(tr("Other"),"other");typeFilter->addItem(tr("Playlists"),"playlists");typeFilter->hide();
+   typeFilter=new QComboBox(page);typeFilter->addItem(tr("All media"),"all");typeFilter->addItem(tr("Audio"),"audio");typeFilter->addItem(tr("Video"),"video");typeFilter->addItem(tr("Other"),"other");typeFilter->addItem(tr("Playlists"),"playlists");typeFilter->addItem(tr("Artists & Albums"),"artists");typeFilter->hide();
    sortFilter=new QComboBox(page);sortFilter->addItem(tr("Default order"),"default");sortFilter->addItem(tr("Name A–Z"),"name-asc");sortFilter->addItem(tr("Name Z–A"),"name-desc");
    filters->addWidget(new QLabel(tr("Source"),page));filters->addWidget(scopeFilter,1);filters->addWidget(new QLabel(tr("Sort"),page));filters->addWidget(sortFilter,1);v->addLayout(filters);
    typeChipGroup=new QButtonGroup(page);typeChipGroup->setExclusive(true);auto *typeChips=new QHBoxLayout;typeChips->setSpacing(8);
-   const QVector<QPair<QString,QString>> chipOptions{{QStringLiteral("All"),QStringLiteral("all")},{QStringLiteral("Audio"),QStringLiteral("audio")},{QStringLiteral("Video"),QStringLiteral("video")},{QStringLiteral("Other"),QStringLiteral("other")},{QStringLiteral("Playlists"),QStringLiteral("playlists")}};
+   const QVector<QPair<QString,QString>> chipOptions{{QStringLiteral("All"),QStringLiteral("all")},{QStringLiteral("Audio"),QStringLiteral("audio")},{QStringLiteral("Video"),QStringLiteral("video")},{QStringLiteral("Other"),QStringLiteral("other")},{QStringLiteral("Playlists"),QStringLiteral("playlists")},{QStringLiteral("Artists & Albums"),QStringLiteral("artists")}};
    for(int index=0;index<chipOptions.size();++index){
     auto *chip=new QPushButton(chipOptions.at(index).first,page);chip->setCheckable(true);chip->setMinimumHeight(34);
     chip->setStyleSheet(QStringLiteral("QPushButton{border:1px solid palette(mid);border-radius:16px;padding:6px 16px;background:palette(base);color:palette(text);font-weight:600;}QPushButton:hover{border:1px solid palette(highlight);}QPushButton:checked{background:palette(highlight);color:palette(highlighted-text);border-color:palette(highlight);font-weight:800;}"));
@@ -320,6 +333,58 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
    const QString kind=typeFilter?typeFilter->currentData().toString():QStringLiteral("all");
    const QString sort=sortFilter?sortFilter->currentData().toString():QStringLiteral("default");
    const QString folder=folderFilter?folderFilter->currentData().toString():QString();
+   if(kind==QStringLiteral("artists")){
+    ensureMediaTagIndex(accepted);
+    if(m_mediaTagIndexBusy){
+     list->clear();list->setVisible(true);emptyState->setVisible(false);
+     if(resultsLabel)resultsLabel->setText(tr("Reading local artist and album tags in the background…"));
+     return;
+    }
+    struct TagGroup { QString key;QString label;QStringList paths; };
+    QHash<QString,TagGroup> grouped;
+    const QString needle=search->text().trimmed();
+    for(const QString &path:accepted){
+     const auto tags=m_mediaTagIndex.value(path);
+     if(tags.isEmpty())continue;
+     if(!needle.isEmpty()&&!tags.title.contains(needle,Qt::CaseInsensitive)
+        &&!tags.artist.contains(needle,Qt::CaseInsensitive)&&!tags.album.contains(needle,Qt::CaseInsensitive))
+      continue;
+     auto addTagGroup=[&grouped,&path](const QString &type,const QString &name,const QString &artist){
+      if(name.trimmed().isEmpty())return;
+      const QString identity=type+QLatin1Char('|')+artist.toCaseFolded()+QLatin1Char('|')+name.toCaseFolded();
+      auto it=grouped.find(identity);
+      if(it==grouped.end()){
+       TagGroup group;group.key=identity;
+       if(type==QStringLiteral("artist"))group.label=QObject::tr("Artist · %1").arg(name);
+       else group.label=artist.isEmpty()?QObject::tr("Album · %1").arg(name):QObject::tr("Album · %1 — %2").arg(name,artist);
+       it=grouped.insert(identity,group);
+      }
+      if(!it->paths.contains(path))it->paths.append(path);
+     };
+     addTagGroup(QStringLiteral("artist"),tags.artist,QString());
+     addTagGroup(QStringLiteral("album"),tags.album,tags.artist);
+    }
+    QVector<TagGroup> rows;rows.reserve(grouped.size());
+    for(auto it=grouped.cbegin();it!=grouped.cend();++it)rows.append(it.value());
+    const bool descending=sort==QStringLiteral("name-desc");
+    std::stable_sort(rows.begin(),rows.end(),[descending](const TagGroup &left,const TagGroup &right){
+     const int order=QString::compare(left.label,right.label,Qt::CaseInsensitive);
+     return descending?order>0:order<0;
+    });
+    list->clear();
+    int artistGroups=0,albumGroups=0;
+    for(const TagGroup &group:rows){
+     if(group.key.startsWith(QStringLiteral("artist|")))++artistGroups;else ++albumGroups;
+     auto *item=new QListWidgetItem(tr("%1 (%2 tracks)").arg(group.label).arg(group.paths.size()),list);
+     item->setToolTip(tr("Open the group to browse its tagged media tracks."));
+     item->setData(Qt::UserRole,group.label);
+     item->setData(Qt::UserRole+1,QStringLiteral("tag-group"));
+     item->setData(Qt::UserRole+2,group.paths);
+    }
+    if(resultsLabel)resultsLabel->setText(tr("%1 artist group(s) · %2 album group(s)").arg(artistGroups).arg(albumGroups));
+    const bool empty=rows.isEmpty();list->setVisible(!empty);emptyState->setVisible(empty);
+    return;
+   }
    const QStringList filtered=MediaLibraryQuery::filterItems(accepted,search->text(),kind,sort,folder);
    list->clear();int artworkChecks=0;
    for(const QString &path:filtered){
@@ -346,12 +411,12 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
   if(typeFilter)connect(typeFilter,qOverload<int>(&QComboBox::currentIndexChanged),this,[refresh,typeChipGroup,scopeFilter,typeFilter](int index){if(typeChipGroup&&typeChipGroup->button(index))typeChipGroup->button(index)->setChecked(true);if(scopeFilter)scopeFilter->setEnabled(typeFilter->itemData(index).toString()!=QStringLiteral("playlists"));refresh();});
   if(sortFilter)connect(sortFilter,qOverload<int>(&QComboBox::currentIndexChanged),this,[refresh](int){refresh();});
   if(folderFilter)connect(folderFilter,qOverload<int>(&QComboBox::currentIndexChanged),this,[refresh](int){refresh();});
-  connect(list,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(!item)return;if(item->data(Qt::UserRole+1).toBool())loadNamedPlaylist(item->data(Qt::UserRole).toString(),item->data(Qt::UserRole+2).toBool());else openFile(item->data(Qt::UserRole).toString());});
+  connect(list,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(!item)return;if(item->data(Qt::UserRole+1).toString()==QStringLiteral("tag-group")){showMediaTagGroup(item->data(Qt::UserRole).toString(),item->data(Qt::UserRole+2).toStringList());return;}if(item->data(Qt::UserRole+1).toBool())loadNamedPlaylist(item->data(Qt::UserRole).toString(),item->data(Qt::UserRole+2).toBool());else openFile(item->data(Qt::UserRole).toString());});
   auto *actions=new QHBoxLayout;auto *playSelected=new QPushButton(tr("Play selected"),page);auto *favouriteSelected=new QPushButton(tr("Add / remove Favourite"),page);auto *removeSelected=new QPushButton(tr("Remove selected"),page);auto *refreshButton=new QPushButton(tr("Refresh"),page);actions->addWidget(playSelected);actions->addWidget(favouriteSelected);actions->addWidget(removeSelected);actions->addWidget(refreshButton);actions->addStretch();v->addLayout(actions);
-  connect(playSelected,&QPushButton::clicked,this,[this,list]{if(!list->currentItem())return;auto *item=list->currentItem();if(item->data(Qt::UserRole+1).toBool())loadNamedPlaylist(item->data(Qt::UserRole).toString(),item->data(Qt::UserRole+2).toBool());else openFile(item->data(Qt::UserRole).toString());});
-  connect(favouriteSelected,&QPushButton::clicked,this,[this,list]{if(!list->currentItem())return;auto *item=list->currentItem();if(item->data(Qt::UserRole+1).toBool()){QMessageBox::information(this,tr("Saved playlists"),tr("Saved playlists are profile collections and cannot be added as media favourites."));return;}m_library.toggleFavourite(item->data(Qt::UserRole).toString());for(const auto &update:m_pageRefreshers)if(update)update();});
+  connect(playSelected,&QPushButton::clicked,this,[this,list]{if(!list->currentItem())return;auto *item=list->currentItem();if(item->data(Qt::UserRole+1).toString()==QStringLiteral("tag-group")){showMediaTagGroup(item->data(Qt::UserRole).toString(),item->data(Qt::UserRole+2).toStringList());return;}if(item->data(Qt::UserRole+1).toBool())loadNamedPlaylist(item->data(Qt::UserRole).toString(),item->data(Qt::UserRole+2).toBool());else openFile(item->data(Qt::UserRole).toString());});
+  connect(favouriteSelected,&QPushButton::clicked,this,[this,list]{if(!list->currentItem())return;auto *item=list->currentItem();if(item->data(Qt::UserRole+1).toString()==QStringLiteral("tag-group")){QMessageBox::information(this,tr("Artists & Albums"),tr("Open the group to browse its tracks before favouriting individual media."));return;}if(item->data(Qt::UserRole+1).toBool()){QMessageBox::information(this,tr("Saved playlists"),tr("Saved playlists are profile collections and cannot be added as media favourites."));return;}m_library.toggleFavourite(item->data(Qt::UserRole).toString());for(const auto &update:m_pageRefreshers)if(update)update();});
   connect(removeSelected,&QPushButton::clicked,this,[this,list,heading,scopeFilter,refresh]{
-   if(!list->currentItem())return;auto *selectedItem=list->currentItem();if(selectedItem->data(Qt::UserRole+1).toBool()){const QString playlistName=selectedItem->data(Qt::UserRole).toString();const bool videoPlaylist=selectedItem->data(Qt::UserRole+2).toBool();const QString playlistType=videoPlaylist?tr("Video"):tr("Audio");if(QMessageBox::question(this,tr("Delete saved playlist"),tr("Delete the %1 playlist “%2” from the active profile?").arg(playlistType,playlistName))!=QMessageBox::Yes)return;if(!m_library.deleteNamedPlaylist(playlistName,videoPlaylist)){QMessageBox::warning(this,tr("Delete saved playlist"),tr("Could not delete the selected playlist."));return;}for(const auto &update:m_pageRefreshers)if(update)update();refresh();return;}const QString location=selectedItem->data(Qt::UserRole).toString();const QString scope=scopeFilter?scopeFilter->currentData().toString():QStringLiteral("all");
+   if(!list->currentItem())return;auto *selectedItem=list->currentItem();if(selectedItem->data(Qt::UserRole+1).toString()==QStringLiteral("tag-group")){QMessageBox::information(this,tr("Artists & Albums"),tr("Open the group to manage its individual media tracks."));return;}if(selectedItem->data(Qt::UserRole+1).toBool()){const QString playlistName=selectedItem->data(Qt::UserRole).toString();const bool videoPlaylist=selectedItem->data(Qt::UserRole+2).toBool();const QString playlistType=videoPlaylist?tr("Video"):tr("Audio");if(QMessageBox::question(this,tr("Delete saved playlist"),tr("Delete the %1 playlist “%2” from the active profile?").arg(playlistType,playlistName))!=QMessageBox::Yes)return;if(!m_library.deleteNamedPlaylist(playlistName,videoPlaylist)){QMessageBox::warning(this,tr("Delete saved playlist"),tr("Could not delete the selected playlist."));return;}for(const auto &update:m_pageRefreshers)if(update)update();refresh();return;}const QString location=selectedItem->data(Qt::UserRole).toString();const QString scope=scopeFilter?scopeFilter->currentData().toString():QStringLiteral("all");
    if(heading==tr("Recently Played"))m_library.removeFromHistory(location);
    else if(heading==tr("Favourites"))m_library.removeFavourite(location);
    else if(heading==tr("Master Search")){
