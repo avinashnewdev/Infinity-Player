@@ -17,6 +17,7 @@ public:
     QString embeddedArtworkUrl();
     QVector<QPair<QString, QString>> audioOutputDevices() const;
     bool setAudioOutputDevice(const QString &deviceId);
+    void reapplyAudioOutputDevice();
     void setVideoWindow(quintptr nativeWindowId);
     bool open(const QString &location, const QString &httpReferer = QString(), const QString &audioSlave = QString());
     void play(); void pause(); void stop(); void setVolume(int volume);
@@ -42,6 +43,7 @@ public:
     float equalizerPreamp() const;
     void resetEqualizer();
 signals:
+    void playbackStarted();
     void playbackEnded();
     void tracksChanged();
     void playbackError(const QString &message);
