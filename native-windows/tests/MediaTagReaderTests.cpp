@@ -162,7 +162,9 @@ bool readFixture(const QByteArray &bytes, const QString &suffix, MediaTagReader:
         return false;
     if (file.write(bytes) != bytes.size() || !file.flush())
         return false;
-    return MediaTagReader::readLocalFile(file.fileName(), tags);
+    const QString path = file.fileName();
+    file.close();
+    return MediaTagReader::readLocalFile(path, tags);
 }
 } // namespace
 
