@@ -46,21 +46,22 @@ Run from the repository root in PowerShell:
 
 ## Latest CI validation
 
-GitHub Actions [Native Windows CI #519](https://github.com/avinashnewdev/Infinity-Player/actions/runs/49502730573), run on 2026-12-15 for merged base commit `6c149aad5bc89119f125f50d7c0a1c44f91d7cb8`, passed the Qt/MSVC Release build and all six registered CTest targets, including the newly merged `DiagnosticRedactorTests` (6/6). CodeQL C++ analysis and findings review passed; native feature-contract checks passed; the Windows GUI subsystem, Qt/VLC runtime deployment, synthetic HLS/AAC and HEVC software-decoding smoke tests, yt-dlp/Deno verification, Microsoft Visual C++ prerequisite check, dependency manifest/notices, installer build/install/launch/uninstall and portable ZIP creation/extraction/launch also passed.
+The latest integrated native baseline includes nine registered CTest targets, including profile-folder, multi-format lyrics, strict XMLTV time parsing, diagnostic redaction and the LRCLIB online-lyrics client. The online-lyrics feature branch passed its Windows Release build and all nine CTest targets. CI also performs CodeQL, native feature-contract checks, synthetic HLS/AAC and HEVC software-decode smoke tests, resolver/runtime verification and installer/portable launch smoke tests. These checks run on GitHub-hosted Windows Server 2022; they are not Windows 11 hardware acceptance.
 
-The CI workflow has optional Authenticode signing for the executable and installer. Signing was skipped because no certificate was configured. Installer and portable artifact uploads were skipped by the release gate; run #519 did not publish downloadable binaries. The run used a GitHub-hosted Windows Server 2022 runner, not the target Windows 11 PC.
+Subsequent Home/Audio/Video visual parity, Master Search chip styling and alternate-audio HLS CI coverage are tracked in their own pull requests and must pass their current CI runs before merge. A successful CI build does not prove audible audio output, real IPTV provider behaviour, real YouTube DASH/caption synchronization, Bluetooth/USB hotplug routing or actual GPU decoding.
 
-The new profile-folder, SRT/WebVTT/TXT lyrics and strict XMLTV timezone parser work is covered by dedicated CTest targets in the integrated feature branch; that combined eight-test build must pass before merging. CI cannot prove original UI parity, audible IPTV audio/alternate renditions, Bluetooth/USB routing, live XMLTV feeds, real YouTube DASH/caption synchronization, actual GPU HEVC decoding, clean Windows 11 acceptance, code signing, or third-party licensing clearance.
+The workflow has optional Authenticode signing for the executable and installer. Signing remains skipped until a trusted code-signing certificate and its protected repository secrets are configured. Installer and portable ZIP upload remains disabled by the release gate; no downloadable native Windows binary has been published. The current release gate is blocked by third-party redistribution and codec patent review; see `LICENSING-AUDIT.md`.
 
 ## Remaining work and release blockers
 
-- Complete the original Infinity Player UI port. The current native interface is functional scaffolding, not full visual/feature parity; original screens, settings, profile experience and animations remain incomplete.
-- Test IPTV/HLS on a real Windows 11 device, including alternate audio renditions, reconnect behavior, track selection and audible output.
-- Test separate YouTube DASH audio/video playback, synchronization, resolution selection, playlist playback and captions on Windows 11. YouTube availability and extractor compatibility can change upstream.
-- Test HEVC Main/Main10 software decoding on a target Windows 11 machine and verify actual GPU hardware decoding separately. CI only verified software decode using synthetic test media.
-- Remaining lyrics work: add an online lyric search/fetch workflow, validate timestamp synchronization against real playback positions on Windows 11, and compare malformed/empty cue behavior with the original HTML player.
-- Complete clean-machine Windows 11 install/portable acceptance with actual media playback.
-- Complete the Qt, libVLC, VLC plugin, codec, yt-dlp, Deno and Microsoft runtime redistribution review, plus codec patent/territory review.
+- Complete original UI parity: Home artwork/hero details, artist/album metadata indexing, grouped Search results, Now Playing layout, settings/profile dialogs and original visual effects.
+- Validate IPTV/HLS on a real Windows 11 device, including audible audio, two or more alternate audio renditions, subtitles, reconnect recovery and channel changes.
+- Validate separate YouTube DASH audio/video synchronization, quality selection, playlist playback and caption timing on Windows 11. The resolver and audio-slave merge are implemented; real-world acceptance remains pending.
+- Validate LRCLIB search and synchronized lyric timing against real playback, plain-text fallback and provider rate-limit/error cases on Windows 11.
+- Test HEVC Main/Main10 software decoding and actual GPU hardware decoding separately; record GPU, driver, profile, bit depth, chroma format and decoder path.
+- Verify Bluetooth/USB output selection and hotplug recovery with physical Windows audio devices.
+- Complete clean-machine Windows 11 installer and portable acceptance with actual local and network media playback.
+- Complete the exact dependency/plugin allowlist, Qt/libVLC/yt-dlp source and notice/relink obligations, MSVC REDIST review and territory-specific H.264/HEVC/AAC patent review before signing or publishing binaries.
 
 ## Security and release policy
 
