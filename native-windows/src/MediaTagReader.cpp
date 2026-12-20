@@ -37,12 +37,13 @@ quint32 littleEndian32(const char *data) {
 
 QString decodeUtf16(const QByteArray &bytes, bool littleEndian) {
     const auto *data = reinterpret_cast<const uchar *>(bytes.constData());
-    QVector<ushort> units;
+    QVector<char16_t> units;
     units.reserve(bytes.size() / 2);
     for (qsizetype index = 0; index + 1 < bytes.size(); index += 2) {
-        units.append(littleEndian
+        const ushort unit = littleEndian
             ? qFromLittleEndian<ushort>(data + index)
-            : qFromBigEndian<ushort>(data + index));
+            : qFromBigEndian<ushort>(data + index);
+        units.append(static_cast<char16_t>(unit));
     }
     return QString::fromUtf16(units.constData(), units.size());
 }
