@@ -20,7 +20,7 @@ $vlcImportAudit = Get-Content (Join-Path $SourceRoot "scripts/Audit-VlcPluginImp
 $workflow = Get-Content (Join-Path $repoRoot ".github/workflows/native-windows.yml") -Raw
 $checks = @(
   @{ Name="VLC plugin dependency audit reads PE imports using dumpbin"; Pattern='(?s)dumpbin /nologo /dependents.*Image has the following dependencies'; Text=$vlcImportAudit },
-  @{ Name="VLC plugin dependency audit classifies staged, Windows system, API-set and unresolved imports"; Pattern='(?s)windows-system.*windows-api-set.*unresolved'; Text=$vlcImportAudit },
+  @{ Name="VLC plugin dependency audit classifies staged, API-set, Windows system and unresolved imports"; Pattern='(?s)windows-api-set.*windows-system.*unresolved'; Text=$vlcImportAudit },
   @{ Name="Native CI runs the VLC plugin PE import audit"; Pattern='Audit-VlcPluginImports\.ps1.*VLC-PLUGIN-PE-DEPENDENCIES\.json'; Text=$workflow },
   @{ Name="Native CI uploads the PE dependency map with the licensing audit"; Pattern='VLC-PLUGIN-PE-DEPENDENCIES\.json'; Text=$workflow },
   @{ Name="Installer only allows x64-compatible Windows"; Pattern='ArchitecturesAllowed=x64compatible'; Text=$installer },
