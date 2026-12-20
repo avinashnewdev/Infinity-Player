@@ -66,7 +66,7 @@ The new profile-folder, SRT/WebVTT/TXT lyrics and strict XMLTV timezone parser w
 
 The workflow runs CodeQL with security-extended queries and blocks high/critical findings. The CI job creates installer and portable test packages, but public artifact uploads are gated by the repository variable `ALLOW_NATIVE_TEST_ARTIFACTS=true`.
 
-**Release status: BLOCKED. Do not publish or distribute the installer or portable ZIP.** The current workflow copies the complete VLC plugins directory; the exact plugin/codec licensing and redistribution obligations have not been cleared. See [RELEASE-CLEARANCE.md](RELEASE-CLEARANCE.md) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Do not enable artifact uploads until the approved minimal plugin allowlist, source/notices, relinking rights, redistribution permissions and patent review are complete.
+**Release status: BLOCKED. Do not publish or distribute the installer or portable ZIP.** The current workflow copies the complete VLC plugins directory; the exact plugin/codec licensing and redistribution obligations have not been cleared. See [LICENSING-AUDIT.md](LICENSING-AUDIT.md), [RELEASE-CLEARANCE.md](RELEASE-CLEARANCE.md) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). CI may expose a separate non-binary dependency manifest and licensing notices as a 14-day workflow artifact; this artifact is publicly readable with the repository and contains no app binaries. Do not enable native installer/portable uploads until the approved minimal plugin allowlist, source/notices, relinking rights, redistribution permissions and patent review are complete.
 
 For playback troubleshooting, open Settings → Open playback diagnostics log. Redact signed URLs, tokens and provider credentials before sharing logs.
 
