@@ -151,11 +151,12 @@ jobs:
           & $ffmpeg -hide_banner -loglevel error -f lavfi -i "testsrc2=size=320x180:rate=24" -f lavfi -i "sine=frequency=440:sample_rate=48000" -f lavfi -i "sine=frequency=880:sample_rate=48000" -t 8 -map 1:a:0 -map 2:a:0 -map 0:v:0 -c:a aac -b:a:0 64k -b:a:1 64k -c:v libx264 -preset ultrafast -pix_fmt yuv420p -f hls -hls_time 2 -hls_list_size 0 -var_stream_map "a:0,agroup:aud_low,default:yes,language:eng,name:English a:1,agroup:aud_low,language:spa,name:Spanish v:0,agroup:aud_low" -master_pl_name master.m3u8 -hls_segment_filename $altSegments $altVariants
           if ($LASTEXITCODE -ne 0 -or !(Test-Path $altMaster)) { throw "Could not generate synthetic HLS alternate-audio master playlist." }
           $altManifestText = Get-Content $altMaster -Raw
-          if (($altManifestText -split '(?i)#EXT-X-MEDIA:TYPE=AUDIO').Count -lt 3 -or
-              $altManifestText -notmatch '(?i)GROUP-ID="aud_low"' -or
+          if (($altManifestText -split '(?i)#EXT-X-MEDIA:TYPE=AUDIO').Count -ne 3 -or
+              $altManifestText -notmatch '(?i)GROUP-ID="group_aud_low"' -or
               $altManifestText -notmatch '(?i)LANGUAGE="eng"' -or
-              $altManifestText -notmatch '(?i)LANGUAGE="spa"') {
-            throw "Synthetic HLS master playlist is missing its two alternate audio renditions."
+              $altManifestText -notmatch '(?i)LANGUAGE="spa"' -or
+              $altManifestText -notmatch '(?i)AUDIO="group_aud_low"') {
+            throw "Synthetic HLS master playlist is missing its two alternate audio renditions or video-to-audio group linkage."
           }
 
           $hevc = Join-Path $testDir "hevc-test.mkv"
