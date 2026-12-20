@@ -13,6 +13,8 @@ $assets = Get-Content (Join-Path $SourceRoot "src/ProfileAssetStore.cpp") -Raw
 $profileState = Get-Content (Join-Path $SourceRoot "src/ProfileStateStore.cpp") -Raw
 $query = Get-Content (Join-Path $SourceRoot "src/MediaLibraryQuery.cpp") -Raw
 $tagReader = Get-Content (Join-Path $SourceRoot "src/MediaTagReader.cpp") -Raw
+$onlineLyrics = Get-Content (Join-Path $SourceRoot "src/OnlineLyricsClient.cpp") -Raw
+$onlineLyricsTests = Get-Content (Join-Path $SourceRoot "tests/OnlineLyricsClientTests.cpp") -Raw
 $mediaTagTests = Get-Content (Join-Path $SourceRoot "tests/MediaTagReaderTests.cpp") -Raw
 $xmltvTime = Get-Content (Join-Path $SourceRoot "src/XmltvTimeParser.cpp") -Raw
 $cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
@@ -60,6 +62,13 @@ $checks = @(
   @{ Name="Selected audio output is reapplied when playback opens"; Pattern='m_audioOutputDeviceId.*libvlc_audio_output_device_set'; Text=$media },
   @{ Name="YouTube resolver carries the separate audio URL to libVLC input-slave"; Pattern='(?s)m_pendingYouTubeAudioUrl=audioStream.*openFile\(videoStream\).*const QString audioSlave=m_pendingYouTubeAudioUrl.*m_media->open\(p,.*audioSlave'; Text=$main },
   @{ Name="libVLC input-slave accepts validated HTTP(S) external audio URL"; Pattern='(?s)if\(!audioSlave.isEmpty\(\)\).*slaveUrl.scheme\(\)==QStringLiteral\("https"\).*slaveUrl.scheme\(\)==QStringLiteral\("http"\).*:input-slave='; Text=$media },
+  @{ Name="Online LRCLIB endpoints are HTTPS and use fixed v1 API paths"; Pattern='(?s)https://lrclib\.net/api/search.*https://lrclib\.net/api/get'; Text=$onlineLyrics },
+  @{ Name="Online lyrics only trust LRCLIB HTTPS origin, default port and no user-info"; Pattern='(?s)isTrustedResponseUrl.*https.*lrclib\.net.*url\.port.*url\.userInfo'; Text=$onlineLyrics },
+  @{ Name="Online lyrics request sets User-Agent, transfer timeout and manual redirects"; Pattern='(?s)makeRequest.*UserAgentHeader.*InfinityPlayer.*setTransferTimeout\(15000\).*ManualRedirectPolicy'; Text=$onlineLyrics },
+  @{ Name="Online lyrics UI validates search and fetch response origins"; Pattern='(?s)makeRequest.*OnlineLyricsClient::isTrustedResponseUrl\(reply->url\(\)\).*OnlineLyricsClient::isTrustedResponseUrl\(reply->url\(\)\)'; Text=$main },
+  @{ Name="Online lyrics request tests reject HTTP, lookalike hosts, user-info and non-standard ports"; Pattern='(?s)isTrustedResponseUrl.*http://lrclib\.net.*lrclib\.net\.evil\.example.*evil\.example@lrclib\.net.*lrclib\.net:8443'; Text=$onlineLyricsTests },
+  @{ Name="Online lyrics request tests cover User-Agent, timeout and redirect policy"; Pattern='(?s)UserAgentHeader.*transferTimeout\(\).*ManualRedirectPolicy'; Text=$onlineLyricsTests },
+  @{ Name="Online lyrics regression target links Qt Network"; Pattern='OnlineLyricsClientTests PRIVATE Qt6::Core Qt6::Network'; Text=$cmake },
   @{ Name="LRC sidecar loading"; Pattern='\.lrc'; Text=$main },
   @{ Name="Synchronized lyric timeline"; Pattern='refreshSynchronizedLyrics'; Text=$main },
   @{ Name="Now Playing exposes manual synchronized LRC selection"; Pattern='(?s)m_lyricsLabel=new QLabel.*Load lyrics….*chooseLyricsFile'; Text=$main },
