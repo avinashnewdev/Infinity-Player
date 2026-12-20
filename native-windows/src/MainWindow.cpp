@@ -1313,8 +1313,15 @@ void MainWindow::importXmltvEpgUrl(const QString &urlText){
  QNetworkRequest request(parsed);
  request.setHeader(QNetworkRequest::UserAgentHeader,QStringLiteral("InfinityPlayer/0.1"));
  request.setTransferTimeout(20000);
+ request.setAttribute(QNetworkRequest::MaximumRedirectsAllowedAttribute,5);
  request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::NoLessSafeRedirectPolicy);
  auto *reply=m_network->get(request);
+ QTimer::singleShot(20000,reply,[reply]{
+  if(reply->isRunning()){
+   reply->setProperty("xmltvTimedOut",true);
+   reply->abort();
+  }
+ });
  connect(reply,&QNetworkReply::downloadProgress,reply,[reply](qint64 received,qint64 total){
   if(received>25*1024*1024||total>25*1024*1024){
    reply->setProperty("xmltvTooLarge",true);
@@ -1326,11 +1333,16 @@ void MainWindow::importXmltvEpgUrl(const QString &urlText){
   const QUrl finalUrl=reply->url();
   const auto networkError=reply->error();
   const bool tooLarge=reply->property("xmltvTooLarge").toBool();
+  const bool timedOut=reply->property("xmltvTimedOut").toBool();
   const int httpStatus=reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
   const QByteArray data=reply->read(25*1024*1024+1);
   reply->deleteLater();
   if(tooLarge||data.size()>25*1024*1024){
    QMessageBox::warning(this,tr("XMLTV EPG"),tr("The downloaded XMLTV guide exceeds the 25 MB safety limit."));
+   return;
+  }
+  if(timedOut){
+   QMessageBox::warning(this,tr("XMLTV EPG"),tr("The XMLTV feed exceeded the 20-second download deadline."));
    return;
   }
   if(networkError!=QNetworkReply::NoError||httpStatus<200||httpStatus>=300){
