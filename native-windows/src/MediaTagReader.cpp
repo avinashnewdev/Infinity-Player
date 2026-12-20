@@ -12,7 +12,7 @@ namespace {
 
 constexpr qint64 kMaxId3Bytes = 8 * 1024 * 1024;
 constexpr qint64 kMaxFlacMetadataBytes = 8 * 1024 * 1024;
-constexpr qint64 kMaxMp4MoovBytes = 40 * 1024 * 1024;
+constexpr qint64 kMaxMp4MoovBytes = 16 * 1024 * 1024;
 
 bool readAt(QFile &file, qint64 offset, qint64 length, QByteArray *result) {
     if (!result || offset < 0 || length < 0 || length > std::numeric_limits<int>::max())
@@ -106,8 +106,8 @@ bool parseId3(QFile &file, Tags *tags) {
         return false;
     const uchar tagFlags = static_cast<uchar>(header.at(5));
     if ((majorVersion == 2 && (tagFlags & 0x40) != 0)
-        || ((majorVersion == 3 || majorVersion == 4) && (tagFlags & 0x80) != 0))
-        return false; // Compressed ID3 tags and unsynchronised bodies are not decoded here.
+        || ((majorVersion == 3 || majorVersion == 4) && (tagFlags & 0xC0) != 0))
+        return false; // Compression/unsynchronisation and extended headers are not decoded here.
 
     bool validSize = false;
     const quint32 tagBytes = synchsafe32(header.constData() + 6, &validSize);
@@ -222,10 +222,9 @@ bool parseFlac(QFile &file, Tags *tags) {
         return false;
 
     qint64 offset = 4;
-    qint64 totalMetadataBytes = 0;
+    int blockCount = 0;
     bool lastBlock = false;
-    while (!lastBlock && offset + 4 <= file.size()
-           && totalMetadataBytes <= kMaxFlacMetadataBytes) {
+    while (!lastBlock && offset + 4 <= file.size() && blockCount < 1024) {
         QByteArray blockHeader;
         if (!readAt(file, offset, 4, &blockHeader))
             return false;
@@ -236,19 +235,22 @@ bool parseFlac(QFile &file, Tags *tags) {
             | (static_cast<quint32>(static_cast<uchar>(blockHeader.at(2))) << 8)
             | static_cast<quint32>(static_cast<uchar>(blockHeader.at(3)));
 
-        if (blockBytes > static_cast<quint64>(file.size() - offset - 4)
-            || totalMetadataBytes + 4 + blockBytes > kMaxFlacMetadataBytes)
+        if (blockBytes > static_cast<quint64>(file.size() - offset - 4))
             return false;
 
         if (blockType == 4) {
+            if (blockBytes > static_cast<quint64>(kMaxFlacMetadataBytes))
+                return false;
             QByteArray comments;
             if (!readAt(file, offset + 4, blockBytes, &comments))
                 return false;
             return parseFlacComments(comments, tags);
         }
 
+        // Skip non-comment metadata blocks by seeking; large PICTURE blocks
+        // must not consume memory or prevent a later Vorbis-comment block.
         offset += 4 + blockBytes;
-        totalMetadataBytes += 4 + blockBytes;
+        ++blockCount;
     }
     return false;
 }
