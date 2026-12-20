@@ -27,10 +27,15 @@ function Resolve-DumpbinPath {
     }
 
     $programFilesX86 = [System.Environment]::GetFolderPath([System.Environment+SpecialFolder]::ProgramFilesX86)
-    $vswhereCandidates = @(
+    $vswhereCandidates = [System.Collections.Generic.List[string]]::new()
+    foreach ($candidate in @(
         (Join-Path $programFilesX86 "Microsoft Visual Studio\Installer\vswhere.exe"),
         (Join-Path $env:ProgramFiles "Microsoft Visual Studio\Installer\vswhere.exe")
-    ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf }
+    )) {
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+            $vswhereCandidates.Add((Resolve-Path -LiteralPath $candidate).Path)
+        }
+    }
 
     if ($vswhereCandidates.Count -eq 0) {
         throw "vswhere.exe was not found; Visual Studio C++ tools are required for the PE import audit."
