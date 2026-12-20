@@ -1347,7 +1347,7 @@ void MainWindow::importXmltvEpgUrl(const QString &urlText){
  QNetworkRequest request(parsed);
  request.setHeader(QNetworkRequest::UserAgentHeader,QStringLiteral("InfinityPlayer/0.1"));
  request.setTransferTimeout(20000);
- request.setAttribute(QNetworkRequest::MaximumRedirectsAllowedAttribute,5);
+ request.setMaximumRedirectsAllowed(5);
  request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::NoLessSafeRedirectPolicy);
  auto *reply=m_network->get(request);
  QTimer::singleShot(20000,reply,[reply]{
