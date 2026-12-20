@@ -1,0 +1,155 @@
+#include "MediaTagReader.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QTemporaryFile>
+#include <cstdio>
+
+namespace {
+int fail(int code, const char *message) {
+    std::fprintf(stderr, "MediaTagReaderTests: %s (exit %d)\n", message, code);
+    return code;
+}
+
+void appendBe32(QByteArray *out, quint32 value) {
+    out->append(static_cast<char>((value >> 24) & 0xFF));
+    out->append(static_cast<char>((value >> 16) & 0xFF));
+    out->append(static_cast<char>((value >> 8) & 0xFF));
+    out->append(static_cast<char>(value & 0xFF));
+}
+
+void appendLe32(QByteArray *out, quint32 value) {
+    out->append(static_cast<char>(value & 0xFF));
+    out->append(static_cast<char>((value >> 8) & 0xFF));
+    out->append(static_cast<char>((value >> 16) & 0xFF));
+    out->append(static_cast<char>((value >> 24) & 0xFF));
+}
+
+void appendSynchsafe(QByteArray *out, quint32 value) {
+    out->append(static_cast<char>((value >> 21) & 0x7F));
+    out->append(static_cast<char>((value >> 14) & 0x7F));
+    out->append(static_cast<char>((value >> 7) & 0x7F));
+    out->append(static_cast<char>(value & 0x7F));
+}
+
+QByteArray id3Frame(const QByteArray &name, const QString &value) {
+    const QByteArray content = QByteArray(1, char(3)) + value.toUtf8();
+    QByteArray frame = name;
+    appendBe32(&frame, static_cast<quint32>(content.size()));
+    frame.append("\0\0", 2);
+    frame.append(content);
+    return frame;
+}
+
+QByteArray makeId3() {
+    QByteArray frames;
+    frames += id3Frame("TIT2", QStringLiteral("Test Song"));
+    frames += id3Frame("TPE1", QStringLiteral("Test Artist"));
+    frames += id3Frame("TALB", QStringLiteral("Test Album"));
+
+    QByteArray result("ID3", 3);
+    result.append(char(3));
+    result.append(char(0));
+    result.append(char(0));
+    appendSynchsafe(&result, static_cast<quint32>(frames.size()));
+    result += frames;
+    return result;
+}
+
+QByteArray makeFlac() {
+    QByteArray comments;
+    const QByteArray vendor("Infinity Player tests");
+    appendLe32(&comments, static_cast<quint32>(vendor.size()));
+    comments += vendor;
+    const QList<QByteArray> values{
+        QByteArray("TITLE=Flac Song"),
+        QByteArray("ARTIST=Flac Artist"),
+        QByteArray("ALBUM=Flac Album")
+    };
+    appendLe32(&comments, static_cast<quint32>(values.size()));
+    for (const QByteArray &value : values) {
+        appendLe32(&comments, static_cast<quint32>(value.size()));
+        comments += value;
+    }
+
+    QByteArray result("fLaC", 4);
+    result.append(char(0x84)); // Last metadata block, type 4 (Vorbis comment).
+    result.append(static_cast<char>((comments.size() >> 16) & 0xFF));
+    result.append(static_cast<char>((comments.size() >> 8) & 0xFF));
+    result.append(static_cast<char>(comments.size() & 0xFF));
+    result += comments;
+    return result;
+}
+
+QByteArray mp4Atom(const QByteArray &type, const QByteArray &payload) {
+    QByteArray result;
+    appendBe32(&result, static_cast<quint32>(8 + payload.size()));
+    result += type;
+    result += payload;
+    return result;
+}
+
+QByteArray mp4Item(const QByteArray &type, const QString &value) {
+    QByteArray dataPayload;
+    appendBe32(&dataPayload, 1); // UTF-8 data type.
+    appendBe32(&dataPayload, 0); // Locale.
+    dataPayload += value.toUtf8();
+    return mp4Atom(type, mp4Atom("data", dataPayload));
+}
+
+QByteArray makeMp4() {
+    QByteArray list;
+    list += mp4Item(QByteArray(1, char(0xA9)) + "nam", QStringLiteral("MP4 Song"));
+    list += mp4Item(QByteArray(1, char(0xA9)) + "ART", QStringLiteral("MP4 Artist"));
+    list += mp4Item(QByteArray(1, char(0xA9)) + "alb", QStringLiteral("MP4 Album"));
+    const QByteArray ilst = mp4Atom("ilst", list);
+    const QByteArray meta = mp4Atom("meta", QByteArray(4, char(0)) + ilst);
+    const QByteArray udta = mp4Atom("udta", meta);
+    const QByteArray moov = mp4Atom("moov", udta);
+    QByteArray ftypPayload("M4A ", 4);
+    ftypPayload += QByteArray(4, char(0));
+    ftypPayload += QByteArray("M4A ", 4);
+    return mp4Atom("ftyp", ftypPayload) + moov;
+}
+
+bool readFixture(const QByteArray &bytes, const QString &suffix, MediaTagReader::Tags *tags) {
+    QTemporaryFile file(QDir::tempPath() + QStringLiteral("/infinity-tags-XXXXXX.") + suffix);
+    if (!file.open())
+        return false;
+    if (file.write(bytes) != bytes.size() || !file.flush())
+        return false;
+    return MediaTagReader::readLocalFile(file.fileName(), tags);
+}
+} // namespace
+
+int main(int argc, char **argv) {
+    QCoreApplication app(argc, argv);
+    MediaTagReader::Tags tags;
+
+    if (!readFixture(makeId3(), QStringLiteral("mp3"), &tags)
+        || tags.title != QStringLiteral("Test Song")
+        || tags.artist != QStringLiteral("Test Artist")
+        || tags.album != QStringLiteral("Test Album"))
+        return fail(1, "ID3v2 title/artist/album tags were not parsed");
+
+    if (!readFixture(makeFlac(), QStringLiteral("flac"), &tags)
+        || tags.title != QStringLiteral("Flac Song")
+        || tags.artist != QStringLiteral("Flac Artist")
+        || tags.album != QStringLiteral("Flac Album"))
+        return fail(2, "FLAC Vorbis comments were not parsed");
+
+    if (!readFixture(makeMp4(), QStringLiteral("m4a"), &tags)
+        || tags.title != QStringLiteral("MP4 Song")
+        || tags.artist != QStringLiteral("MP4 Artist")
+        || tags.album != QStringLiteral("MP4 Album"))
+        return fail(3, "MP4 iTunes metadata atoms were not parsed");
+
+    if (readFixture(QByteArrayLiteral("not media metadata"), QStringLiteral("bin"), &tags))
+        return fail(4, "Unknown binary input was accepted as media tags");
+
+    if (MediaTagReader::readLocalFile(QDir::tempPath(), &tags))
+        return fail(5, "Directory path was accepted as a metadata source");
+
+    std::puts("MediaTagReader tests passed");
+    return 0;
+}
