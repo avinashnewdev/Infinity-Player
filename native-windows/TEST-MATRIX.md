@@ -71,6 +71,7 @@ Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL
 | YT-08 | YouTube captions | Public video with English/Hindi captions | Caption-only VTT download completes within the extraction timeout, captions appear, video file is not downloaded by subtitle process | Not run on target PC |
 | YT-09 | Resolver cancellation | Start YouTube extraction, then immediately open a local file or IPTV URL | The manually selected media starts and the stale resolver cannot replace it | Not run on target PC |
 | YT-10 | Resolver timeout | Use a deliberately unavailable or stalled network connection | Single-video, playlist and caption child processes terminate at the 60-second hard limit and the UI reports failure | Not run on target PC |
+| YT-11 | Separate DASH video/audio handoff | Public unrestricted YouTube sample in CI and on Windows 11 | Resolver returns two valid HTTP(S) URLs; libVLC opens video with audio input-slave; signed URLs and verbose logs are never printed; real sync/caption timing is checked separately | Best-effort redacted CI probe added; physical Windows 11 A/V sync acceptance pending |
 | SUB-05 | External SRT/VTT and embedded subtitles | Local file | Subtitle appears and can be turned off | Not run on target PC |
 | HEVC-SW-06 | HEVC Main/Main10 sample | Force software decode | Video plays or explicit decoder error recorded; CPU use captured | Not run on target PC |
 | HEVC-GPU-07 | Same HEVC sample | Hardware decode any | GPU/video decode engine identified in Windows Task Manager/GPU diagnostics | Not run on target PC |

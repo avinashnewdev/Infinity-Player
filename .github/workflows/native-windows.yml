@@ -244,6 +244,34 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or !$output) { Write-Warning "YouTube extraction was blocked or unavailable on this runner; no stream URL was logged." }
           else { Write-Host "YouTube extraction succeeded; signed stream URL intentionally redacted." }
 
+      - name: Best-effort split YouTube DASH and libVLC input-slave smoke (URLs redacted)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $release = (Resolve-Path "native-windows/build/Release").Path
+          $helper = Join-Path $release "yt-dlp.exe"
+          $videoId = "BaW_jenozKc"
+          $dashUrls = @(& $helper --js-runtimes deno --no-warnings --no-playlist --socket-timeout 15 --retries 1 --fragment-retries 1 --extractor-retries 1 --format "bestvideo[protocol^=http]+bestaudio[protocol^=http]" --get-url "https://www.youtube.com/watch?v=$videoId" 2>$null)
+          if ($LASTEXITCODE -ne 0 -or $dashUrls.Count -ne 2) {
+            Write-Warning "Separate DASH audio/video extraction was unavailable on this runner; signed stream URLs were not logged."
+          } else {
+            $videoUrl = [string]$dashUrls[0]
+            $audioUrl = [string]$dashUrls[1]
+            if ($videoUrl -notmatch '^https?://' -or $audioUrl -notmatch '^https?://') {
+              Write-Warning "The extractor did not return two HTTP(S) media URLs; values were redacted."
+            } else {
+              $vlc = Join-Path $env:VLC_ROOT "vlc.exe"
+              $env:VLC_PLUGIN_PATH = (Resolve-Path "native-windows/build/Release/plugins").Path
+              $dashLog = Join-Path $env:RUNNER_TEMP "vlc-youtube-dash-input-slave.log"
+              & $vlc --intf dummy --no-one-instance --play-and-exit --vout dummy --aout dummy --avcodec-hw=none --verbose=1 "--input-slave=$audioUrl" $videoUrl *> $dashLog
+              if ($LASTEXITCODE -ne 0) {
+                Write-Warning "libVLC split DASH input-slave smoke did not complete; signed URLs and verbose logs were not printed."
+              } else {
+                Write-Host "Split YouTube DASH video/audio URLs opened through the libVLC input-slave path; signed URLs were redacted."
+              }
+            }
+          }
+
       - name: Generate dependency inventory and package notices
         shell: pwsh
         run: |
