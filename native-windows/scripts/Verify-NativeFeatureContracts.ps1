@@ -71,7 +71,7 @@ $checks = @(
   @{ Name="Diagnostic redactor CTest target is registered"; Pattern='add_test\(NAME DiagnosticRedactorTests COMMAND DiagnosticRedactorTests\)'; Text=$cmake },
   @{ Name="Audio output device enumeration releases native device list"; Pattern='(?s)libvlc_audio_output_device_enum.*libvlc_audio_output_device_list_release'; Text=$media },
   @{ Name="Audio output device selection is persisted by Settings"; Pattern='audio/outputDevice.*setAudioOutputDevice'; Text=$main },
-  @{ Name="Selected audio output is reapplied when playback opens"; Pattern='m_audioOutputDeviceId.*libvlc_audio_output_device_set'; Text=$media },
+  @{ Name="Selected audio output is reapplied after VLC reports playback started"; Pattern='(?s)libvlc_MediaPlayerPlaying.*playbackStarted.*connect\(this.*playbackStarted.*reapplyAudioOutputDevice.*m_audioOutputDeviceId.*libvlc_audio_output_device_set'; Text=$media },
   @{ Name="YouTube resolver carries the separate audio URL to libVLC input-slave"; Pattern='(?s)m_pendingYouTubeAudioUrl=audioStream.*openFile\(videoStream\).*const QString audioSlave=m_pendingYouTubeAudioUrl.*m_media->open\(p,.*audioSlave'; Text=$main },
   @{ Name="libVLC input-slave accepts validated HTTP(S) external audio URL"; Pattern='(?s)if\(!audioSlave.isEmpty\(\)\).*slaveUrl.scheme\(\)==QStringLiteral\("https"\).*slaveUrl.scheme\(\)==QStringLiteral\("http"\).*:input-slave='; Text=$media },
   @{ Name="Online LRCLIB endpoints are HTTPS and use fixed v1 API paths"; Pattern='(?s)https://lrclib\.net/api/search.*https://lrclib\.net/api/get'; Text=$onlineLyrics },
