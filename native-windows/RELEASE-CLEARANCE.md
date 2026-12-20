@@ -2,7 +2,7 @@
 
 **Status: BLOCKED — internal CI validation only. Do not publish or distribute the installer or portable ZIP.**
 
-This document is a release checklist, not a legal opinion. The current CI job deliberately keeps artifact uploads disabled unless the repository variable `ALLOW_NATIVE_TEST_ARTIFACTS` is explicitly enabled. Keep it disabled until every applicable item below has been reviewed and recorded.
+This document is a release checklist, not a legal opinion. The current CI job deliberately keeps artifact uploads disabled unless the repository variable `ALLOW_NATIVE_TEST_ARTIFACTS` is explicitly enabled. Keep it disabled until every applicable item below has been reviewed and recorded. See LICENSING-AUDIT.md for the evidence-based engineering review and current blockers.
 
 ## Required clearance
 
@@ -10,7 +10,7 @@ This document is a release checklist, not a legal opinion. The current CI job de
 - [ ] **libVLC 3.0.24:** review the exact libVLC build, headers, import libraries and runtime terms. Do not assume that every VLC plugin has the same license.
 - [ ] **VLC plugin DLLs:** produce a per-file inventory mapping every shipped plugin DLL to its upstream component, version, license, source location and obligations. The current workflow copies the complete upstream `plugins` directory; that is not cleared for proprietary redistribution.
 - [ ] **Codec plugins:** specifically review x264, x265, FAAD2 and every libavcodec/demux/access plugin actually included. Do not ship GPL or non-commercial-only components in a proprietary package without a compatible licensing route and required compliance.
-- [ ] **yt-dlp:** review the exact pinned Windows executable, bundled third-party licenses, corresponding source availability and GPLv3+ obligations. It is launched as a separate process, but that alone is not a legal clearance of the combined installer.
+- [ ] **yt-dlp:** review the exact pinned Windows executable, bundled third-party licences, corresponding source availability and GPLv3+ obligations. Upstream says the PyInstaller executable includes GPLv3+ components even though yt-dlp's source project is Unlicense. Launching it as a separate process is not a blanket compliance exemption.
 - [ ] **Deno:** retain the upstream MIT license and notice for the pinned runtime.
 - [ ] **Microsoft Visual C++ runtime:** verify every redistributed runtime DLL and the bootstrapper against the applicable Visual Studio license terms and REDIST list. Authenticode verifies publisher/integrity, not redistribution permission.
 - [ ] **Patent/territory review:** assess H.264/AAC/HEVC patent licensing and any other codec patent obligations in each intended distribution territory.

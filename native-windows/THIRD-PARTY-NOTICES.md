@@ -4,6 +4,8 @@
 
 ## Components identified in the current Windows CI build
 
+For a consolidated review of upstream evidence, licence compatibility choices and exact release gates, see LICENSING-AUDIT.md.
+
 | Component | Build version / use | Licence position | Current compliance state |
 |---|---|---|---|
 | Qt | Qt 6.8.3, Widgets + Network, dynamic DLL deployment | Qt 6 open-source distribution offers LGPLv3 for eligible modules and GPLv3 for some modules. Exact module notices from the installed Qt package must be archived. | Not cleared: installer currently lacks a complete Qt licence/source/relink package and user relinking/install instructions. |
@@ -56,7 +58,7 @@ The current GitHub Actions workflow downloads VLC 3.0.24, verifies its archive S
 
 ## Additional separately launched YouTube resolver
 
-The Windows package now includes `yt-dlp.exe` release 2026.12.06 as a separate process, pinned by SHA-256 and accompanied by upstream `LICENSE` and `THIRD_PARTY_LICENSES.txt` files. The upstream project identifies the PyInstaller binary as containing third-party components under multiple licences, including GPLv3+ components. The resolver is not linked into the Qt/libVLC application; this is not a legal determination that the aggregate installer is cleared for proprietary redistribution. Review the exact upstream binary, notices, corresponding source availability and distribution obligations before any public release. See `YT-DLP-NOTICE.md` in the source tree and package.
+The Windows package now includes `yt-dlp.exe` release 2026.12.06 as a separate process, pinned by SHA-256 and accompanied by upstream `LICENSE` and `THIRD_PARTY_LICENSES.txt` files. The upstream project states that its source tree is Unlicense, but its PyInstaller-bundled executable includes GPLv3+ code and the bundled executable is GPLv3+. Confirm the exact 2026.12.06 tag and binary because the current upstream README is not a substitute for the pinned release's own materials. The resolver is not linked into the Qt/libVLC application; this is not a legal determination that the aggregate installer is cleared for proprietary redistribution. Review the exact upstream binary, notices, corresponding source availability and distribution obligations before any public release. See `YT-DLP-NOTICE.md` in the source tree and package.
 
 
 ## Deno JavaScript runtime
