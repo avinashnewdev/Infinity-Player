@@ -131,6 +131,8 @@ GitHub-hosted Windows runners do not represent the user's GPU, audio device, IPT
 
 | ART-03 | Media embeds a file URL to a path outside VLC's art cache | The application ignores the path and does not open arbitrary local files from media tags | Qt unit test covers canonical cache-root allowlist |
 
+| LIC-02 | Generate the VLC plugin PE dependency audit in Native Windows CI | Build the staged runtime and run `Audit-VlcPluginImports.ps1` | Map enumerates VLC plugin DLLs and libVLC core DLLs; each direct import is classified as staged, Windows system, Windows API-set or unresolved; artifact contains JSON only and no app binaries | Source contract added; run #551 validation pending |
+
 
 ## Master Search parity checks
 

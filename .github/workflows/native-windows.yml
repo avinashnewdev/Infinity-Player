@@ -273,6 +273,7 @@ jobs:
         shell: pwsh
         run: |
           pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Generate-Dependency-Manifest.ps1 -RuntimeDirectory "native-windows/build/Release" -OutputFile "native-windows/build/Release/DEPENDENCY-MANIFEST.json"
+          pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Audit-VlcPluginImports.ps1 -RuntimeDirectory "native-windows/build/Release" -OutputFile "native-windows/build/Release/VLC-PLUGIN-PE-DEPENDENCIES.json"
           Copy-Item "native-windows/THIRD-PARTY-NOTICES.md" "native-windows/build/Release/THIRD-PARTY-NOTICES.md"
           Copy-Item "native-windows/RELEASE-CLEARANCE.md" "native-windows/build/Release/RELEASE-CLEARANCE.md"
           Copy-Item "native-windows/TEST-MATRIX.md" "native-windows/build/Release/TEST-MATRIX.md"
@@ -285,6 +286,7 @@ jobs:
           name: InfinityPlayer-Dependency-Licensing-Audit
           path: |
             native-windows/build/Release/DEPENDENCY-MANIFEST.json
+            native-windows/build/Release/VLC-PLUGIN-PE-DEPENDENCIES.json
             native-windows/build/Release/THIRD-PARTY-NOTICES.md
             native-windows/build/Release/RELEASE-CLEARANCE.md
             native-windows/build/Release/LICENSING-AUDIT.md

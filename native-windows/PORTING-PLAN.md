@@ -43,7 +43,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 
 ## Remaining implementation work
 
-1. **Visual parity:** the native navigation and main screens are an initial port, not a pixel-perfect conversion. Home now has mood shortcuts, Daily Mix, saved-playlist shortcuts, persisted Continue Listening/Watching and bounded local sidecar thumbnails; a dedicated Playlists page manages Audio/Video collections. Original artwork rails, richer Audio/Video browsing, animations and remaining profile/folder dialogs remain.
+1. **Visual parity:** the native navigation and main screens are an initial port, not a pixel-perfect conversion. Home now has a horizontal Recently Added artwork rail, Recently Played list, mood shortcuts, Daily Mix, saved-playlist shortcuts and Continue tile. Audio/Video use responsive Qt cover/poster grids; Master Search has All/Audio/Video/Other/Playlists pills and active-profile saved-playlist search/load/delete. Artist/album metadata grouping, original artwork mosaic, animations and remaining profile/folder dialogs remain.
 2. **Library/Profiles:** cancellable background folder indexing and versioned profile backup export/import are implemented; profile-specific preferences and complete embedded artwork/metadata management remain.
 3. **IPTV/HLS:** XMLTV EPG matching is isolated in a C++ helper with case-insensitive tvg-id priority, collision-safe normalized display-name fallback and Qt regression tests. Bounded HLS reconnect retries and libVLC elementary-stream add/remove track refresh are implemented. CI generates and plays a two-language alternate-audio HLS master playlist; real provider audio, audible rendition switching, timing and reconnect recovery still require Windows 11 validation.
 4. **Audio/visualizer:** verify equalizer, spectrum module and audio output against real local and network audio.
@@ -52,7 +52,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 7. **Lyrics acceptance:** validate LRCLIB search, correct recording selection, synchronized LRC at real playback positions, plain-text fallback, instrumental/no-match responses and provider rate limits on Windows 11; compare cue edge cases with the original HTML player.
 8. **HEVC:** test known-good HEVC Main/Main10 files in software-only and automatic hardware modes. Record GPU, driver, bit depth, chroma format and actual decoder path.
 9. **Windows 11:** install the final installer on a clean Windows 11 x64 machine, launch it, play local and network media, verify uninstall and test the portable ZIP from a non-admin folder.
-10. **Licensing:** complete the exact Qt module, libVLC, VLC plugin, FFmpeg and codec inventory. Exclude GPL-only plugins if the app is to remain proprietary, or choose a compatible licensing route. Review H.264/HEVC patent obligations by distribution territory.
+10. **Licensing:** use the exact runtime SHA-256 manifest and the new dumpbin-generated VLC PE import map to build a dependency-aware plugin allowlist. The import map covers direct PE imports only; resolve delay-load/runtime LoadLibrary dependencies and attach exact plugin source/licence evidence before excluding or retaining modules. Follow LICENSING-AUDIT.md, and review Qt/libVLC/yt-dlp/MSVC obligations plus H.264/HEVC/AAC patent questions by distribution territory.
 11. **Release:** only after all above gates pass, create signed release packages and the private TXT completion report.
 
 ## Acceptance criteria
