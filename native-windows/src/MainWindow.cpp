@@ -8,6 +8,7 @@
 #include "LyricsParser.h"
 #include "OnlineLyricsClient.h"
 #include "XmltvTimeParser.h"
+#include "XmltvFeedParser.h"
 #include <QMenu>
 #include <QCheckBox>
 #include <QButtonGroup>
@@ -514,7 +515,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
  auto *eqPage=new QWidget(m_pages);auto *eqLayout=new QVBoxLayout(eqPage);auto *eqTitle=new QLabel(tr("Equalizer & Audio Effects"),eqPage);eqTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));eqLayout->addWidget(eqTitle);auto *openEq=new QPushButton(tr("Open 10-band Equalizer"),eqPage);eqLayout->addWidget(openEq);connect(openEq,&QPushButton::clicked,this,&MainWindow::openEqualizer);auto *viz=new QCheckBox(tr("Enable VLC Spectrum Visualizer for next track"),eqPage);viz->setChecked(QSettings().value("audio/visualizerEnabled",false).toBool());m_media->setVisualizerEnabled(viz->isChecked());connect(viz,&QCheckBox::toggled,this,[this](bool on){m_media->setVisualizerEnabled(on);QSettings().setValue("audio/visualizerEnabled",on);});eqLayout->addWidget(viz);eqLayout->addStretch();m_pages->addWidget(eqPage);
  auto *settingsPage=new QWidget(m_pages);auto *settingsLayout=new QVBoxLayout(settingsPage);auto *settingsTitle=new QLabel(tr("Settings"),settingsPage);settingsTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));settingsLayout->addWidget(settingsTitle);settingsLayout->addWidget(new QLabel(tr("Appearance"),settingsPage));auto *themeBox=new QComboBox(settingsPage);themeBox->addItem(tr("Dark"),"dark");themeBox->addItem(tr("Light"),"light");themeBox->setCurrentIndex(themeBox->findData(QSettings().value("appearance/theme","dark").toString()));settingsLayout->addWidget(themeBox);connect(themeBox,qOverload<int>(&QComboBox::activated),this,[this,themeBox](int i){QSettings().setValue("appearance/theme",themeBox->itemData(i).toString());applyNativeTheme();});settingsLayout->addWidget(new QLabel(tr("Glass surface"),settingsPage));auto *glassBox=new QComboBox(settingsPage);glassBox->addItem(tr("Full glass"),"full");glassBox->addItem(tr("Reduced transparency"),"reduced");glassBox->addItem(tr("Solid panels"),"solid");glassBox->setCurrentIndex(qMax(0,glassBox->findData(QSettings().value("appearance/glass","full").toString())));settingsLayout->addWidget(glassBox);connect(glassBox,qOverload<int>(&QComboBox::activated),this,[this,glassBox](int i){QSettings().setValue("appearance/glass",glassBox->itemData(i).toString());applyNativeTheme();});settingsLayout->addWidget(new QLabel(tr("Accent color"),settingsPage));auto *accentBox=new QComboBox(settingsPage);accentBox->addItem(tr("Aurora Purple"),"purple");accentBox->addItem(tr("Mint"),"mint");accentBox->addItem(tr("Rose"),"pink");accentBox->setCurrentIndex(qMax(0,accentBox->findData(QSettings().value("appearance/accent","purple").toString())));settingsLayout->addWidget(accentBox);connect(accentBox,qOverload<int>(&QComboBox::activated),this,[this,accentBox](int i){QSettings().setValue("appearance/accent",accentBox->itemData(i).toString());applyNativeTheme();});settingsLayout->addWidget(new QLabel(tr("Visual effects"),settingsPage));auto *visualizerBox=new QCheckBox(tr("Audio spectrum visualizer"),settingsPage);visualizerBox->setToolTip(tr("Enable spectrum visualization for the next audio track"));visualizerBox->setChecked(QSettings().value("audio/visualizerEnabled",false).toBool());m_media->setVisualizerEnabled(visualizerBox->isChecked());connect(visualizerBox,&QCheckBox::toggled,this,[this](bool on){m_media->setVisualizerEnabled(on);QSettings().setValue("audio/visualizerEnabled",on);});settingsLayout->addWidget(visualizerBox);settingsLayout->addWidget(new QLabel(tr("Video decoding"),settingsPage));auto *decodeBox=new QComboBox(settingsPage);decodeBox->addItem(tr("Automatic hardware decode"),"auto");decodeBox->addItem(tr("Software decode only"),"software");decodeBox->setCurrentIndex(decodeBox->findData(QSettings().value("video/decodeMode","auto").toString()));m_media->setHardwareDecodingEnabled(decodeBox->currentData().toString()!="software");connect(decodeBox,qOverload<int>(&QComboBox::activated),this,[this,decodeBox](int i){const bool hardware=decodeBox->itemData(i).toString()!="software";QSettings().setValue("video/decodeMode",hardware?"auto":"software");m_media->setHardwareDecodingEnabled(hardware);});settingsLayout->addWidget(decodeBox);settingsLayout->addWidget(new QLabel(tr("The selected decoder mode applies to media opened after the change. GPU decoding still depends on the installed GPU driver and codec profile."),settingsPage));settingsLayout->addWidget(new QLabel(tr("Audio output device"),settingsPage));auto *audioDeviceRow=new QHBoxLayout;auto *audioDeviceBox=new QComboBox(settingsPage);auto *refreshAudioDevices=new QPushButton(tr("Refresh devices"),settingsPage);audioDeviceRow->addWidget(audioDeviceBox,1);audioDeviceRow->addWidget(refreshAudioDevices);settingsLayout->addLayout(audioDeviceRow);auto refreshOutputDevices=[this,audioDeviceBox]{const QString preferred=QSettings().value(QStringLiteral("audio/outputDevice")).toString();QSignalBlocker blocker(audioDeviceBox);audioDeviceBox->clear();audioDeviceBox->addItem(tr("System default"),QString());for(const auto &device:m_media->audioOutputDevices())audioDeviceBox->addItem(device.second,device.first);int index=audioDeviceBox->findData(preferred);if(index<0)index=0;audioDeviceBox->setCurrentIndex(index);m_media->setAudioOutputDevice(audioDeviceBox->currentData().toString());};refreshOutputDevices();connect(refreshAudioDevices,&QPushButton::clicked,this,refreshOutputDevices);connect(audioDeviceBox,qOverload<int>(&QComboBox::activated),this,[this,audioDeviceBox]{const QString id=audioDeviceBox->currentData().toString();if(m_media->setAudioOutputDevice(id)){QSettings().setValue(QStringLiteral("audio/outputDevice"),id);m_status->setText(id.isEmpty()?tr("Audio output: system default requested."):tr("Audio output device selection requested."));}});settingsLayout->addWidget(new QLabel(tr("Select the Windows output device for playback. Refresh after connecting or disconnecting Bluetooth/USB headphones."),settingsPage));settingsLayout->addWidget(new QLabel(tr("Network / IPTV buffering"),settingsPage));auto *cacheBox=new QComboBox(settingsPage);cacheBox->addItem(tr("Low latency · 2 seconds"),2000);cacheBox->addItem(tr("Balanced · 4 seconds"),4000);cacheBox->addItem(tr("Stable · 8 seconds"),8000);cacheBox->setCurrentIndex(qMax(0,cacheBox->findData(QSettings().value(QStringLiteral("network/bufferMs"),4000).toInt())));m_media->setNetworkCaching(cacheBox->currentData().toInt());connect(cacheBox,qOverload<int>(&QComboBox::activated),this,[this,cacheBox](int i){const int milliseconds=cacheBox->itemData(i).toInt();QSettings().setValue(QStringLiteral("network/bufferMs"),milliseconds);m_media->setNetworkCaching(milliseconds);});settingsLayout->addWidget(cacheBox);settingsLayout->addWidget(new QLabel(tr("Buffer changes apply to newly opened network streams. Higher buffering can reduce interruptions but adds startup delay."),settingsPage));settingsLayout->addWidget(new QLabel(tr("Player settings such as volume, equalizer, playlist and window layout are saved automatically."),settingsPage));auto *diagnosticsButton=new QPushButton(tr("Open playback diagnostics log"),settingsPage);diagnosticsButton->setToolTip(tr("Opens the private local libVLC warning/error log. Review and redact signed URLs or account tokens before sharing it."));connect(diagnosticsButton,&QPushButton::clicked,this,[this]{QDesktopServices::openUrl(QUrl::fromLocalFile(m_media->diagnosticsLogPath()));});settingsLayout->addWidget(diagnosticsButton);settingsLayout->addStretch();m_pages->addWidget(settingsPage);
  auto *musicSettingsPage=new QWidget(m_pages);auto *musicLayout=new QVBoxLayout(musicSettingsPage);auto *musicTitle=new QLabel(tr("Music Settings"),musicSettingsPage);musicTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));musicLayout->addWidget(musicTitle);musicLayout->addWidget(new QLabel(tr("Audio processing controls that are supported by the native libVLC engine."),musicSettingsPage));musicLayout->addWidget(new QLabel(tr("Default equalizer preset"),musicSettingsPage));auto *musicPreset=new QComboBox(musicSettingsPage);for(const QString &name:{QStringLiteral("Custom"),QStringLiteral("Flat"),QStringLiteral("Bass Boost"),QStringLiteral("Vocal"),QStringLiteral("Rock"),QStringLiteral("Pop"),QStringLiteral("Classical"),QStringLiteral("Night Mode")})musicPreset->addItem(name,name);const QString savedMusicPreset=QSettings().value(QStringLiteral("audio/defaultPreset"),QStringLiteral("Custom")).toString();musicPreset->setCurrentIndex(qMax(0,musicPreset->findData(savedMusicPreset)));musicLayout->addWidget(musicPreset);connect(musicPreset,qOverload<int>(&QComboBox::activated),this,[this,musicPreset](int index){const QString name=musicPreset->itemData(index).toString();QSettings().setValue(QStringLiteral("audio/defaultPreset"),name);if(name!=QStringLiteral("Custom"))this->applyMusicPreset(name);});if(savedMusicPreset!=QStringLiteral("Custom"))this->applyMusicPreset(savedMusicPreset);musicLayout->addWidget(new QLabel(tr("Sleep timer"),musicSettingsPage));auto *sleepTimerBox=new QComboBox(musicSettingsPage);sleepTimerBox->addItem(tr("Off"),0);sleepTimerBox->addItem(tr("15 minutes"),15);sleepTimerBox->addItem(tr("30 minutes"),30);sleepTimerBox->addItem(tr("60 minutes"),60);sleepTimerBox->addItem(tr("90 minutes"),90);musicLayout->addWidget(sleepTimerBox);m_sleepTimer=new QTimer(this);m_sleepTimer->setSingleShot(true);connect(m_sleepTimer,&QTimer::timeout,this,[this]{m_media->stop();if(m_status)m_status->setText(tr("Sleep timer stopped playback."));});connect(sleepTimerBox,qOverload<int>(&QComboBox::activated),this,[this,sleepTimerBox](int index){const int minutes=sleepTimerBox->itemData(index).toInt();m_sleepTimer->stop();if(minutes>0)m_sleepTimer->start(minutes*60*1000);});musicLayout->addWidget(new QLabel(tr("Sleep timer applies to the current app session. Crossfade and advanced pitch controls are not exposed until the native engine can guarantee their behavior."),musicSettingsPage));musicLayout->addStretch();m_pages->addWidget(musicSettingsPage);
- auto *iptvPage=new QWidget(m_pages);auto *iptvLayout=new QVBoxLayout(iptvPage);auto *iptvTitle=new QLabel(tr("IPTV / M3U / HLS"),iptvPage);iptvTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));iptvLayout->addWidget(iptvTitle);iptvLayout->addWidget(new QLabel(tr("Import an M3U/M3U8 file into the playlist, or open an HLS stream URL. HLS playback and audio depend on the stream's codecs and server configuration."),iptvPage));auto *iptvActions=new QHBoxLayout;auto *iptvImport=new QPushButton(tr("Import M3U file"),iptvPage);auto *iptvUrl=new QLineEdit(iptvPage);iptvUrl->setPlaceholderText(tr("https://server.example/live/index.m3u8"));auto *iptvFetch=new QPushButton(tr("Import URL"),iptvPage);auto *iptvOpen=new QPushButton(tr("Play URL"),iptvPage);auto *iptvShow=new QPushButton(tr("Show channels"),iptvPage);auto *epgImport=new QPushButton(tr("Import EPG (XMLTV)"),iptvPage);iptvActions->addWidget(iptvImport);iptvActions->addWidget(iptvUrl,1);iptvActions->addWidget(iptvFetch);iptvActions->addWidget(iptvOpen);iptvActions->addWidget(iptvShow);iptvLayout->addLayout(iptvActions);iptvLayout->addWidget(epgImport,0,Qt::AlignLeft);connect(epgImport,&QPushButton::clicked,this,&MainWindow::importXmltvEpg);connect(iptvImport,&QPushButton::clicked,this,&MainWindow::addPlaylistFiles);connect(iptvFetch,&QPushButton::clicked,this,[this,iptvUrl]{importM3uUrl(iptvUrl->text());});connect(iptvOpen,&QPushButton::clicked,this,[this,iptvUrl]{if(!iptvUrl->text().trimmed().isEmpty())openFile(iptvUrl->text().trimmed());});connect(iptvShow,&QPushButton::clicked,this,[this]{showNowPlaying();m_playlistDock->show();});iptvLayout->addStretch();m_pages->addWidget(iptvPage);
+ auto *iptvPage=new QWidget(m_pages);auto *iptvLayout=new QVBoxLayout(iptvPage);auto *iptvTitle=new QLabel(tr("IPTV / M3U / HLS"),iptvPage);iptvTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));iptvLayout->addWidget(iptvTitle);iptvLayout->addWidget(new QLabel(tr("Import an M3U/M3U8 file into the playlist, or open an HLS stream URL. HLS playback and audio depend on the stream's codecs and server configuration."),iptvPage));auto *iptvActions=new QHBoxLayout;auto *iptvImport=new QPushButton(tr("Import M3U file"),iptvPage);auto *iptvUrl=new QLineEdit(iptvPage);iptvUrl->setPlaceholderText(tr("https://server.example/live/index.m3u8"));auto *iptvFetch=new QPushButton(tr("Import URL"),iptvPage);auto *iptvOpen=new QPushButton(tr("Play URL"),iptvPage);auto *iptvShow=new QPushButton(tr("Show channels"),iptvPage);auto *epgImport=new QPushButton(tr("Import EPG (XMLTV)"),iptvPage);iptvActions->addWidget(iptvImport);iptvActions->addWidget(iptvUrl,1);iptvActions->addWidget(iptvFetch);iptvActions->addWidget(iptvOpen);iptvActions->addWidget(iptvShow);iptvLayout->addLayout(iptvActions);iptvLayout->addWidget(epgImport,0,Qt::AlignLeft);auto *epgUrlRow=new QHBoxLayout;auto *epgUrl=new QLineEdit(iptvPage);epgUrl->setClearButtonEnabled(true);epgUrl->setPlaceholderText(tr("XMLTV feed URL · https://server.example/guide.xml"));auto *epgRefresh=new QPushButton(tr("Import / Refresh EPG URL"),iptvPage);epgUrlRow->addWidget(epgUrl,1);epgUrlRow->addWidget(epgRefresh);iptvLayout->addLayout(epgUrlRow);connect(epgImport,&QPushButton::clicked,this,&MainWindow::importXmltvEpg);connect(epgRefresh,&QPushButton::clicked,this,[this,epgUrl]{importXmltvEpgUrl(epgUrl->text());});connect(iptvImport,&QPushButton::clicked,this,&MainWindow::addPlaylistFiles);connect(iptvFetch,&QPushButton::clicked,this,[this,iptvUrl]{importM3uUrl(iptvUrl->text());});connect(iptvOpen,&QPushButton::clicked,this,[this,iptvUrl]{if(!iptvUrl->text().trimmed().isEmpty())openFile(iptvUrl->text().trimmed());});connect(iptvShow,&QPushButton::clicked,this,[this]{showNowPlaying();m_playlistDock->show();});iptvLayout->addStretch();m_pages->addWidget(iptvPage);
  auto *onlinePage=new QWidget(m_pages);auto *onlineLayout=new QVBoxLayout(onlinePage);auto *onlineTitle=new QLabel(tr("Online Video"),onlinePage);onlineTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));onlineLayout->addWidget(onlineTitle);onlineLayout->addWidget(new QLabel(tr("Paste a direct media URL, HLS stream, or YouTube video link. YouTube streams are resolved natively; no browser or WebView is embedded."),onlinePage));auto *onlineRow=new QHBoxLayout;auto *onlineUrl=new QLineEdit(onlinePage);onlineUrl->setPlaceholderText(tr("Direct HTTP(S), HLS or RTSP media URL"));auto *quality=new QComboBox(onlinePage);quality->addItem(tr("Best"),0);quality->addItem(QStringLiteral("360p"),360);quality->addItem(QStringLiteral("480p"),480);quality->addItem(QStringLiteral("720p"),720);quality->addItem(QStringLiteral("1080p"),1080);quality->addItem(QStringLiteral("1440p"),1440);quality->addItem(QStringLiteral("2160p / 4K"),2160);quality->setCurrentIndex(qMax(0,quality->findData(m_youtubeMaxHeight)));quality->setToolTip(tr("Maximum YouTube video resolution; changes apply to the next video."));connect(quality,qOverload<int>(&QComboBox::currentIndexChanged),this,[this,quality](int){m_youtubeMaxHeight=quality->currentData().toInt();QSettings().setValue(QStringLiteral("online/youtubeMaxHeight"),m_youtubeMaxHeight);});auto *onlinePlay=new QPushButton(tr("Play"),onlinePage);auto *onlineShow=new QPushButton(tr("Show playlist"),onlinePage);onlineRow->addWidget(onlineUrl,1);onlineRow->addWidget(quality);onlineRow->addWidget(onlinePlay);onlineRow->addWidget(onlineShow);auto *captionsBox=new QCheckBox(tr("Auto captions · English / Hindi"),onlinePage);captionsBox->setChecked(m_youtubeCaptionsEnabled);captionsBox->setToolTip(tr("Download matching subtitles only; no video file is downloaded."));connect(captionsBox,&QCheckBox::toggled,this,[this](bool enabled){m_youtubeCaptionsEnabled=enabled;QSettings().setValue(QStringLiteral("online/youtubeCaptions"),enabled);});onlineLayout->addWidget(captionsBox);onlineLayout->addLayout(onlineRow);connect(onlinePlay,&QPushButton::clicked,this,[this,onlineUrl]{if(!onlineUrl->text().trimmed().isEmpty())openFile(onlineUrl->text().trimmed());});connect(onlineShow,&QPushButton::clicked,this,[this]{showNowPlaying();m_playlistDock->show();});onlineLayout->addStretch();m_pages->addWidget(onlinePage);
  setCentralWidget(m_pages);
  auto *transport=new QToolBar(tr("Playback"),this);transport->setObjectName(QStringLiteral("transportBar"));transport->setMovable(false);transport->setFloatable(false);transport->setToolButtonStyle(Qt::ToolButtonTextOnly);addToolBar(Qt::BottomToolBarArea,transport);
@@ -1291,47 +1292,136 @@ void MainWindow::importM3uText(const QByteArray &data,const QUrl &baseUrl,const 
 void MainWindow::importXmltvEpg(){
  const QString path=QFileDialog::getOpenFileName(this,tr("Import XMLTV EPG"),QString(),tr("XMLTV guide (*.xml *.xmltv);;All files (*)"));
  if(path.isEmpty())return;
- QFile file(path);if(!file.open(QIODevice::ReadOnly|QIODevice::Text)){QMessageBox::warning(this,tr("XMLTV EPG"),tr("Could not open the selected guide file."));return;}
+ QFile file(path);
+ if(!file.open(QIODevice::ReadOnly)){QMessageBox::warning(this,tr("XMLTV EPG"),tr("Could not open the selected guide file."));return;}
  if(file.size()>25*1024*1024){file.close();QMessageBox::warning(this,tr("XMLTV EPG"),tr("The XMLTV file exceeds the 25 MB safety limit."));return;}
- QXmlStreamReader xml(&file);QMap<QString,QString> channels;
- struct Programme{QDateTime start;QDateTime stop;QString channel;QString title;QString description;};
- QList<Programme> programmes;const QDateTime now=QDateTime::currentDateTimeUtc();
- auto parseXmltvTime=[](const QString &value)->QDateTime{return XmltvTimeParser::parseUtc(value);};
-
- while(!xml.atEnd()){
-  xml.readNext();if(!xml.isStartElement())continue;
-  if(xml.name()==QStringLiteral("channel")){
-   const QString id=xml.attributes().value(QStringLiteral("id")).toString();QString display;
-   while(xml.readNextStartElement()){if(xml.name()==QStringLiteral("display-name")){const QString candidate=xml.readElementText().trimmed();if(display.isEmpty())display=candidate;}else xml.skipCurrentElement();}
-   if(!id.isEmpty())channels.insert(id,display.isEmpty()?id:display);
-  }else if(xml.name()==QStringLiteral("programme")){
-   Programme item;item.channel=xml.attributes().value(QStringLiteral("channel")).toString();item.start=parseXmltvTime(xml.attributes().value(QStringLiteral("start")).toString());item.stop=parseXmltvTime(xml.attributes().value(QStringLiteral("stop")).toString());
-   while(xml.readNextStartElement()){if(xml.name()==QStringLiteral("title"))item.title=xml.readElementText().trimmed();else if(xml.name()==QStringLiteral("desc"))item.description=xml.readElementText().trimmed();else xml.skipCurrentElement();}
-   if(item.start.isValid()&&item.stop.isValid()&&item.stop>now&&item.start<now.addDays(2)&&!item.title.isEmpty()&&programmes.size()<20000)programmes.append(item);
-  }
- }
+ const QByteArray data=file.read(25*1024*1024+1);
  file.close();
- if(xml.hasError()){QMessageBox::warning(this,tr("XMLTV EPG"),tr("The guide contains invalid XML: %1").arg(xml.errorString()));return;}
- if(programmes.isEmpty()){QMessageBox::information(this,tr("XMLTV EPG"),tr("No current or upcoming programmes were found in the next 48 hours."));return;}
- std::sort(programmes.begin(),programmes.end(),[](const Programme &a,const Programme &b){return a.start<b.start;});
+ if(data.size()>25*1024*1024){QMessageBox::warning(this,tr("XMLTV EPG"),tr("The XMLTV file exceeds the 25 MB safety limit."));return;}
+ showXmltvEpgData(data,QFileInfo(path).fileName());
+}
+
+void MainWindow::importXmltvEpgUrl(const QString &urlText){
+ const QUrl parsed(urlText.trimmed());
+ const QString scheme=parsed.scheme().toLower();
+ if(!parsed.isValid()||parsed.host().isEmpty()
+    ||(scheme!=QStringLiteral("http")&&scheme!=QStringLiteral("https"))
+    ||!parsed.userInfo().isEmpty()||!parsed.fragment().isEmpty()){
+  QMessageBox::warning(this,tr("XMLTV EPG"),tr("Enter a valid HTTP or HTTPS XMLTV feed URL without embedded credentials or fragments."));
+  return;
+ }
+ QNetworkRequest request(parsed);
+ request.setHeader(QNetworkRequest::UserAgentHeader,QStringLiteral("InfinityPlayer/0.1"));
+ request.setTransferTimeout(20000);
+ request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::NoLessSafeRedirectPolicy);
+ auto *reply=m_network->get(request);
+ connect(reply,&QNetworkReply::downloadProgress,reply,[reply](qint64 received,qint64 total){
+  if(received>25*1024*1024||total>25*1024*1024){
+   reply->setProperty("xmltvTooLarge",true);
+   reply->abort();
+  }
+ });
+ if(m_status)m_status->setText(tr("Downloading XMLTV guide…"));
+ connect(reply,&QNetworkReply::finished,this,[this,reply]{
+  const QUrl finalUrl=reply->url();
+  const auto networkError=reply->error();
+  const bool tooLarge=reply->property("xmltvTooLarge").toBool();
+  const int httpStatus=reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+  const QByteArray data=reply->read(25*1024*1024+1);
+  reply->deleteLater();
+  if(tooLarge||data.size()>25*1024*1024){
+   QMessageBox::warning(this,tr("XMLTV EPG"),tr("The downloaded XMLTV guide exceeds the 25 MB safety limit."));
+   return;
+  }
+  if(networkError!=QNetworkReply::NoError||httpStatus<200||httpStatus>=300){
+   QMessageBox::warning(this,tr("XMLTV EPG"),tr("The XMLTV feed download failed or timed out (HTTP %1). Check the URL and network connection.").arg(httpStatus));
+   return;
+  }
+  const QString finalScheme=finalUrl.scheme().toLower();
+  if(!finalUrl.isValid()||finalUrl.host().isEmpty()
+     ||(finalScheme!=QStringLiteral("http")&&finalScheme!=QStringLiteral("https"))
+     ||!finalUrl.userInfo().isEmpty()||!finalUrl.fragment().isEmpty()){
+   QMessageBox::warning(this,tr("XMLTV EPG"),tr("The XMLTV redirect did not end at a valid HTTP or HTTPS URL."));
+   return;
+  }
+  if(data.isEmpty()){
+   QMessageBox::warning(this,tr("XMLTV EPG"),tr("The XMLTV feed response was empty."));
+   return;
+  }
+  if(m_status)m_status->setText(tr("XMLTV guide loaded from %1").arg(finalUrl.host()));
+  showXmltvEpgData(data,finalUrl.host());
+ });
+}
+
+void MainWindow::showXmltvEpgData(const QByteArray &data,const QString &sourceLabel){
+ const auto parsed=XmltvFeedParser::parse(data,QDateTime::currentDateTimeUtc());
+ if(!parsed.ok){
+  QMessageBox::warning(this,tr("XMLTV EPG"),tr("The guide could not be parsed: %1").arg(parsed.error.left(600)));
+  return;
+ }
+ const auto &channels=parsed.channels;
+ const auto &programmes=parsed.programmes;
+ if(programmes.isEmpty()){
+  QMessageBox::information(this,tr("XMLTV EPG"),tr("No current or upcoming programmes were found in the next 48 hours."));
+  return;
+ }
  const auto channelMatches=matchXmltvChannels(channels,m_playlistPaths,m_playlistTitles,m_playlistTvgIds);
  int matchedChannelCount=0,matchedByNameCount=0;
- for(auto it=channelMatches.cbegin();it!=channelMatches.cend();++it){if(!it.value().path.isEmpty()){++matchedChannelCount;if(it.value().matchedByName)++matchedByNameCount;}}
- QDialog dialog(this);dialog.setWindowTitle(tr("TV Guide · XMLTV"));dialog.resize(820,640);auto *layout=new QVBoxLayout(&dialog);
- auto *heading=new QLabel(tr("Current and upcoming programmes · next 48 hours"),&dialog);heading->setStyleSheet(QStringLiteral("font-size:20px;font-weight:800;"));layout->addWidget(heading);
- auto *summary=new QLabel(tr("%1 XMLTV channels · %2 matched (%3 by channel name)").arg(channels.size()).arg(matchedChannelCount).arg(matchedByNameCount),&dialog);layout->addWidget(summary);
- auto *search=new QLineEdit(&dialog);search->setPlaceholderText(tr("Search channel or programme…"));layout->addWidget(search);
- auto *list=new QListWidget(&dialog);layout->addWidget(list,1);
- for(const Programme &item:programmes){
-  const QString channel=channels.value(item.channel,item.channel);const EpgChannelMatch match=channelMatches.value(item.channel);const QString channelLabel=match.title.isEmpty()?channel:match.title;const bool matched=!match.path.isEmpty();
-  const QString state=item.start<=now?tr("NOW"):tr("UP NEXT");
-  const QString line=QStringLiteral("%1  %2–%3  ·  %4  ·  %5%6").arg(state).arg(item.start.toLocalTime().toString(QStringLiteral("HH:mm"))).arg(item.stop.toLocalTime().toString(QStringLiteral("HH:mm"))).arg(channelLabel).arg(item.title).arg(matched?tr("  ✓ IPTV"):tr("  · guide only"));
-  auto *entry=new QListWidgetItem(line,list);entry->setToolTip(item.description);entry->setData(Qt::UserRole,item.channel);if(matched)entry->setData(Qt::UserRole+1,match.path);
+ for(auto it=channelMatches.cbegin();it!=channelMatches.cend();++it){
+  if(!it.value().path.isEmpty()){
+   ++matchedChannelCount;
+   if(it.value().matchedByName)++matchedByNameCount;
+  }
  }
- connect(search,&QLineEdit::textChanged,list,[list](const QString &query){for(int i=0;i<list->count();++i)list->item(i)->setHidden(!list->item(i)->text().contains(query,Qt::CaseInsensitive));});
- connect(list,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){const QString media=item->data(Qt::UserRole+1).toString();if(!media.isEmpty())openFile(media);else m_status->setText(tr("This programme has no unambiguous matching M3U channel entry."));});
- auto *close=new QPushButton(tr("Close"),&dialog);connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);layout->addWidget(close);dialog.exec();
+ QDialog dialog(this);
+ dialog.setWindowTitle(tr("TV Guide · XMLTV"));
+ dialog.resize(820,640);
+ auto *layout=new QVBoxLayout(&dialog);
+ auto *heading=new QLabel(tr("Current and upcoming programmes · next 48 hours · %1").arg(sourceLabel),&dialog);
+ heading->setTextFormat(Qt::PlainText);
+ heading->setStyleSheet(QStringLiteral("font-size:20px;font-weight:800;"));
+ layout->addWidget(heading);
+ auto *summary=new QLabel(tr("%1 XMLTV channels · %2 matched (%3 by channel name)").arg(channels.size()).arg(matchedChannelCount).arg(matchedByNameCount),&dialog);
+ layout->addWidget(summary);
+ auto *search=new QLineEdit(&dialog);
+ search->setPlaceholderText(tr("Search channel or programme…"));
+ layout->addWidget(search);
+ auto *list=new QListWidget(&dialog);
+ layout->addWidget(list,1);
+ const QDateTime nowUtc=QDateTime::currentDateTimeUtc();
+ for(const XmltvFeedParser::Programme &item:programmes){
+  const QString channel=channels.value(item.channelId,item.channelId);
+  const EpgChannelMatch match=channelMatches.value(item.channelId);
+  const QString channelLabel=match.title.isEmpty()?channel:match.title;
+  const bool matched=!match.path.isEmpty();
+  const QString state=item.startUtc<=nowUtc?tr("NOW"):tr("UP NEXT");
+  const QString line=QStringLiteral("%1  %2–%3  ·  %4  ·  %5%6")
+   .arg(state)
+   .arg(item.startUtc.toLocalTime().toString(QStringLiteral("HH:mm")))
+   .arg(item.stopUtc.toLocalTime().toString(QStringLiteral("HH:mm")))
+   .arg(channelLabel)
+   .arg(item.title)
+   .arg(matched?tr("  ✓ IPTV"):tr("  · guide only"));
+  auto *entry=new QListWidgetItem(line,list);
+  entry->setToolTip(item.description);
+  entry->setData(Qt::UserRole,item.channelId);
+  if(matched)entry->setData(Qt::UserRole+1,match.path);
+ }
+ connect(search,&QLineEdit::textChanged,list,[list](const QString &query){
+  for(int i=0;i<list->count();++i)
+   list->item(i)->setHidden(!list->item(i)->text().contains(query,Qt::CaseInsensitive));
+ });
+ connect(list,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){
+  const QString media=item->data(Qt::UserRole+1).toString();
+  if(!media.isEmpty())openFile(media);
+  else m_status->setText(tr("This programme has no unambiguous matching M3U channel entry."));
+ });
+ auto *close=new QPushButton(tr("Close"),&dialog);
+ connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);
+ layout->addWidget(close);
+ dialog.exec();
 }
+
 void MainWindow::importM3uUrl(const QString &url){
  const QUrl parsed(url.trimmed());if(!parsed.isValid()||(parsed.scheme()!=QStringLiteral("http")&&parsed.scheme()!=QStringLiteral("https"))){QMessageBox::warning(this,tr("IPTV playlist"),tr("Enter a valid HTTP or HTTPS playlist URL."));return;}
  QNetworkRequest request(parsed);request.setHeader(QNetworkRequest::UserAgentHeader,QStringLiteral("InfinityPlayer/0.1"));request.setTransferTimeout(15000);
