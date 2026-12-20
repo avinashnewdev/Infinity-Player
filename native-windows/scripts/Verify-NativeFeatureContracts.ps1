@@ -93,6 +93,7 @@ $checks = @(
   @{ Name="Audio and Video pages build folder scopes from accepted library items"; Pattern='(?s)folderScopes\(accepted\).*findData\(previousFolder\).*currentData\(\)\.toString\(\).*filterItems\(accepted,search->text\(\),kind,sort,folder\)'; Text=$main },
   @{ Name="Folder query helper separates local directories from remote hosts"; Pattern='(?s)folderScopeForCandidate.*remote://.*url.host.*QFileInfo\(path\)\.absolutePath'; Text=$query },
   @{ Name="Master Search includes Other/playlist filter"; Pattern='typeFilter->addItem.*Other / playlists.*other'; Text=$main },
+  @{ Name="Master Search exposes exclusive All/Audio/Video/Playlists pill filters"; Pattern='(?s)typeChipGroup->setExclusive\(true\).*chipOptions.*"Playlists".*"other".*QPushButton:checked.*typeChipGroup.*idClicked'; Text=$main },
   @{ Name="Media query classifies URL extensions from URL path"; Pattern='(?s)candidateExtension.*QFileInfo.*url.path'; Text=$query },
   @{ Name="Media query keeps HTTP URL paths case-sensitive and host normalized"; Pattern='(?s)normalizedUrl.setScheme.*normalizedUrl.setHost.*FullyEncoded'; Text=$query },
   @{ Name="Master Search media types and name sort options"; Pattern='Name A–Z.*name-asc.*Name Z–A.*name-desc'; Text=$main },
