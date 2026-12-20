@@ -12,6 +12,7 @@ $store = Get-Content (Join-Path $SourceRoot "src/LibraryStore.cpp") -Raw
 $assets = Get-Content (Join-Path $SourceRoot "src/ProfileAssetStore.cpp") -Raw
 $profileState = Get-Content (Join-Path $SourceRoot "src/ProfileStateStore.cpp") -Raw
 $query = Get-Content (Join-Path $SourceRoot "src/MediaLibraryQuery.cpp") -Raw
+$tagReader = Get-Content (Join-Path $SourceRoot "src/MediaTagReader.cpp") -Raw
 $xmltvTime = Get-Content (Join-Path $SourceRoot "src/XmltvTimeParser.cpp") -Raw
 $cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
 $installer = Get-Content (Join-Path $SourceRoot "installer/InfinityPlayer.iss") -Raw
@@ -106,7 +107,15 @@ $checks = @(
   @{ Name="Media query keeps HTTP URL paths case-sensitive and host normalized"; Pattern='(?s)normalizedUrl.setScheme.*normalizedUrl.setHost.*FullyEncoded'; Text=$query },
   @{ Name="Master Search media types and name sort options"; Pattern='Name A–Z.*name-asc.*Name Z–A.*name-desc'; Text=$main },
   @{ Name="Master Search displays result count and empty state"; Pattern='(?s)resultsLabel->setText.*emptyState->setVisible\(empty\)'; Text=$main },
-  @{ Name="Master Search exposes exclusive All/Audio/Video/Other/Playlists pill filters"; Pattern='(?s)typeChipGroup->setExclusive\(true\).*chipOptions.*"Other".*"other".*"Playlists".*"playlists".*QPushButton:checked.*typeChipGroup.*idClicked'; Text=$main },
+  @{ Name="Master Search exposes exclusive All/Audio/Video/Other/Playlists/Artists & Albums pill filters"; Pattern='(?s)typeChipGroup->setExclusive\(true\).*chipOptions.*"All".*"Audio".*"Video".*"Other".*"Playlists".*"Artists & Albums".*QPushButton:checked'; Text=$main },
+  @{ Name="Artists & Albums Search uses indexed metadata groups rather than filename placeholders"; Pattern='(?s)kind==QStringLiteral\("artists"\).*ensureMediaTagIndex\(accepted\).*tags\.artist.*tags\.album.*tag-group'; Text=$main },
+  @{ Name="Artist/album tag indexing runs asynchronously and is profile scoped"; Pattern='(?s)void MainWindow::ensureMediaTagIndex.*m_mediaTagStamps.*QtConcurrent::run\(\[pending\].*MediaTagReader::readLocalFile'; Text=$main },
+  @{ Name="Artist/album groups can be queued and played"; Pattern='(?s)void MainWindow::showMediaTagGroup.*addPlaylistEntry\(path,title,group\).*playPlaylistRow\(firstAdded\)'; Text=$main },
+  @{ Name="Native media tag reader parses ID3v2 title/artist/album frames"; Pattern='(?s)TIT2.*TT2.*TPE1.*TP1.*TALB.*TAL'; Text=$tagReader },
+  @{ Name="Native media tag reader parses FLAC Vorbis comments"; Pattern='(?s)parseFlacComments.*TITLE.*ARTIST.*ALBUM'; Text=$tagReader },
+  @{ Name="Native media tag reader parses MP4 text metadata atoms"; Pattern='(?s)void parseMp4Item.*dataType == 1 \|\| dataType == 2.*QByteArrayLiteral\("nam"\).*QByteArrayLiteral\("ART"\).*QByteArrayLiteral\("alb"\).*void parseMp4Boxes'; Text=$tagReader },
+  @{ Name="MediaTagReader regression test registered with CTest"; Pattern='add_test\(NAME MediaTagReaderTests COMMAND MediaTagReaderTests\)'; Text=$cmake },
+  @{ Name="MediaTagReader test covers ID3v2.4 Unicode and large FLAC picture blocks"; Pattern='(?s)makeId3V24Utf16.*Björk Artist.*makeFlacWithLargePicture.*8 \* 1024 \* 1024'; Text=(Get-Content (Join-Path $SourceRoot "tests/MediaTagReaderTests.cpp") -Raw) },
   @{ Name="Saved Playlists filter searches active-profile Audio and Video playlist names"; Pattern='(?s)currentData\(\)\.toString\(\)==QStringLiteral\("playlists"\).*savedPlaylistNames\(video\).*loadNamedPlaylist'; Text=$main },
   @{ Name="Deleting a saved playlist search result requires confirmation"; Pattern='(?s)Delete the %1 playlist.*QMessageBox::question.*deleteNamedPlaylist'; Text=$main },
   @{ Name="Search deduplicates Windows media paths case-insensitively"; Pattern='(?s)path\.toCaseFolded\(\).*seen\.contains\(identity\)'; Text=$query },
