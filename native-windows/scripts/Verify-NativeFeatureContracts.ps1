@@ -25,7 +25,11 @@ $resolvedSourceRoot = (Resolve-Path -LiteralPath $SourceRoot).Path
 $repoRoot = Split-Path -Parent $resolvedSourceRoot
 $vlcImportAudit = Get-Content (Join-Path $SourceRoot "scripts/Audit-VlcPluginImports.ps1") -Raw
 $workflow = Get-Content (Join-Path $repoRoot ".github/workflows/native-windows.yml") -Raw
+$windows11Acceptance = Get-Content (Join-Path $SourceRoot "scripts/Invoke-Windows11Acceptance.ps1") -Raw
 $checks = @(
+  @{ Name="Windows 11 acceptance script inventories OS, GPU, audio endpoints and Bluetooth devices"; Pattern='(?s)Get-CimInstance Win32_OperatingSystem.*Win32_VideoController.*AudioEndpoint.*Bluetooth'; Text=$windows11Acceptance },
+  @{ Name="Windows 11 acceptance script covers IPTV, EPG, YouTube, Bluetooth/USB, HEVC and profile backup"; Pattern='(?s)IPTV-01.*EPG-01.*YT-01.*AUDIO-02.*HEVC-01.*PROFILE-01'; Text=$windows11Acceptance },
+  @{ Name="Windows 11 acceptance report redacts URLs and token-like failure notes before JSON export"; Pattern='(?s)redacted-url.*\[redacted\].*ConvertTo-Json'; Text=$windows11Acceptance },
   @{ Name="VLC plugin dependency audit reads PE imports using dumpbin"; Pattern='(?s)dumpbin /nologo /dependents.*Image has the following dependencies'; Text=$vlcImportAudit },
   @{ Name="VLC plugin dependency audit classifies staged, API-set, Windows system and unresolved imports"; Pattern='(?s)windows-api-set.*windows-system.*unresolved'; Text=$vlcImportAudit },
   @{ Name="Native CI runs the VLC plugin PE import audit"; Pattern='Audit-VlcPluginImports\.ps1.*VLC-PLUGIN-PE-DEPENDENCIES\.json'; Text=$workflow },
@@ -190,7 +194,7 @@ $checks = @(
   @{ Name="Profile-scoped saved playlist persistence"; Pattern='(?s)saveNamedPlaylist.*writeSavedPlaylists'; Text=$store },
   @{ Name="Saved playlist rename and delete"; Pattern='(?s)renameNamedPlaylist.*deleteNamedPlaylist'; Text=$store },
   @{ Name="Saved playlist UI queue save/load"; Pattern='(?s)saveQueueAsNamedPlaylist.*loadNamedPlaylist'; Text=$main },
-  @{ Name="Home shows profile saved playlists"; Pattern='homeSavedPlaylists.*savedPlaylistNames'; Text=$main },
+  @{ Name="Home shows profile saved playlists"; Pattern='(?s)homeSavedPlaylists.*savedPlaylistNames'; Text=$main },
   @{ Name="Home mood shortcuts apply built-in EQ presets"; Pattern='(?s)homeMoods.*applyMusicPreset\(mood\.second\)'; Text=$main },
   @{ Name="Daily Mix is audio-only and randomized"; Pattern='(?s)playDailyMix.*audioExtensions.*QRandomGenerator.*playPlaylistRow\(0\)'; Text=$main },
   @{ Name="Home Continue tile reads persisted playback state"; Pattern='(?s)Continue Listening.*resume/positionMs'; Text=$main },
@@ -258,4 +262,10 @@ foreach ($check in $checks) {
   else { Write-Host "PASS: $($check.Name)" }
 }
 if ($failed.Count -gt 0) { throw "$($failed.Count) native feature contract checks failed." }
+$acceptancePath = Join-Path $SourceRoot "scripts/Invoke-Windows11Acceptance.ps1"
+$acceptanceTokens = $null
+$acceptanceParseErrors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile($acceptancePath, [ref]$acceptanceTokens, [ref]$acceptanceParseErrors)
+if ($acceptanceParseErrors.Count -gt 0) { throw "Windows 11 acceptance script has PowerShell syntax errors: $($acceptanceParseErrors -join "; ")" }
+Write-Host "PASS: Windows 11 acceptance script parses with PowerShell."
 Write-Host "All native feature contract checks passed."

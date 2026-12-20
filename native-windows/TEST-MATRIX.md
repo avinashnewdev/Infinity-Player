@@ -27,8 +27,12 @@ This matrix separates automated build checks from real playback checks. A green 
 | MUSIC-03 | Set 15/30/60/90 minute sleep timer | Timer stops active playback at the selected time; Off cancels it | Not run on target PC |
 
 ## Manual Windows 11 playback matrix
+| WIN11-REPORT-01 | Generate Windows 11 acceptance report | Run `Invoke-Windows11Acceptance.ps1` on the target Windows 11 PC | Report captures OS/GPU/audio inventory, prompts through the manual test list, redacts URLs/token-like notes and marks skipped/failed checks accurately | Script and source contracts added; target-PC run pending |
 
-Record Windows build, GPU model, driver version, VLC plugin set, file/stream URL (redact tokens), result, audible output, selected audio track, decoder path and logs.
+
+Run `powershell -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Invoke-Windows11Acceptance.ps1` on the target PC to capture OS/GPU/audio inventory and a JSON pass/fail/skip report. The report is a manual acceptance aid; it does not replace actual listening or decoder-path verification.
+
+Record Windows build, GPU model, driver version, VLC plugin set, provider (do not include signed stream URLs), result, audible output, selected audio track, decoder path and logs.
 
 | Test ID | Media | Path to test | Pass condition | State |
 |---|---|---|---|---|

@@ -1,0 +1,139 @@
+[CmdletBinding()]
+param(
+    [string]$PlayerPath = ""
+)
+
+$ErrorActionPreference = "Stop"
+
+function Get-SafeDeviceList {
+    param([string]$Class)
+    try {
+        if (Get-Command Get-PnpDevice -ErrorAction SilentlyContinue) {
+            return @(Get-PnpDevice -Class $Class -Status OK -ErrorAction Stop |
+                Select-Object -First 40 FriendlyName, Class, Status)
+        }
+    } catch {
+        return @()
+    }
+    return @()
+}
+
+$os = Get-CimInstance Win32_OperatingSystem
+$gpus = @(Get-CimInstance Win32_VideoController |
+    Select-Object Name, DriverVersion, VideoProcessor)
+$audioEndpoints = Get-SafeDeviceList -Class "AudioEndpoint"
+$bluetoothDevices = Get-SafeDeviceList -Class "Bluetooth"
+
+if ([string]::IsNullOrWhiteSpace($PlayerPath)) {
+    $candidate = Join-Path $PSScriptRoot "..\build\Release\InfinityPlayer.exe"
+    if (Test-Path -LiteralPath $candidate) {
+        $PlayerPath = (Resolve-Path -LiteralPath $candidate).Path
+    }
+}
+
+$playerExists = -not [string]::IsNullOrWhiteSpace($PlayerPath) -and
+    (Test-Path -LiteralPath $PlayerPath -PathType Leaf)
+
+Write-Host ""
+Write-Host "Infinity Player — Windows acceptance report" -ForegroundColor Cyan
+Write-Host "OS: $($os.Caption) | Build: $($os.BuildNumber)"
+Write-Host "GPU(s):"
+foreach ($gpu in $gpus) {
+    Write-Host "  - $($gpu.Name) | Driver $($gpu.DriverVersion)"
+}
+Write-Host "Active audio endpoints: $($audioEndpoints.Count)"
+foreach ($endpoint in $audioEndpoints) {
+    Write-Host "  - $($endpoint.FriendlyName)"
+}
+Write-Host "Bluetooth devices detected: $($bluetoothDevices.Count)"
+Write-Host "Player EXE found: $playerExists"
+if ($playerExists) {
+    Write-Host "Player path: $PlayerPath"
+}
+
+$checks = @(
+    @{ Id="WIN11-01"; Area="Install"; Prompt="On a clean Windows 11 account/machine, install the package and launch Infinity Player from the Start menu." },
+    @{ Id="AUDIO-01"; Area="Local playback"; Prompt="Play local MP3/FLAC/WAV; confirm audible output, seek, volume, equalizer and spectrum." },
+    @{ Id="VIDEO-01"; Area="Video UI"; Prompt="Play a local video; confirm video output, fullscreen auto-hide, mini-player and aspect/zoom controls." },
+    @{ Id="IPTV-01"; Area="IPTV audio"; Prompt="Play your provider HLS/M3U channel; confirm audible audio, then switch every listed alternate audio rendition." },
+    @{ Id="EPG-01"; Area="XMLTV / EPG"; Prompt="Import your provider XMLTV feed; verify tvg-id channel matching and programme times in the Windows local timezone." },
+    @{ Id="YT-01"; Area="YouTube"; Prompt="Play a public YouTube video; verify audio/video sync, quality cap and English/Hindi CC timing. Do not paste or record signed stream URLs." },
+    @{ Id="AUDIO-02"; Area="Bluetooth / USB"; Prompt="Switch from Windows default to a Bluetooth headset and a USB audio device; confirm audible output, disconnect/reconnect, then return to System default." },
+    @{ Id="HEVC-01"; Area="HEVC decode"; Prompt="Play a known-good HEVC Main and Main10 sample; record whether VLC uses hardware or software decode. GT 710 Kepler should use software for HEVC." },
+    @{ Id="PROFILE-01"; Area="Profile backup"; Prompt="Record several audio plays, export the profile, import into a new profile, and verify Most Played counts and playlist isolation." },
+    @{ Id="PACKAGE-01"; Area="Portable / uninstall"; Prompt="Extract and launch the portable ZIP, then uninstall the installed package and verify the app is removed cleanly." }
+)
+
+$results = @()
+foreach ($check in $checks) {
+    Write-Host ""
+    Write-Host "[$($check.Id)] $($check.Area)" -ForegroundColor Yellow
+    Write-Host $check.Prompt
+    do {
+        $answer = (Read-Host "Result: [P]ass / [F]ail / [S]kip").Trim().ToUpperInvariant()
+    } while ($answer -notin @("P", "F", "S"))
+
+    $status = switch ($answer) {
+        "P" { "passed" }
+        "F" { "failed" }
+        default { "skipped" }
+    }
+    $note = ""
+    if ($status -eq "failed") {
+        $note = Read-Host "Short failure note (do not include passwords, tokens or signed URLs)"
+        $note = [regex]::Replace($note, '(?i)https?://\S+', '[redacted-url]')
+        $note = [regex]::Replace($note, '(?i)\b(token|key|sig|signature|auth|password)=([^&\s]+)', '$1=[redacted]')
+    }
+    $results += [pscustomobject]@{
+        id = $check.Id
+        area = $check.Area
+        status = $status
+        note = $note
+    }
+}
+
+$windows11 = $os.Caption -match "Windows 11"
+$failed = @($results | Where-Object status -eq "failed").Count
+$skipped = @($results | Where-Object status -eq "skipped").Count
+$overall = if (-not $windows11) { "not-windows-11" } elseif ($failed -gt 0) { "failed" } elseif ($skipped -gt 0) { "incomplete" } else { "passed" }
+
+$report = [pscustomobject]@{
+    schemaVersion = 1
+    createdUtc = [DateTime]::UtcNow.ToString("o")
+    operatingSystem = [pscustomobject]@{
+        caption = $os.Caption
+        version = $os.Version
+        build = $os.BuildNumber
+        isWindows11 = $windows11
+    }
+    player = [pscustomobject]@{
+        path = if ($playerExists) { $PlayerPath } else { $null }
+        exists = $playerExists
+    }
+    gpus = $gpus
+    audioEndpoints = $audioEndpoints
+    bluetoothDevices = $bluetoothDevices
+    summary = [pscustomobject]@{
+        overall = $overall
+        passed = @($results | Where-Object status -eq "passed").Count
+        failed = $failed
+        skipped = $skipped
+    }
+    results = $results
+}
+
+$documents = [Environment]::GetFolderPath("MyDocuments")
+if ([string]::IsNullOrWhiteSpace($documents)) {
+    $documents = $HOME
+}
+$stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+$reportPath = Join-Path $documents "InfinityPlayer-Windows11-Acceptance-$stamp.json"
+$report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $reportPath -Encoding UTF8
+
+Write-Host ""
+Write-Host "Overall: $overall | Passed: $($report.summary.passed) | Failed: $failed | Skipped: $skipped"
+Write-Host "Report saved to: $reportPath" -ForegroundColor Green
+Write-Host "Review the report before sharing; device names and paths are included, but no media URLs are collected."
+if ($overall -eq "failed") { exit 1 }
+if ($overall -ne "passed") { exit 2 }
+exit 0

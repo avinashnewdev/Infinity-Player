@@ -72,6 +72,16 @@ For playback troubleshooting, open Settings → Open playback diagnostics log. R
 
 Portable launch uses `Launch-InfinityPlayer.cmd` from the extracted folder. It checks for the Microsoft Visual C++ x64 runtime and installs the bundled signed prerequisite if missing, then launches `InfinityPlayer.exe`.
 
+### Run manual Windows 11 acceptance
+
+On the target Windows 11 PC, run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\native-windows\scripts\Invoke-Windows11Acceptance.ps1
+```
+
+To record a specific installed or portable executable, pass `-PlayerPath "C:\\path\\InfinityPlayer.exe"`. The script inventories OS build, GPU, audio endpoints and Bluetooth devices, then records interactive pass/fail/skip results for local playback, IPTV audio/alternate tracks, XMLTV/EPG, YouTube sync/CC, Bluetooth/USB routing, HEVC fallback, profile backup and package acceptance. It writes a JSON report to Documents. Review the report before sharing; device names and the selected player path are included, while hardware instance IDs are omitted and URLs/common token-like values in failure notes are redacted.
+
 Do not represent this scaffold as a completed native conversion or release-ready player.
 
 ## UI parity and acceptance tracking
