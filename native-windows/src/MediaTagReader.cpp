@@ -5,6 +5,7 @@
 #include <QVector>
 #include <QtEndian>
 #include <algorithm>
+#include <limits>
 
 namespace MediaTagReader {
 namespace {
@@ -103,6 +104,10 @@ bool parseId3(QFile &file, Tags *tags) {
     const int majorVersion = static_cast<uchar>(header.at(3));
     if (majorVersion < 2 || majorVersion > 4)
         return false;
+    const uchar tagFlags = static_cast<uchar>(header.at(5));
+    if ((majorVersion == 2 && (tagFlags & 0x40) != 0)
+        || ((majorVersion == 3 || majorVersion == 4) && (tagFlags & 0x80) != 0))
+        return false; // Compressed ID3 tags and unsynchronised bodies are not decoded here.
 
     bool validSize = false;
     const quint32 tagBytes = synchsafe32(header.constData() + 6, &validSize);
@@ -145,10 +150,10 @@ bool parseId3(QFile &file, Tags *tags) {
         bool unsupportedEncodingFlags = false;
         if (majorVersion == 3) {
             const uchar formatFlags = static_cast<uchar>(body.at(offset + 9));
-            unsupportedEncodingFlags = (formatFlags & 0xC0) != 0; // compressed or encrypted
+            unsupportedEncodingFlags = (formatFlags & 0xE0) != 0; // compressed, encrypted or grouped
         } else if (majorVersion == 4) {
             const uchar formatFlags = static_cast<uchar>(body.at(offset + 9));
-            unsupportedEncodingFlags = (formatFlags & 0x0C) != 0; // compressed or encrypted
+            unsupportedEncodingFlags = (formatFlags & 0x4F) != 0; // grouping, compression, encryption, unsync or DLI
         }
 
         const QByteArray value = body.mid(offset + frameHeaderBytes, frameBytes);
@@ -316,13 +321,14 @@ void parseMp4Boxes(const QByteArray &data, qsizetype start, qsizetype end,
         const qsizetype payloadEnd = offset + static_cast<qsizetype>(atomBytes);
         if (atomType == QByteArrayLiteral("meta")) {
             payloadStart += 4; // FullBox version and flags precede child atoms.
+            if (payloadStart <= payloadEnd)
+                parseMp4Boxes(data, payloadStart, payloadEnd, tags, depth + 1);
         } else if (atomType == (QByteArray(1, char(0xA9)) + QByteArrayLiteral("nam"))
                    || atomType == (QByteArray(1, char(0xA9)) + QByteArrayLiteral("ART"))
                    || atomType == (QByteArray(1, char(0xA9)) + QByteArrayLiteral("alb"))) {
             parseMp4Item(data, payloadStart, payloadEnd, atomType, tags);
         } else if (atomType == QByteArrayLiteral("moov")
                    || atomType == QByteArrayLiteral("udta")
-                   || atomType == QByteArrayLiteral("meta")
                    || atomType == QByteArrayLiteral("ilst")) {
             if (payloadStart <= payloadEnd)
                 parseMp4Boxes(data, payloadStart, payloadEnd, tags, depth + 1);
