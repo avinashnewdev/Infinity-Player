@@ -237,7 +237,10 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
  connect(m_mediaTagWatcher,&QFutureWatcher<QHash<QString,MediaTagReader::Tags>>::finished,this,[this]{
   const QHash<QString,MediaTagReader::Tags> parsed=m_mediaTagWatcher->result();
   if(m_pendingMediaTagProfile==m_library.activeProfile()){
-   for(auto it=m_pendingMediaTagStamps.cbegin();it!=m_pendingMediaTagStamps.cend();++it)m_mediaTagStamps.insert(it.key(),it.value());
+   for(auto it=m_pendingMediaTagStamps.cbegin();it!=m_pendingMediaTagStamps.cend();++it){
+    m_mediaTagStamps.insert(it.key(),it.value());
+    m_mediaTagIndex.remove(it.key());
+   }
    for(auto it=parsed.cbegin();it!=parsed.cend();++it)m_mediaTagIndex.insert(it.key(),it.value());
    if(m_status)m_status->setText(tr("Read artist/album tags from %1 local files").arg(m_pendingMediaTagStamps.size()));
   }else if(m_status){
@@ -344,6 +347,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
     QHash<QString,TagGroup> grouped;
     const QString needle=search->text().trimmed();
     for(const QString &path:accepted){
+     if(!MediaLibraryQuery::matchesMediaType(path,QStringLiteral("audio")))continue;
      const auto tags=m_mediaTagIndex.value(path);
      if(tags.isEmpty())continue;
      if(!needle.isEmpty()&&!tags.title.contains(needle,Qt::CaseInsensitive)
