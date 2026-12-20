@@ -13,6 +13,7 @@ $assets = Get-Content (Join-Path $SourceRoot "src/ProfileAssetStore.cpp") -Raw
 $profileState = Get-Content (Join-Path $SourceRoot "src/ProfileStateStore.cpp") -Raw
 $query = Get-Content (Join-Path $SourceRoot "src/MediaLibraryQuery.cpp") -Raw
 $tagReader = Get-Content (Join-Path $SourceRoot "src/MediaTagReader.cpp") -Raw
+$mediaTagTests = Get-Content (Join-Path $SourceRoot "tests/MediaTagReaderTests.cpp") -Raw
 $xmltvTime = Get-Content (Join-Path $SourceRoot "src/XmltvTimeParser.cpp") -Raw
 $cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
 $installer = Get-Content (Join-Path $SourceRoot "installer/InfinityPlayer.iss") -Raw
@@ -117,6 +118,9 @@ $checks = @(
   @{ Name="Native media tag reader parses ID3v2 title/artist/album frames"; Pattern='(?s)TIT2.*TT2.*TPE1.*TP1.*TALB.*TAL'; Text=$tagReader },
   @{ Name="Native media tag reader parses FLAC Vorbis comments"; Pattern='(?s)parseFlacComments.*TITLE.*ARTIST.*ALBUM'; Text=$tagReader },
   @{ Name="Native media tag reader parses MP4 text metadata atoms"; Pattern='(?s)void parseMp4Item.*dataType == 1 \|\| dataType == 2.*QByteArrayLiteral\("nam"\).*QByteArrayLiteral\("ART"\).*QByteArrayLiteral\("alb"\).*void parseMp4Boxes'; Text=$tagReader },
+  @{ Name="Artist and album views use a shared case-folded, duplicate-safe grouping helper"; Pattern='(?s)groupLocalFiles.*toCaseFolded\(\).*toCaseFolded\(\).*!it->paths.contains\(path\).*GroupMode::ArtistsAndAlbums'; Text=$tagReader },
+  @{ Name="Master Search and Audio Library share the same grouping helper"; Pattern='(?s)groupLocalFiles\(matchingPaths.*GroupMode::Artist.*GroupMode::Album.*groupLocalFiles\(matchingPaths.*GroupMode::ArtistsAndAlbums'; Text=$main },
+  @{ Name="Grouping regression tests cover duplicate paths, artist casing and albums by different artists"; Pattern='(?s)groupLocalFiles.*case-only names and duplicate paths.*Same-name albums by different artists.*Combined artist/album grouping'; Text=$mediaTagTests },
   @{ Name="MediaTagReader regression test registered with CTest"; Pattern='add_test\(NAME MediaTagReaderTests COMMAND MediaTagReaderTests\)'; Text=$cmake },
   @{ Name="MediaTagReader test covers ID3v2.4 Unicode and large FLAC picture blocks"; Pattern='(?s)makeId3V24Utf16.*Björk Artist.*makeFlacWithLargePicture.*8 \* 1024 \* 1024'; Text=(Get-Content (Join-Path $SourceRoot "tests/MediaTagReaderTests.cpp") -Raw) },
   @{ Name="Saved Playlists filter searches active-profile Audio and Video playlist names"; Pattern='(?s)currentData\(\)\.toString\(\)==QStringLiteral\("playlists"\).*savedPlaylistNames\(video\).*loadNamedPlaylist'; Text=$main },
