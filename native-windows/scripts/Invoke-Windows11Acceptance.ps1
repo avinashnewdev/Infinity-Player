@@ -97,6 +97,11 @@ $failed = @($results | Where-Object status -eq "failed").Count
 $skipped = @($results | Where-Object status -eq "skipped").Count
 $overall = if (-not $windows11) { "not-windows-11" } elseif ($failed -gt 0) { "failed" } elseif ($skipped -gt 0) { "incomplete" } else { "passed" }
 
+$playerReportPath = $null
+if ($playerExists) {
+    $playerReportPath = $PlayerPath
+}
+
 $report = [pscustomobject]@{
     schemaVersion = 1
     createdUtc = [DateTime]::UtcNow.ToString("o")
@@ -107,7 +112,7 @@ $report = [pscustomobject]@{
         isWindows11 = $windows11
     }
     player = [pscustomobject]@{
-        path = if ($playerExists) { $PlayerPath } else { $null }
+        path = $playerReportPath
         exists = $playerExists
     }
     gpus = $gpus
