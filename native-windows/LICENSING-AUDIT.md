@@ -18,7 +18,7 @@ The current Windows workflow:
 - deploys the MSVC runtime and the official Microsoft Visual C++ Redistributable bootstrapper;
 - builds an installer and portable ZIP, while public artifact uploads are gated.
 
-The repository's earlier generated test-package inventory recorded 383 runtime files, including 360 VLC plugin DLLs. It identified libx264_plugin.dll, libx26410b_plugin.dll, libx265_plugin.dll, libfaad_plugin.dll, and libavcodec_plugin.dll. That inventory is historical evidence, not a substitute for regenerating and reviewing the exact DLL/plugin manifest from the final candidate package.
+The CI candidate snapshot recorded 385 runtime files and 360 VLC plugin DLLs, including libx264_plugin.dll, libx26410b_plugin.dll, libx265_plugin.dll, libfaad_plugin.dll and libavcodec_plugin.dll. See Section 2A for the exact artifact and hashes; this is still a candidate inventory, not licence clearance.
 
 ## 2. Component findings
 
@@ -51,7 +51,7 @@ The manifest reports:
 - `deno.exe` reports version 2.9.9 and SHA-256 `0c4af03c7512cd49fb3133539a75d4df13359ea4dc60fbf0029c8303ec061b88`.
 - `libvlc.dll` reports version 3.0.24 and SHA-256 `c0b1bedbc8e11267b39111733920a6af73d08791e333e4f8902eaffe4daf6db9`; `libvlccore.dll` reports version 3.0.24 and SHA-256 `c089f281affe1e85c61edd5996c2b496191f82fa5cdc7ef709b0c09bf754cdbe`.
 
-The JSON manifest records path, byte size, Windows file version/product (where available) and SHA-256 per file. It does **not** supply a complete transitive dependency graph or map each plugin to a licence and source revision; those still require the per-file legal review. This is a single CI candidate snapshot, not a claim that the exact runtime has been approved for redistribution.
+The JSON manifest records path, byte size, Windows file version/product (where available) and SHA-256 per file. This change adds a second audit file, `VLC-PLUGIN-PE-DEPENDENCIES.json`, generated with Microsoft `dumpbin /DEPENDENTS`, to list direct PE import-table dependencies for each VLC plugin and the libVLC core DLLs. Imports are classified as staged, Windows system, Windows API-set, or unresolved against the staged runtime and system directories. The import map is not a complete transitive graph: delay-loaded DLLs, runtime `LoadLibrary`, COM activation and other dynamically discovered dependencies may not appear. Neither file maps each plugin to an exact licence/source revision, so per-file legal review is still required. The package remains a candidate, not approved for redistribution.
 ## 3. Non-negotiable release blockers
 
 1. Freeze a candidate package. Generate the final installer and portable ZIP from one commit. Produce a machine-readable manifest containing every EXE, DLL, Qt plugin, VLC plugin, codec library, version, SHA-256, source URL and licence.
