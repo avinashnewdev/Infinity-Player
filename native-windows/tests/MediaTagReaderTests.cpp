@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QTemporaryFile>
+#include <algorithm>
 #include <cstdio>
 
 namespace {

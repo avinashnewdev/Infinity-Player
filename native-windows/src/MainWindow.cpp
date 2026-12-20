@@ -350,38 +350,27 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
       if(resultsLabel)resultsLabel->setText(tr("Reading local artist and album tags in the background…"));
       return;
      }
-     struct AudioTagGroup { QString label;QStringList paths; };
-     QHash<QString,AudioTagGroup> grouped;
-     const QString needle=search->text().trimmed();
-     const bool artistMode=audioBrowse==QStringLiteral("artists");
-     for(const QString &path:audioCandidates){
-      const auto tags=m_mediaTagIndex.value(path);
-      if(tags.isEmpty())continue;
-      const QString groupName=artistMode?tags.artist:tags.album;
-      if(groupName.trimmed().isEmpty())continue;
-      const QString searchable=artistMode?tags.artist:(tags.album+QLatin1Char(' ')+tags.artist);
-      if(!needle.isEmpty()&&!searchable.contains(needle,Qt::CaseInsensitive)
-         &&!tags.title.contains(needle,Qt::CaseInsensitive))continue;
-      const QString identity=artistMode
-       ?QStringLiteral("artist|")+groupName.toCaseFolded()
-       :QStringLiteral("album|")+tags.artist.toCaseFolded()+QLatin1Char('|')+groupName.toCaseFolded();
-      auto it=grouped.find(identity);
-      if(it==grouped.end()){
-       AudioTagGroup group;
-       group.label=artistMode?tr("Artist · %1").arg(groupName)
-        :(tags.artist.isEmpty()?tr("Album · %1").arg(groupName):tr("Album · %1 — %2").arg(groupName,tags.artist));
-       it=grouped.insert(identity,group);
+     QStringList matchingPaths;
+      const QString needle=search->text().trimmed();
+      const bool artistMode=audioBrowse==QStringLiteral("artists");
+      for(const QString &path:audioCandidates){
+       const auto tags=m_mediaTagIndex.value(path);
+       if(tags.isEmpty())continue;
+       const QString groupName=artistMode?tags.artist:tags.album;
+       if(groupName.trimmed().isEmpty())continue;
+       const QString searchable=artistMode?tags.artist:(tags.album+QLatin1Char(' ')+tags.artist);
+       if(!needle.isEmpty()&&!searchable.contains(needle,Qt::CaseInsensitive)
+          &&!tags.title.contains(needle,Qt::CaseInsensitive))continue;
+       matchingPaths.append(path);
       }
-      if(!it->paths.contains(path))it->paths.append(path);
-     }
-     QVector<AudioTagGroup> rows;rows.reserve(grouped.size());
-     for(auto it=grouped.cbegin();it!=grouped.cend();++it)rows.append(it.value());
-     const bool descending=sort==QStringLiteral("name-desc");
-     std::stable_sort(rows.begin(),rows.end(),[descending](const AudioTagGroup &left,const AudioTagGroup &right){
-      const int order=QString::compare(left.label,right.label,Qt::CaseInsensitive);
-      return descending?order>0:order<0;
-     });
-     list->clear();
+      auto rows=MediaTagReader::groupLocalFiles(matchingPaths,m_mediaTagIndex,
+       artistMode?MediaTagReader::GroupMode::Artist:MediaTagReader::GroupMode::Album);
+      const bool descending=sort==QStringLiteral("name-desc");
+      std::stable_sort(rows.begin(),rows.end(),[descending](const MediaTagReader::Group &left,const MediaTagReader::Group &right){
+       const int order=QString::compare(left.label,right.label,Qt::CaseInsensitive);
+       return descending?order>0:order<0;
+      });
+      list->clear();
      for(const AudioTagGroup &group:rows){
       auto *item=new QListWidgetItem(tr("%1 (%2 tracks)").arg(group.label).arg(group.paths.size()),list);
       item->setToolTip(tr("Open this group to browse and queue its tagged tracks."));
@@ -402,39 +391,24 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
      if(resultsLabel)resultsLabel->setText(tr("Reading local artist and album tags in the background…"));
      return;
     }
-    struct TagGroup { QString key;QString label;QStringList paths; };
-    QHash<QString,TagGroup> grouped;
-    const QString needle=search->text().trimmed();
-    for(const QString &path:accepted){
-     if(!MediaLibraryQuery::matchesMediaType(path,QStringLiteral("audio")))continue;
-     const auto tags=m_mediaTagIndex.value(path);
-     if(tags.isEmpty())continue;
-     if(!needle.isEmpty()&&!tags.title.contains(needle,Qt::CaseInsensitive)
-        &&!tags.artist.contains(needle,Qt::CaseInsensitive)&&!tags.album.contains(needle,Qt::CaseInsensitive))
-      continue;
-     auto addTagGroup=[&grouped,&path](const QString &type,const QString &name,const QString &artist){
-      if(name.trimmed().isEmpty())return;
-      const QString identity=type+QLatin1Char('|')+artist.toCaseFolded()+QLatin1Char('|')+name.toCaseFolded();
-      auto it=grouped.find(identity);
-      if(it==grouped.end()){
-       TagGroup group;group.key=identity;
-       if(type==QStringLiteral("artist"))group.label=QObject::tr("Artist · %1").arg(name);
-       else group.label=artist.isEmpty()?QObject::tr("Album · %1").arg(name):QObject::tr("Album · %1 — %2").arg(name,artist);
-       it=grouped.insert(identity,group);
-      }
-      if(!it->paths.contains(path))it->paths.append(path);
-     };
-     addTagGroup(QStringLiteral("artist"),tags.artist,QString());
-     addTagGroup(QStringLiteral("album"),tags.album,tags.artist);
-    }
-    QVector<TagGroup> rows;rows.reserve(grouped.size());
-    for(auto it=grouped.cbegin();it!=grouped.cend();++it)rows.append(it.value());
-    const bool descending=sort==QStringLiteral("name-desc");
-    std::stable_sort(rows.begin(),rows.end(),[descending](const TagGroup &left,const TagGroup &right){
-     const int order=QString::compare(left.label,right.label,Qt::CaseInsensitive);
-     return descending?order>0:order<0;
-    });
-    list->clear();
+    QStringList matchingPaths;
+     const QString needle=search->text().trimmed();
+     for(const QString &path:accepted){
+      if(!MediaLibraryQuery::matchesMediaType(path,QStringLiteral("audio")))continue;
+      const auto tags=m_mediaTagIndex.value(path);
+      if(tags.isEmpty())continue;
+      if(!needle.isEmpty()&&!tags.title.contains(needle,Qt::CaseInsensitive)
+         &&!tags.artist.contains(needle,Qt::CaseInsensitive)&&!tags.album.contains(needle,Qt::CaseInsensitive))
+       continue;
+      matchingPaths.append(path);
+     }
+     auto rows=MediaTagReader::groupLocalFiles(matchingPaths,m_mediaTagIndex,MediaTagReader::GroupMode::ArtistsAndAlbums);
+     const bool descending=sort==QStringLiteral("name-desc");
+     std::stable_sort(rows.begin(),rows.end(),[descending](const MediaTagReader::Group &left,const MediaTagReader::Group &right){
+      const int order=QString::compare(left.label,right.label,Qt::CaseInsensitive);
+      return descending?order>0:order<0;
+     });
+     list->clear();
     int artistGroups=0,albumGroups=0;
     for(const TagGroup &group:rows){
      if(group.key.startsWith(QStringLiteral("artist|")))++artistGroups;else ++albumGroups;
