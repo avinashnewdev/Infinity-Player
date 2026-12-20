@@ -699,7 +699,7 @@ static bool isValidSavedPlaylistName(const QString &name) {
 }
 
 static bool isValidSavedPlaylistEntries(const QJsonArray &entries) {
-    if (entries.isEmpty() || entries.size() > 10000)
+    if (entries.size() > 10000)
         return false;
     for (const QJsonValue &entry : entries) {
         if (entry.isString()) {

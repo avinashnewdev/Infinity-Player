@@ -475,6 +475,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
  };
  auto *homePage=new QScrollArea(m_pages);homePage->setWidgetResizable(true);homePage->setFrameShape(QFrame::NoFrame);homePage->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);auto *homeContent=new QWidget(homePage);auto *homeLayout=new QVBoxLayout(homeContent);homeLayout->setContentsMargins(18,16,18,18);homeLayout->setSpacing(14);auto *homeTitle=new QLabel(tr("Welcome to Infinity Player"),homeContent);homeTitle->setObjectName(QStringLiteral("homeTitle"));homeLayout->addWidget(homeTitle);auto *homeSub=new QLabel(tr("Your music, videos and playlists — in a native Windows player."),homeContent);homeSub->setObjectName(QStringLiteral("homeSubtitle"));homeLayout->addWidget(homeSub);
  auto *homeActions=new QHBoxLayout;auto *homeOpen=new QPushButton(tr("Open media"),homeContent);auto *homeUrl=new QPushButton(tr("Open network URL"),homeContent);auto *homeLibrary=new QPushButton(tr("Manage Library"),homeContent);auto *homeSavePlaylist=new QPushButton(tr("Save queue as…"),homeContent);auto *homeManagePlaylists=new QPushButton(tr("Saved playlists"),homeContent);auto *homeDailyMix=new QPushButton(tr("Daily Mix · Play"),homeContent);for(QPushButton *action:{homeOpen,homeUrl,homeLibrary,homeSavePlaylist,homeManagePlaylists})action->setObjectName(QStringLiteral("homeActionSecondary"));homeDailyMix->setObjectName(QStringLiteral("homeDailyMix"));homeDailyMix->setText(tr("Play Daily Mix"));homeDailyMix->setMinimumHeight(42);homeDailyMix->setStyleSheet(QStringLiteral("QPushButton{font-weight:800;padding:8px 18px;border-radius:14px;background:palette(highlight);color:palette(highlighted-text);}QPushButton:hover{border:1px solid palette(highlighted-text);}"));homeActions->addWidget(homeOpen);homeActions->addWidget(homeUrl);homeActions->addWidget(homeLibrary);homeActions->addWidget(homeSavePlaylist);homeActions->addWidget(homeManagePlaylists);homeActions->addStretch();homeLayout->addLayout(homeActions);connect(homeOpen,&QPushButton::clicked,this,&MainWindow::chooseFile);connect(homeUrl,&QPushButton::clicked,this,&MainWindow::openNetworkUrl);connect(homeLibrary,&QPushButton::clicked,this,&MainWindow::showLibraryManager);connect(homeSavePlaylist,&QPushButton::clicked,this,&MainWindow::saveQueueAsNamedPlaylist);connect(homeManagePlaylists,&QPushButton::clicked,this,&MainWindow::showSavedPlaylistManager);connect(homeDailyMix,&QPushButton::clicked,this,&MainWindow::playDailyMix);
+ auto *homeLibraryActions=new QHBoxLayout;auto *homeNewPlaylist=new QPushButton(tr("New playlist"),homeContent);auto *homePlayAll=new QPushButton(tr("Play All Audio"),homeContent);for(QPushButton *action:{homeNewPlaylist,homePlayAll})action->setObjectName(QStringLiteral("homeActionSecondary"));homeLibraryActions->addWidget(homeNewPlaylist);homeLibraryActions->addWidget(homePlayAll);homeLibraryActions->addStretch();homeLayout->addLayout(homeLibraryActions);connect(homeNewPlaylist,&QPushButton::clicked,this,&MainWindow::createNamedPlaylist);connect(homePlayAll,&QPushButton::clicked,this,&MainWindow::playAllAudio);
  auto *moodRow=new QHBoxLayout;auto *moodLabel=new QLabel(tr("Mood shortcuts"),homeContent);moodRow->addWidget(moodLabel);const QVector<QPair<QString,QString>> homeMoods{{QStringLiteral("Energize"),QStringLiteral("Rock")},{QStringLiteral("Feel good"),QStringLiteral("Pop")},{QStringLiteral("Relax"),QStringLiteral("Classical")},{QStringLiteral("Workout"),QStringLiteral("Bass Boost")},{QStringLiteral("Sad"),QStringLiteral("Night Mode")},{QStringLiteral("Party"),QStringLiteral("Bass Boost")},{QStringLiteral("Focus"),QStringLiteral("Flat")},{QStringLiteral("Romance"),QStringLiteral("Vocal")},{QStringLiteral("Sleep"),QStringLiteral("Night Mode")}};for(const auto &mood:homeMoods){auto *button=new QPushButton(mood.first,homeContent);button->setObjectName(QStringLiteral("moodShortcut"));button->setMinimumWidth(68);button->setToolTip(tr("Apply %1 audio preset").arg(mood.second));moodRow->addWidget(button);connect(button,&QPushButton::clicked,this,[this,mood]{applyMusicPreset(mood.second);if(mood.first==QStringLiteral("Sleep")&&m_sleepTimer)m_sleepTimer->start(30*60*1000);m_status->setText(tr("Mood preset: %1").arg(mood.first));});}moodRow->addStretch();homeLayout->addLayout(moodRow);
  auto *homeStats=new QHBoxLayout;auto *libraryCount=new QLabel(homeContent);auto *historyCount=new QLabel(homeContent);auto *favouriteCount=new QLabel(homeContent);for(QLabel *stat:{libraryCount,historyCount,favouriteCount}){stat->setObjectName(QStringLiteral("homeStat"));stat->setMinimumHeight(52);stat->setAlignment(Qt::AlignCenter);homeStats->addWidget(stat,1);}homeLayout->addLayout(homeStats);auto *continueButton=new QPushButton(tr("Continue Listening / Watching"),homeContent);continueButton->setObjectName(QStringLiteral("homeContinue"));m_continueButton=continueButton;continueButton->setVisible(false);continueButton->setMinimumHeight(58);connect(continueButton,&QPushButton::clicked,this,&MainWindow::continueLastPlayback);
  auto *homeFeatures=new QHBoxLayout;homeFeatures->setSpacing(12);
@@ -513,10 +514,12 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
  refreshSavedPlaylists();m_pageRefreshers.append(refreshSavedPlaylists);
  connect(savedPlaylistType,qOverload<int>(&QComboBox::currentIndexChanged),this,[refreshSavedPlaylists](int){refreshSavedPlaylists();});
  connect(savedPlaylistSearch,&QLineEdit::textChanged,this,[refreshSavedPlaylists]{refreshSavedPlaylists();});
- auto *savedPlaylistActions=new QHBoxLayout;auto *savedPlaylistLoad=new QPushButton(tr("Load"),savedPlaylistsPage);auto *savedPlaylistSave=new QPushButton(tr("Save current queue…"),savedPlaylistsPage);auto *savedPlaylistRename=new QPushButton(tr("Rename"),savedPlaylistsPage);auto *savedPlaylistDelete=new QPushButton(tr("Delete"),savedPlaylistsPage);auto *savedPlaylistExport=new QPushButton(tr("Export M3U8"),savedPlaylistsPage);auto *savedPlaylistManage=new QPushButton(tr("Manage…"),savedPlaylistsPage);
- savedPlaylistActions->addWidget(savedPlaylistLoad);savedPlaylistActions->addWidget(savedPlaylistSave);savedPlaylistActions->addWidget(savedPlaylistRename);savedPlaylistActions->addWidget(savedPlaylistDelete);savedPlaylistActions->addWidget(savedPlaylistExport);savedPlaylistActions->addWidget(savedPlaylistManage);savedPlaylistsLayout->addLayout(savedPlaylistActions);
+ auto *savedPlaylistActions=new QHBoxLayout;auto *savedPlaylistCreate=new QPushButton(tr("New playlist"),savedPlaylistsPage);auto *savedPlaylistLoad=new QPushButton(tr("Load"),savedPlaylistsPage);auto *savedPlaylistAddFiles=new QPushButton(tr("Add files"),savedPlaylistsPage);auto *savedPlaylistSave=new QPushButton(tr("Save current queue…"),savedPlaylistsPage);auto *savedPlaylistRename=new QPushButton(tr("Rename"),savedPlaylistsPage);auto *savedPlaylistDelete=new QPushButton(tr("Delete"),savedPlaylistsPage);auto *savedPlaylistExport=new QPushButton(tr("Export M3U8"),savedPlaylistsPage);auto *savedPlaylistManage=new QPushButton(tr("Manage…"),savedPlaylistsPage);
+ savedPlaylistActions->addWidget(savedPlaylistCreate);savedPlaylistActions->addWidget(savedPlaylistLoad);savedPlaylistActions->addWidget(savedPlaylistAddFiles);savedPlaylistActions->addWidget(savedPlaylistSave);savedPlaylistActions->addWidget(savedPlaylistRename);savedPlaylistActions->addWidget(savedPlaylistDelete);savedPlaylistActions->addWidget(savedPlaylistExport);savedPlaylistActions->addWidget(savedPlaylistManage);savedPlaylistsLayout->addLayout(savedPlaylistActions);
  connect(savedPlaylistLoad,&QPushButton::clicked,this,[this,savedPlaylistList]{if(!savedPlaylistList->currentItem())return;loadNamedPlaylist(savedPlaylistList->currentItem()->data(Qt::UserRole).toString(),savedPlaylistList->currentItem()->data(Qt::UserRole+1).toBool());});
  connect(savedPlaylistList,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)loadNamedPlaylist(item->data(Qt::UserRole).toString(),item->data(Qt::UserRole+1).toBool());});
+ connect(savedPlaylistCreate,&QPushButton::clicked,this,&MainWindow::createNamedPlaylist);
+ connect(savedPlaylistAddFiles,&QPushButton::clicked,this,[this,savedPlaylistList,savedPlaylistType,refreshSavedPlaylists]{if(!savedPlaylistList->currentItem())return;addFilesToNamedPlaylist(savedPlaylistList->currentItem()->data(Qt::UserRole).toString(),savedPlaylistType->currentData().toBool());refreshSavedPlaylists();});
  connect(savedPlaylistSave,&QPushButton::clicked,this,&MainWindow::saveQueueAsNamedPlaylist);
  connect(savedPlaylistExport,&QPushButton::clicked,this,[this,savedPlaylistList,savedPlaylistType]{if(!savedPlaylistList->currentItem())return;exportNamedPlaylist(savedPlaylistList->currentItem()->data(Qt::UserRole).toString(),savedPlaylistType->currentData().toBool());});
  connect(savedPlaylistRename,&QPushButton::clicked,this,[this,savedPlaylistList,savedPlaylistType,refreshSavedPlaylists]{
@@ -895,6 +898,79 @@ void MainWindow::continueLastPlayback(){
  if(!remote&&!QFileInfo::exists(url.isLocalFile()?url.toLocalFile():location)){QMessageBox::warning(this,tr("Continue"),tr("The saved media file is no longer available."));return;}
  m_pendingResumeLocation=location;m_pendingResumePositionMs=position;m_pendingResumeSeek=true;if(m_continueButton)m_continueButton->setVisible(false);
  openFile(location);
+}
+
+void MainWindow::createNamedPlaylist(){
+ bool typeOk=false;
+ const QString type=QInputDialog::getItem(this,tr("New playlist"),tr("Playlist type:"),{tr("Audio"),tr("Video")},0,false,&typeOk);
+ if(!typeOk)return;
+ bool nameOk=false;
+ const QString name=QInputDialog::getText(this,tr("New playlist"),tr("Playlist name:"),QLineEdit::Normal,QString(),&nameOk).trimmed();
+ if(!nameOk||name.isEmpty())return;
+ const bool video=type==tr("Video");
+ if(!m_library.saveNamedPlaylist(name,video,QJsonArray{})){
+  QMessageBox::warning(this,tr("New playlist"),tr("Could not create this playlist. The name may already exist or the profile playlist limit has been reached."));
+  return;
+ }
+ for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();
+ m_status->setText(tr("Created empty %1 playlist: %2. Select it and choose Add files.").arg(video?tr("Video"):tr("Audio"),name));
+}
+void MainWindow::addFilesToNamedPlaylist(const QString &name,bool video){
+ if(name.trimmed().isEmpty())return;
+ const QString filter=video
+  ?tr("Video files (*.mp4 *.mkv *.mov *.avi *.wmv *.webm *.ts);;All files (*)")
+  :tr("Audio files (*.mp3 *.flac *.wav *.aac *.m4a *.ogg *.opus *.wma *.aiff *.alac);;All files (*)");
+ const QStringList files=QFileDialog::getOpenFileNames(this,tr("Add files to %1").arg(name),QString(),filter);
+ if(files.isEmpty())return;
+ QJsonArray entries=m_library.savedPlaylistEntries(name,video);
+ QSet<QString> known;
+ for(const QJsonValue &value:entries){
+  const QString location=value.isString()?value.toString():value.toObject().value(QStringLiteral("url")).toString();
+  if(!location.isEmpty())known.insert(location.toCaseFolded());
+ }
+ int added=0;
+ for(const QString &file:files){
+  if(!MediaLibraryQuery::matchesMediaType(file,video?QStringLiteral("video"):QStringLiteral("audio")))continue;
+  const QString location=QFileInfo(file).absoluteFilePath();
+  const QString key=location.toCaseFolded();
+  if(known.contains(key))continue;
+  if(entries.size()>=10000)break;
+  QJsonObject entry;
+  entry.insert(QStringLiteral("url"),location);
+  entry.insert(QStringLiteral("title"),QFileInfo(location).fileName());
+  entries.append(entry);
+  known.insert(key);
+  ++added;
+ }
+ if(added==0){
+  QMessageBox::information(this,tr("Add files"),tr("No new matching %1 files were selected.").arg(video?tr("video"):tr("audio")));
+  return;
+ }
+ if(!m_library.saveNamedPlaylist(name,video,entries,true)){
+  QMessageBox::warning(this,tr("Add files"),tr("Could not update this playlist. Check the file count or playlist data."));
+  return;
+ }
+ for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();
+ m_status->setText(tr("Added %1 file(s) to %2.").arg(added).arg(name));
+}
+void MainWindow::playAllAudio(){
+ QStringList tracks;
+ QSet<QString> seen;
+ for(const QString &path:m_library.libraryItems()){
+  if(!MediaLibraryQuery::matchesMediaType(path,QStringLiteral("audio")))continue;
+  const QString key=path.toCaseFolded();
+  if(seen.contains(key))continue;
+  seen.insert(key);
+  tracks.append(path);
+ }
+ if(tracks.isEmpty()){
+  QMessageBox::information(this,tr("Play All Audio"),tr("Add audio files to your Library first."));
+  return;
+ }
+ m_media->stop();m_playlistPaths.clear();m_playlistTitles.clear();m_playlistGroups.clear();m_playlistLogos.clear();m_playlistTvgIds.clear();m_playlist->clear();m_currentPlaylistRow=-1;
+ for(const QString &path:tracks)addPlaylistEntry(path,QFileInfo(path).fileName());
+ savePlaylist();playPlaylistRow(0);showNowPlaying();if(m_playlistDock)m_playlistDock->show();
+ m_status->setText(tr("Play All Audio · %1 tracks").arg(tracks.size()));
 }
 
 void MainWindow::playDailyMix(){
@@ -1559,7 +1635,8 @@ void MainWindow::showSavedPlaylistManager(){
  auto *list=new QListWidget(&dialog);layout->addWidget(list,1);
  auto refresh=[this,list,typeBox](){list->clear();const bool video=typeBox->currentData().toBool();for(const QString &name:m_library.savedPlaylistNames(video)){const int count=m_library.savedPlaylistEntries(name,video).size();auto *item=new QListWidgetItem(QStringLiteral("%1  ·  %2 tracks").arg(name).arg(count),list);item->setData(Qt::UserRole,name);}};
  connect(typeBox,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[refresh](int){refresh();});refresh();
- auto *actions=new QHBoxLayout;auto *load=new QPushButton(tr("Load"),&dialog);auto *rename=new QPushButton(tr("Rename"),&dialog);auto *remove=new QPushButton(tr("Delete"),&dialog);auto *close=new QPushButton(tr("Close"),&dialog);actions->addWidget(load);actions->addWidget(rename);actions->addWidget(remove);actions->addStretch();actions->addWidget(close);layout->addLayout(actions);
+ auto *actions=new QHBoxLayout;auto *load=new QPushButton(tr("Load"),&dialog);auto *addFiles=new QPushButton(tr("Add files"),&dialog);auto *rename=new QPushButton(tr("Rename"),&dialog);auto *remove=new QPushButton(tr("Delete"),&dialog);auto *close=new QPushButton(tr("Close"),&dialog);actions->addWidget(load);actions->addWidget(addFiles);actions->addWidget(rename);actions->addWidget(remove);actions->addStretch();actions->addWidget(close);layout->addLayout(actions);
+ connect(addFiles,&QPushButton::clicked,&dialog,[this,list,typeBox,&refresh]{if(!list->currentItem())return;addFilesToNamedPlaylist(list->currentItem()->data(Qt::UserRole).toString(),typeBox->currentData().toBool());refresh();});
  connect(load,&QPushButton::clicked,&dialog,[this,list,typeBox,&dialog]{if(!list->currentItem())return;const QString name=list->currentItem()->data(Qt::UserRole).toString();const bool video=typeBox->currentData().toBool();loadNamedPlaylist(name,video);dialog.accept();});
  connect(list,&QListWidget::itemDoubleClicked,&dialog,[this,typeBox,&dialog](QListWidgetItem *item){if(!item)return;loadNamedPlaylist(item->data(Qt::UserRole).toString(),typeBox->currentData().toBool());dialog.accept();});
  connect(rename,&QPushButton::clicked,&dialog,[this,list,typeBox,&refresh]{if(!list->currentItem())return;const QString oldName=list->currentItem()->data(Qt::UserRole).toString();bool ok=false;const QString newName=QInputDialog::getText(this,tr("Rename playlist"),tr("New playlist name:"),QLineEdit::Normal,oldName,&ok).trimmed();if(!ok||newName.isEmpty())return;if(!m_library.renameNamedPlaylist(oldName,newName,typeBox->currentData().toBool()))QMessageBox::warning(this,tr("Rename playlist"),tr("Could not rename this playlist. The new name may already exist."));else{refresh();for(const auto &pageRefresh:m_pageRefreshers)if(pageRefresh)pageRefresh();}});

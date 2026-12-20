@@ -97,6 +97,15 @@ int main(int argc, char **argv) {
            "saved playlist names are unique case-insensitively");
     expect(store.savedPlaylistEntries(QStringLiteral("Road Trip"), false).size() == 1,
            "saved playlist entries can be retrieved");
+    expect(store.saveNamedPlaylist(QStringLiteral("Empty Draft"), false, QJsonArray{}),
+           "new empty audio playlist can be created");
+    expect(store.savedPlaylistNames(false).contains(QStringLiteral("Empty Draft")),
+           "empty audio playlist appears in profile list");
+    expect(store.savedPlaylistEntries(QStringLiteral("Empty Draft"), false).isEmpty(),
+           "empty playlist remains empty until tracks are added");
+    expect(store.saveNamedPlaylist(QStringLiteral("Empty Draft"), false, namedEntries, true)
+               && store.savedPlaylistEntries(QStringLiteral("Empty Draft"), false).size() == 1,
+           "tracks can be added to an empty playlist by replacing its entries");
     expect(store.renameNamedPlaylist(QStringLiteral("Road Trip"), QStringLiteral("Morning Mix"), false),
            "saved playlist can be renamed");
     expect(store.savedPlaylistNames(false).contains(QStringLiteral("Morning Mix")),

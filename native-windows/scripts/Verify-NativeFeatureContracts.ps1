@@ -232,7 +232,7 @@ $checks = @(
   @{ Name="Playlist tvg-id editor"; Pattern='TVG ID \(XMLTV match\)'; Text=$main },
   @{ Name="Playlist metadata persistence"; Pattern='m_playlistTvgIds\[row\]=tvgId->text\(\)\.trimmed\(\).*savePlaylist\(\)'; Text=$main },
   @{ Name="Named audio/video playlist save and CRUD UI"; Pattern='(?s)saveQueueAsNamedPlaylist.*loadNamedPlaylist.*renameNamedPlaylist.*deleteNamedPlaylist'; Text=$main },
-  @{ Name="Saved playlists quick access on Home"; Pattern='Saved Playlists.*homeSavedPlaylists.*loadNamedPlaylist'; Text=$main },
+  @{ Name="Saved playlists quick access on Home"; Pattern='(?s)Saved Playlists.*homeSavedPlaylists.*m_library\.savedPlaylistNames.*connect\(homeSavedPlaylists.*loadNamedPlaylist'; Text=$main },
   @{ Name="Dedicated Playlists navigation and page mapping"; Pattern='(?s)savedPlaylistsPage.*navigation->addItem\(tr\("Playlists"\)\).*pageMap\[\]=\{1,2,3,4,5,0,6,7,8,9,10,11,12,13\}'; Text=$main },
   @{ Name="Dedicated Playlists page supports queue actions"; Pattern='(?s)Saved Playlists.*Load.*Save current queue.*Rename.*Delete'; Text=$main },
   @{ Name="Saved playlist M3U8 export button is wired"; Pattern='(?s)savedPlaylistExport.*Export M3U8.*exportNamedPlaylist'; Text=$main },
