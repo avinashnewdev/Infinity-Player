@@ -36,7 +36,7 @@ $checks = @(
   @{ Name="EPG programme launches matched channel"; Pattern='itemDoubleClicked.*openFile'; Text=$main },
   @{ Name="YouTube DASH separate audio/video selection"; Pattern='bestvideo.*bestaudio'; Text=$main },
   @{ Name="YouTube video and audio stream URLs are passed through to libVLC input-slave"; Pattern='(?s)m_pendingYouTubeAudioUrl=audioStream.*openFile\(videoStream\).*const QString audioSlave=m_pendingYouTubeAudioUrl.*m_media->open\(p,.*audioSlave'; Text=$main },
-  @{ Name="libVLC input-slave accepts validated HTTP(S) external audio URLs"; Pattern='(?s)if\(!audioSlave.isEmpty\(\)\).*slave.scheme\(\)==QStringLiteral\("https"\).*slave.scheme\(\)==QStringLiteral\("http"\).*:input-slave='; Text=$media },
+  @{ Name="libVLC input-slave accepts validated HTTP(S) external audio URLs"; Pattern='(?s)if\(!audioSlave.isEmpty\(\)\).*slaveUrl.scheme\(\)==QStringLiteral\("https"\).*slaveUrl.scheme\(\)==QStringLiteral\("http"\).*:input-slave='; Text=$media },
   @{ Name="Manual media selection cancels a pending YouTube resolver"; Pattern='(?s)void MainWindow::openFile.*if\(!youtube&&m_ytdlpProcess\).*pending->kill\(\)'; Text=$main },
   @{ Name="YouTube resolver extraction has a hard timeout"; Pattern='QTimer::singleShot\(60000,process,\[process\].*process->kill'; Text=$main },
   @{ Name="YouTube captions extraction has a hard timeout"; Pattern='(?s)fetchYouTubeSubtitles.*QTimer::singleShot\(60000,process,\[process\].*process->kill'; Text=$main },
