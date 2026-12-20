@@ -175,7 +175,8 @@ bool MediaController::setAudioOutputDevice(const QString &deviceId) {
  return true;
 }
 void MediaController::reapplyAudioOutputDevice(){
- if(!m_player||m_audioOutputDeviceId.isEmpty())return;
+ if(!m_player)return;
  const QByteArray encoded=m_audioOutputDeviceId.toUtf8();
- libvlc_audio_output_device_set(m_player,nullptr,encoded.constData());
+ const char *deviceId=m_audioOutputDeviceId.isEmpty()?nullptr:encoded.constData();
+ libvlc_audio_output_device_set(m_player,nullptr,deviceId);
 }
