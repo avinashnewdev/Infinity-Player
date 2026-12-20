@@ -1,6 +1,7 @@
 #include "OnlineLyricsClient.h"
 
 #include <QCoreApplication>
+#include <QNetworkRequest>
 #include <QUrlQuery>
 
 #include <cstdlib>
@@ -24,6 +25,17 @@ int main(int argc, char **argv)
     expect(search.path() == QStringLiteral("/api/search"), "Search must use the stable v1 endpoint");
     expect(QUrlQuery(search).queryItemValue(QStringLiteral("q")) == QStringLiteral("Still Alive Portal"),
            "Search query must be URL encoded and recoverable");
+    expect(OnlineLyricsClient::isTrustedResponseUrl(search), "LRCLIB HTTPS host must be trusted");
+    expect(!OnlineLyricsClient::isTrustedResponseUrl(QUrl(QStringLiteral("http://lrclib.net/api/search"))), "Plain HTTP must be rejected");
+    expect(!OnlineLyricsClient::isTrustedResponseUrl(QUrl(QStringLiteral("https://lrclib.net.evil.example/api/search"))), "Lookalike hosts must be rejected");
+    expect(!OnlineLyricsClient::isTrustedResponseUrl(QUrl(QStringLiteral("https://evil.example@lrclib.net/api/search"))), "User-info URLs must be rejected");
+    expect(!OnlineLyricsClient::isTrustedResponseUrl(QUrl(QStringLiteral("https://lrclib.net:8443/api/search"))), "Non-standard ports must be rejected");
+    const QNetworkRequest request = OnlineLyricsClient::makeRequest(search);
+    expect(request.url() == search, "Request builder must preserve the validated URL");
+    expect(request.header(QNetworkRequest::UserAgentHeader).toString().startsWith(QStringLiteral("InfinityPlayer/")), "Request must set an identifying User-Agent");
+    expect(request.transferTimeout() == 15000, "Request must enforce a 15-second transfer timeout");
+    expect(request.attribute(QNetworkRequest::RedirectPolicyAttribute).toInt() == static_cast<int>(QNetworkRequest::ManualRedirectPolicy), "Request must not automatically follow redirects");
+    expect(!OnlineLyricsClient::makeRequest(QUrl(QStringLiteral("https://evil.example/api/search"))).url().isValid(), "Untrusted URLs must not create requests");
 
     expect(OnlineLyricsClient::lyricsUrl(0).isEmpty(), "Invalid record IDs must not create a fetch URL");
     expect(OnlineLyricsClient::lyricsUrl(42).path() == QStringLiteral("/api/get/42"),

@@ -23,6 +23,29 @@ QString firstNonEmpty(const QJsonObject &object, const QString &primary, const Q
 
 } // namespace
 
+bool isTrustedResponseUrl(const QUrl &url)
+{
+    return url.isValid()
+        && url.scheme().compare(QStringLiteral("https"), Qt::CaseInsensitive) == 0
+        && url.host().compare(QStringLiteral("lrclib.net"), Qt::CaseInsensitive) == 0
+        && (url.port(-1) == -1 || url.port(-1) == 443)
+        && url.userInfo().isEmpty()
+        && url.fragment().isEmpty();
+}
+
+QNetworkRequest makeRequest(const QUrl &url)
+{
+    if (!isTrustedResponseUrl(url))
+        return {};
+    QNetworkRequest request(url);
+    request.setHeader(QNetworkRequest::UserAgentHeader,
+        QStringLiteral("InfinityPlayer/0.1.0 (https://github.com/avinashnewdev/Infinity-Player)"));
+    request.setTransferTimeout(15000);
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                         QNetworkRequest::ManualRedirectPolicy);
+    return request;
+}
+
 QUrl searchUrl(const QString &query)
 {
     QUrl url(QStringLiteral("https://lrclib.net/api/search"));
