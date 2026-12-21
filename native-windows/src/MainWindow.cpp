@@ -557,8 +557,8 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
   const bool softwareOnly=h264==QStringLiteral("software")||hevc==QStringLiteral("software");
   QSettings settings;settings.setValue(QStringLiteral("video/h264DecodeMode"),h264);settings.setValue(QStringLiteral("video/hevcDecodeMode"),hevc);settings.setValue(QStringLiteral("video/decodeMode"),softwareOnly?QStringLiteral("software"):QStringLiteral("auto"));
   if(m_media)m_media->setHardwareDecodingEnabled(!softwareOnly);
-  if(softwareOnly)decoderStatus->setText(tr("Effective setting: Software decoding for H.264 and H.265. A Software-only choice is active for at least one codec."));
-  else decoderStatus->setText(tr("Effective setting: Automatic hardware decoding for H.264 and H.265, with software fallback when unsupported."));
+  const QString policy=softwareOnly?tr("Selected policy: Software decoding for both H.264 and H.265. At least one codec is set to Software only."):tr("Selected policy: Automatic hardware decoding for both codecs, with software fallback when unsupported.");
+  decoderStatus->setText(policy+QStringLiteral("\n")+tr("Restart Infinity Player after changing these preferences so the shared libVLC instance policy is re-created. Current playback is not restarted automatically."));
  };
  connect(h264Mode,qOverload<int>(&QComboBox::activated),this,[applyCodecDecodePreferences](int){applyCodecDecodePreferences();});
  connect(hevcMode,qOverload<int>(&QComboBox::activated),this,[applyCodecDecodePreferences](int){applyCodecDecodePreferences();});
