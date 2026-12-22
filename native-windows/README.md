@@ -48,6 +48,7 @@ Run from the repository root in PowerShell:
 - Music Settings includes a 0–12 dB 60 Hz sub-bass control that augments the first native equalizer band, plus a Preserve Pitch setting that configures VLC audio time-stretch when the application starts; restart after changing that setting.
 - The native video surface supports horizontal swipe seeking, left-side vertical brightness, right-side vertical volume, mouse-wheel volume, a transient gesture HUD, double-click fullscreen and Ctrl+Up/Down, M, E and G shortcuts. Brightness is applied through libVLC video adjustment.
 - Main and mini-player transport bars expose previous/next and 10-second back/forward controls; mini-player volume is synchronized with the main player and its slider registration is removed safely on close.
+- Native video is rendered inside a clipped viewport. The 4-Side Stretch panel independently scales and translates top, bottom, left and right edges from -50.0% to +100.0% in 0.1% increments; zoom and edge preferences persist and Reset restores the defaults.
 - Stereo balance, overlapping crossfade, true gapless transitions, four-edge stretch handles and full original overlay/drawer states remain unimplemented rather than exposed as non-functional controls.
 - Configurable network/HLS buffering presets: low-latency 2 s, balanced 4 s, stable 8 s.
 
