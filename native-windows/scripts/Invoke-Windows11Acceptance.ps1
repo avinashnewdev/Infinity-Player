@@ -68,6 +68,7 @@ $checks = @(
     @{ Id="MUSIC-04"; Area="Sub-bass"; Prompt="Play a known local audio file and move Sub-Bass Boost from 0 to 6 and 12 dB; verify the 60 Hz EQ band changes without clipping, then restore 0 dB." },
     @{ Id="MUSIC-05"; Area="Pitch preservation"; Prompt="Toggle Preserve Pitch, restart the app, and test 0.5x, 1x and 2x playback on a voice/music file. Confirm pitch behavior and setting persistence." },
     @{ Id="PLAYER-02"; Area="Player gestures"; Prompt="On the video surface, swipe horizontally to seek, swipe vertically on left for brightness and right for volume, use mouse wheel for volume, double-click for fullscreen, and test Ctrl+Up/Down, M, E and G." },
+    @{ Id="PLAYER-03"; Area="Main and mini-player transport"; Prompt="Use main and mini-player Previous/Next, -10s/+10s, Play/Pause and volume controls; move either volume slider and verify the other follows, then close and reopen the mini-player." },
     @{ Id="PACKAGE-01"; Area="Portable / uninstall"; Prompt="Extract and launch the portable ZIP, then uninstall the installed package and verify the app is removed cleanly." }
 )
 
