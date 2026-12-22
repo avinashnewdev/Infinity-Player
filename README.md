@@ -90,7 +90,7 @@ Then open \`http://localhost:8000\`.
 
 ## 🧭 Project status & compatibility
 
-Infinity Player is currently delivered as a **web app / installable PWA**. The browser supplies the media engine, so actual playback compatibility varies by browser and device.
+Infinity Player is currently delivered as a **web app / installable PWA**. The browser supplies the media engine, so actual playback compatibility varies by browser and device. The separate native Windows Qt/libVLC port is under development on the `native-windows` branch; it is not yet a signed or publicly downloadable native release.
 
 - No promise of universal codec support: unsupported codecs may fail even when a file can be imported.
 - Some online playlist URLs cannot be fetched by a browser because the remote host blocks CORS.
@@ -113,7 +113,7 @@ The **HDR** control is an SDR picture enhancement (brightness, contrast and satu
 ## 🛣️ Roadmap
 
 These are future targets, not included downloadable binaries:
-- Native Windows desktop package (EXE)
+- Native Windows desktop package (EXE) — in development on `native-windows`; not yet approved for public distribution
 - Android APK and iOS application builds
 - A native playback backend for broader codec coverage
 - Automated cross-browser and device playback tests
