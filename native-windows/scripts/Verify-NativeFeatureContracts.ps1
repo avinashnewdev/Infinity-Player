@@ -295,6 +295,13 @@ $checks = @(
   @{ Name="Main transport exposes ten-second backward and forward seek"; Pattern='barBack10.*barForward10'; Text=$main },
   @{ Name="Mini player exposes previous next and ten-second seek"; Pattern='auto \*previous=.*auto \*next='; Text=$main },
   @{ Name="Mini player volume stays synchronized and is unregistered on close"; Pattern='(?s)m_volumeSliders\.append\(miniVolume\).*m_volumeSliders\.removeAll\(miniVolume\)'; Text=$main }
+  @{ Name="Native video surface is hosted inside a clipped viewport"; Pattern='m_videoViewport=new QWidget\(root\).*m_videoSurface=new QWidget\(m_videoViewport\)'; Text=$main },
+  @{ Name="Independent four-edge stretch values are loaded and clamped"; Pattern='(?s)video/stretch/t.*video/stretch/b.*video/stretch/l.*video/stretch/r'; Text=$main },
+  @{ Name="Four-edge transform changes native video surface geometry"; Pattern='m_videoSurface->setGeometry\(x,y,width,height\)'; Text=$main },
+  @{ Name="Four-edge stretch panel supports 0.1 percent precision"; Pattern='slider->setRange\(-500,1000\).*slider->setSingleStep\(1\)'; Text=$main },
+  @{ Name="Four-edge reset restores zoom and every edge"; Pattern='video/stretch/.*zoom->setValue\(0\).*applyVideoTransform'; Text=$main },
+  @{ Name="Gesture coordinates are mapped to the clipped video viewport"; Pattern='mapTo\(m_videoViewport'; Text=$main },
+  @{ Name="Zoom changes use the native viewport transform"; Pattern='void MainWindow::applyVideoZoom\(int value\).*applyVideoTransform'; Text=$main }
 )
 $failed = @()
 foreach ($check in $checks) {
