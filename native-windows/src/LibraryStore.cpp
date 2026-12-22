@@ -857,6 +857,11 @@ void LibraryStore::removeFromHistory(const QString &location) {
     writeArray("history", items);
 }
 void LibraryStore::clearHistory() { writeArray("history", QJsonArray{}); }
+void LibraryStore::clearPersonalActivity() {
+    writeArray("history", QJsonArray{});
+    writeArray("favourites", QJsonArray{});
+    writeArray("playCounts", QJsonArray{});
+}
 void LibraryStore::removeFavourite(const QString &location) {
     QJsonArray items = readArray("favourites");
     for (int i = items.size() - 1; i >= 0; --i) if (items.at(i).toString() == location) items.removeAt(i);
