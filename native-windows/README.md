@@ -49,7 +49,7 @@ Run from the repository root in PowerShell:
 - The native video surface supports horizontal swipe seeking, left-side vertical brightness, right-side vertical volume, mouse-wheel volume, a transient gesture HUD, double-click fullscreen and Ctrl+Up/Down, M, E and G shortcuts. Brightness is applied through libVLC video adjustment.
 - Main and mini-player transport bars expose previous/next and 10-second back/forward controls; mini-player volume is synchronized with the main player and its slider registration is removed safely on close.
 - Native video is rendered inside a clipped viewport. The 4-Side Stretch panel independently scales and translates top, bottom, left and right edges from -50.0% to +100.0% in 0.1% increments; zoom and edge preferences persist and Reset restores the defaults.
-- Stereo balance, overlapping crossfade, true gapless transitions, four-edge stretch handles and full original overlay/drawer states remain unimplemented rather than exposed as non-functional controls.
+- Stereo balance, overlapping crossfade and true gapless transitions remain unavailable in the current single-player audio pipeline. Four-edge video stretch is implemented through a clipped viewport with saved per-edge values; full original overlay/drawer states and OS-level PiP parity remain.
 - Configurable network/HLS buffering presets: low-latency 2 s, balanced 4 s, stable 8 s.
 
 ## Latest CI validation
@@ -108,3 +108,8 @@ See [UI-PARITY-MATRIX.md](UI-PARITY-MATRIX.md) for the screen-by-screen comparis
 - Audio Library and Video Library expose an All folders selector plus each indexed local parent folder.
 - HTTP/HTTPS library items are grouped by host under Online streams; selecting a host filters only its entries.
 - Both pages support Default order, Name A–Z and Name Z–A sorting. Folder choice is preserved when search text or sorting changes.
+
+
+## License
+
+The original Infinity Player project code is released under the MIT License. See [../LICENSE](../LICENSE). Third-party components retain their own licences; this does not clear native binary redistribution.
