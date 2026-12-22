@@ -15,7 +15,7 @@
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Web%20%2F%20PWA-6557d2">
   <img alt="Release" src="https://img.shields.io/github/v/release/avinashnewdev/Infinity-Player?display_name=tag&color=1c9c89">
-  <img alt="License" src="https://img.shields.io/badge/license-All%20Rights%20Reserved-bb6b35">
+  <img alt="License" src="https://img.shields.io/badge/license-MIT-2ea44f">
   <img alt="Status" src="https://img.shields.io/badge/status-Active%20development-3977b8">
 </p>
 
@@ -151,14 +151,15 @@ These are future targets, not included downloadable binaries:
 - Releases include a web/PWA source package and release notes.
 - Native EXE/APK/iOS installers will only be listed after separate native builds are implemented and tested.
 
-## 🛡️ License & permissions
+## 🛡️ License
 
-**© 2026 Avinash Jadhav. All rights reserved.**
+**MIT License — © 2026 Avinash Jadhav.**
 
-This repository is public for viewing and demonstration. It is not an open-source project and does not grant permission to copy, modify, rebrand, redistribute, sublicense or commercially exploit the software without prior written permission, except for rights GitHub's Terms of Service expressly grant. Read [LICENSE](LICENSE) before using the source.
+The original Infinity Player code and project materials are released under the [MIT License](LICENSE). You may use, copy, modify, publish, distribute and sublicense those materials under the licence terms; include the copyright and permission notice in copies or substantial portions.
 
-A public repository cannot technically prevent copying. This notice states the permissions being granted; it is not code obfuscation or copy protection.
+Third-party libraries, codecs, fonts and other bundled components remain under their own licences and notices. The MIT licence for Infinity Player does not clear a Windows installer or portable package for redistribution. See [native-windows/LICENSING-AUDIT.md](native-windows/LICENSING-AUDIT.md) and [native-windows/THIRD-PARTY-NOTICES.md](native-windows/THIRD-PARTY-NOTICES.md) before redistributing native packages.
 
+The MIT licence does not grant trademark rights in the Infinity Player name, logo or branding, or patent rights in third-party technologies.
 ## 🙌 Author
 
 **Avinash Jadhav** · [@avinashnewdev](https://github.com/avinashnewdev)
