@@ -21,6 +21,7 @@ public:
     void removeFromLibrary(const QString &location);
     void removeFromHistory(const QString &location);
     void clearHistory();
+    void clearPersonalActivity();
     void removeFavourite(const QString &location);
     void addToLibrary(const QString &location);
     void addManyToLibrary(const QStringList &locations);
