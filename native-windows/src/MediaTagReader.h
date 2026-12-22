@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QByteArray>
 #include <QHash>
 #include <QString>
 #include <QStringList>
@@ -17,9 +18,12 @@ struct Tags {
     }
 };
 
-// Reads local ID3v2, FLAC Vorbis-comment and MP4/iTunes metadata.
-// Embedded artwork and arbitrary remote URLs are intentionally not read.
+// Reads local ID3v2, FLAC Vorbis-comment and MP4/iTunes text metadata.
 bool readLocalFile(const QString &path, Tags *tags);
+
+// Reads embedded ID3 APIC, FLAC PICTURE or MP4 covr bytes independently from
+// text indexing. The returned encoded image is limited to 8 MiB.
+QByteArray readEmbeddedArtwork(const QString &path);
 
 enum class GroupMode {
     Artist,

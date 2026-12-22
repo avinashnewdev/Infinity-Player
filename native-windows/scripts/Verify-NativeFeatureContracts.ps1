@@ -171,6 +171,7 @@ $checks = @(
   @{ Name="Native media tag reader parses ID3v2 title/artist/album frames"; Pattern='(?s)TIT2.*TT2.*TPE1.*TP1.*TALB.*TAL'; Text=$tagReader },
   @{ Name="Native media tag reader parses FLAC Vorbis comments"; Pattern='(?s)parseFlacComments.*TITLE.*ARTIST.*ALBUM'; Text=$tagReader },
   @{ Name="Native media tag reader parses MP4 text metadata atoms"; Pattern='(?s)void parseMp4Item.*dataType == 1 \|\| dataType == 2.*QByteArrayLiteral\("nam"\).*QByteArrayLiteral\("ART"\).*QByteArrayLiteral\("alb"\).*void parseMp4Boxes'; Text=$tagReader },
+  @{ Name="Native media tag reader extracts bounded ID3 APIC FLAC PICTURE and MP4 covr artwork"; Pattern='(?s)parseId3PictureFrame.*APIC.*readFlacArtwork.*blockType == 6.*parseMp4CoverAtom.*QByteArrayLiteral\("covr"\).*readMp4Artwork.*readEmbeddedArtwork'; Text=$tagReader },
   @{ Name="Artist and album views use a shared case-folded, duplicate-safe grouping helper"; Pattern='(?s)groupLocalFiles.*toCaseFolded\(\).*toCaseFolded\(\).*!it->paths.contains\(path\).*GroupMode::ArtistsAndAlbums'; Text=$tagReader },
   @{ Name="Master Search and Audio Library share the same grouping helper"; Pattern='(?s)groupLocalFiles\(matchingPaths.*GroupMode::Artist.*GroupMode::Album.*groupLocalFiles\(matchingPaths.*GroupMode::ArtistsAndAlbums'; Text=$main },
   @{ Name="Grouping regression tests cover duplicate paths, artist casing and albums by different artists"; Pattern='(?s)groupLocalFiles.*case-only names and duplicate paths.*Same-name albums by different artists.*Combined artist/album grouping'; Text=$mediaTagTests },

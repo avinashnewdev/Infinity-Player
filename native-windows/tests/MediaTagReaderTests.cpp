@@ -157,6 +157,80 @@ QByteArray makeMp4() {
     return mp4Atom("ftyp", ftypPayload) + moov;
 }
 
+
+QByteArray testPng() {
+    return QByteArray::fromBase64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/h0sAAAAASUVORK5CYII=");
+}
+
+QByteArray makeId3WithArtwork() {
+    QByteArray frames;
+    const QByteArray picture = QByteArray(1, char(3)) + QByteArray("image/png\0", 10)
+        + QByteArray(1, char(3)) + QByteArray("Front cover\0", 12) + testPng();
+    QByteArray frame("APIC", 4);
+    appendBe32(&frame, static_cast<quint32>(picture.size()));
+    frame.append("\0\0", 2);
+    frame += picture;
+    frames += id3Frame("TIT2", QStringLiteral("Artwork Song"));
+    frames += frame;
+    QByteArray result("ID3", 3);
+    result.append(char(3));
+    result.append(char(0));
+    result.append(char(0));
+    appendSynchsafe(&result, static_cast<quint32>(frames.size()));
+    result += frames;
+    return result;
+}
+
+QByteArray makeFlacWithArtwork() {
+    QByteArray picture;
+    appendBe32(&picture, 3);
+    appendBe32(&picture, 9);
+    picture += QByteArrayLiteral("image/png");
+    appendBe32(&picture, 0);
+    appendBe32(&picture, 1);
+    appendBe32(&picture, 1);
+    appendBe32(&picture, 32);
+    appendBe32(&picture, 0);
+    const QByteArray png = testPng();
+    appendBe32(&picture, static_cast<quint32>(png.size()));
+    picture += png;
+    QByteArray result("fLaC", 4);
+    result.append(char(0x06));
+    result.append(static_cast<char>((picture.size() >> 16) & 0xFF));
+    result.append(static_cast<char>((picture.size() >> 8) & 0xFF));
+    result.append(static_cast<char>(picture.size() & 0xFF));
+    result += picture;
+    result += makeFlac().mid(4);
+    return result;
+}
+
+QByteArray makeMp4WithArtwork() {
+    QByteArray list;
+    list += mp4Item(QByteArray(1, char(0xA9)) + "nam", QStringLiteral("MP4 Song"));
+    QByteArray coverData;
+    appendBe32(&coverData, 14);
+    appendBe32(&coverData, 0);
+    coverData += testPng();
+    list += mp4Atom("covr", mp4Atom("data", coverData));
+    const QByteArray ilst = mp4Atom("ilst", list);
+    const QByteArray meta = mp4Atom("meta", QByteArray(4, char(0)) + ilst);
+    const QByteArray udta = mp4Atom("udta", meta);
+    const QByteArray moov = mp4Atom("moov", udta);
+    QByteArray ftypPayload("M4A ", 4);
+    ftypPayload += QByteArray(4, char(0));
+    ftypPayload += QByteArray("M4A ", 4);
+    return mp4Atom("ftyp", ftypPayload) + moov;
+}
+
+QByteArray readArtworkFixture(const QByteArray &bytes, const QString &suffix) {
+    QTemporaryFile file(QDir::tempPath() + QStringLiteral("/infinity-art-XXXXXX.") + suffix);
+    if (!file.open() || file.write(bytes) != bytes.size() || !file.flush())
+        return {};
+    const QString path = file.fileName();
+    file.close();
+    return MediaTagReader::readEmbeddedArtwork(path);
+}
+
 bool readFixture(const QByteArray &bytes, const QString &suffix, MediaTagReader::Tags *tags) {
     QTemporaryFile file(QDir::tempPath() + QStringLiteral("/infinity-tags-XXXXXX.") + suffix);
     if (!file.open())
@@ -178,6 +252,14 @@ int main(int argc, char **argv) {
         || tags.artist != QStringLiteral("Test Artist")
         || tags.album != QStringLiteral("Test Album"))
         return fail(1, "ID3v2 title/artist/album tags were not parsed");
+
+    const QByteArray expectedArtwork = testPng();
+    if (readArtworkFixture(makeId3WithArtwork(), QStringLiteral("mp3")) != expectedArtwork)
+        return fail(12, "ID3 APIC embedded cover artwork was not extracted");
+    if (readArtworkFixture(makeFlacWithArtwork(), QStringLiteral("flac")) != expectedArtwork)
+        return fail(13, "FLAC PICTURE embedded cover artwork was not extracted");
+    if (readArtworkFixture(makeMp4WithArtwork(), QStringLiteral("m4a")) != expectedArtwork)
+        return fail(14, "MP4 covr embedded cover artwork was not extracted");
 
     if (!readFixture(makeId3V24Utf16(), QStringLiteral("mp3"), &tags)
         || tags.title != QStringLiteral("Unicode Song")

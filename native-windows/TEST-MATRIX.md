@@ -14,6 +14,12 @@ This matrix separates automated build checks from real playback checks. A green 
 | HOME-05 | Open Home with multiple profile-scoped saved playlists; use the new playlist cards; import a file and a folder | Recently Added and Recently Played appear vertically in the original section order; Import actions open file/folder selection or play all audio; playlist cards show type/track count and load the selected profile playlist on double-click | Source contracts added; Windows 11 interaction acceptance pending |
 
 
+## Embedded artwork checks
+
+| Test ID | Action | Pass condition | State |
+|---|---|---|---|
+| ARTWORK-01 | Add MP3 with ID3 APIC, FLAC with PICTURE and M4A/MP4 with covr artwork; include one file without a cover | ID3, FLAC and MP4 covers are extracted within the 8 MiB encoded-image limit, decoded within the image-edge/pixel limits, and shown on their cards; missing/invalid art uses the neutral fallback | Parser regression tests added; Windows 11 visual acceptance pending |
+
 ## Automated CI
 
 | Check | Expected result | Current proof |
