@@ -17,7 +17,7 @@ if(WIN32)
   set_target_properties(InfinityPlayer PROPERTIES WIN32_EXECUTABLE TRUE)
 endif()
 if(WIN32)
-  target_link_libraries(InfinityPlayer PRIVATE user32)
+  target_link_libraries(InfinityPlayer PRIVATE user32 winmm)
 endif()
 install(TARGETS InfinityPlayer RUNTIME DESTINATION .)
 
