@@ -660,20 +660,54 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
  if(!m_media->isReady())m_status->setText(tr("libVLC runtime not initialized. Install the matching runtime."));
   m_media->setVideoBrightness(m_videoBrightness);qApp->installEventFilter(this);
 }
+void MainWindow::setMasterVolume(int volume){
+ m_currentVolume=qBound(0,volume,100);if(m_currentVolume>0)m_lastNonZeroVolume=m_currentVolume;
+ QSettings().setValue(QStringLiteral("audio/volume"),m_currentVolume);if(m_media)m_media->setVolume(m_currentVolume);
+ for(QSlider *slider:m_volumeSliders){if(!slider)continue;QSignalBlocker blocker(slider);slider->setValue(m_currentVolume);}
+}
+void MainWindow::setVideoBrightness(int percent){
+ m_videoBrightness=qBound(20,percent,180);QSettings().setValue(QStringLiteral("video/brightness"),m_videoBrightness);if(m_media)m_media->setVideoBrightness(m_videoBrightness);
+ showGestureHud(tr("Brightness · %1%").arg(m_videoBrightness));
+}
+void MainWindow::showGestureHud(const QString &message){
+ if(!m_gestureHud||!m_videoSurface)return;
+ m_gestureHud->setText(message);m_gestureHud->adjustSize();
+ const int x=qMax(8,(m_videoSurface->width()-m_gestureHud->width())/2);
+ const int y=qMax(8,m_videoSurface->height()-m_gestureHud->height()-24);
+ m_gestureHud->move(x,y);m_gestureHud->show();m_gestureHud->raise();if(m_gestureHudTimer)m_gestureHudTimer->start(1100);
+}
+void MainWindow::playUiClickSound(){
+#ifdef Q_OS_WIN
+ static const QByteArray wave=[](){
+  QByteArray data;data.reserve(44+22050*2/10);auto put16=[&](quint16 value){data.append(static_cast<char>(value&0xff));data.append(static_cast<char>((value>>8)&0xff));};auto put32=[&](quint32 value){for(int shift=0;shift<32;shift+=8)data.append(static_cast<char>((value>>shift)&0xff));};
+  constexpr quint32 rate=22050;constexpr quint32 samples=1654;const quint32 bytes=samples*2;
+  data.append("RIFF",4);put32(36+bytes);data.append("WAVEfmt ",8);put32(16);put16(1);put16(1);put32(rate);put32(rate*2);put16(2);put16(16);data.append("data",4);put32(bytes);
+  constexpr double duration=0.075;for(quint32 i=0;i<samples;++i){const double t=static_cast<double>(i)/rate;const double envelope=(1.0-static_cast<double>(i)/samples)*0.22;const double phase=2.0*M_PI*(720.0*t+((470.0-720.0)/(2.0*duration))*t*t);const qint16 sample=static_cast<qint16>(qSin(phase)*envelope*32767.0);put16(static_cast<quint16>(sample));}
+  return data;
+ }();
+ PlaySoundW(reinterpret_cast<LPCWSTR>(wave.constData()),nullptr,SND_MEMORY|SND_ASYNC|SND_NODEFAULT);
+#else
+ QApplication::beep();
+#endif
+}
 void MainWindow::applyNativeTheme(){
  const bool light=QSettings().value("appearance/theme","dark").toString()==QStringLiteral("light");
  const QString defaultBackground=light?QStringLiteral("#eef0f8"):QStringLiteral("#0b0d16");
  const QColor customBackground(QSettings().value(QStringLiteral("appearance/customBackground")).toString());
  const QString bg=customBackground.isValid()?customBackground.name(QColor::HexRgb):defaultBackground;
+  const QColor customBackgroundSurface(QSettings().value(QStringLiteral("appearance/customBackgroundSurface")).toString());
  const QString fg=light?QStringLiteral("#171923"):QStringLiteral("#f4f5fb");
  const QString glass=QSettings().value("appearance/glass","full").toString();
  const QString panel=glass==QStringLiteral("solid")?(light?QStringLiteral("#ffffff"):QStringLiteral("#161a26")):glass==QStringLiteral("reduced")?(light?QStringLiteral("rgba(255,255,255,0.94)"):QStringLiteral("rgba(22,26,38,0.96)")):(light?QStringLiteral("rgba(255,255,255,0.80)"):QStringLiteral("rgba(22,26,38,0.82)"));
- const QString surface=glass==QStringLiteral("solid")?(light?QStringLiteral("#ffffff"):QStringLiteral("#202538")):glass==QStringLiteral("reduced")?(light?QStringLiteral("rgba(255,255,255,0.86)"):QStringLiteral("rgba(255,255,255,0.08)")):(light?QStringLiteral("rgba(255,255,255,0.64)"):QStringLiteral("rgba(255,255,255,0.05)"));
+ const QString defaultSurface=glass==QStringLiteral("solid")?(light?QStringLiteral("#ffffff"):QStringLiteral("#202538")):glass==QStringLiteral("reduced")?(light?QStringLiteral("rgba(255,255,255,0.86)"):QStringLiteral("rgba(255,255,255,0.08)")):(light?QStringLiteral("rgba(255,255,255,0.64)"):QStringLiteral("rgba(255,255,255,0.05)"));
+  const QString surface=customBackgroundSurface.isValid()?customBackgroundSurface.name(QColor::HexRgb):defaultSurface;
  const QString border=light?QStringLiteral("#cfd4e2"):QStringLiteral("#3a4059");
  const QString hover=light?QStringLiteral("#e0e5f2"):QStringLiteral("#343b55");
  const QString accentName=QSettings().value("appearance/accent","purple").toString();
  const QColor customAccent(QSettings().value(QStringLiteral("appearance/customAccent")).toString());
  const QString accent=customAccent.isValid()?customAccent.name(QColor::HexRgb):(accentName==QStringLiteral("mint")?QStringLiteral("#65E6C4"):accentName==QStringLiteral("pink")?QStringLiteral("#FF5C93"):(light?QStringLiteral("#8b75e6"):QStringLiteral("#A78BFA")));
+  const QColor customCompanion(QSettings().value(QStringLiteral("appearance/customAccentCompanion")).toString());
+  const QString companionAccent=customCompanion.isValid()?customCompanion.name(QColor::HexRgb):QStringLiteral("#65E6C4");
  const QString wallpaperPath=QSettings().value(QStringLiteral("appearance/backgroundImage")).toString();
  if(!wallpaperPath.isEmpty()&&QFileInfo::exists(wallpaperPath)){
   const QString wallpaperUrl=QUrl::fromLocalFile(wallpaperPath).toString(QUrl::FullyEncoded);
@@ -705,7 +739,7 @@ void MainWindow::applyNativeTheme(){
   "QListWidget#audioLibraryResults::item,QListWidget#videoLibraryResults::item{padding:9px;border-radius:14px;}"
   "QFrame#homeFeatureDailyMix{background:%3;border:1px solid %7;border-radius:22px;}" 
   "QFrame#homeFeatureResume{background:%5;border:1px solid %4;border-radius:22px;}"
-  "QLabel#homeFeatureEyebrow{color:palette(mid);font-size:11px;font-weight:850;letter-spacing:1px;}"
+  "QLabel#homeFeatureEyebrow{color:%8;font-size:11px;font-weight:850;letter-spacing:1px;}"
   "QLabel#homeFeatureTitle{font-size:20px;font-weight:900;}"
   "QLabel#homeFeatureSubtitle{color:palette(mid);font-size:12px;}"
   "QListWidget#homeMostPlayed{background:%5;border:1px solid %4;border-radius:16px;padding:8px;}"
@@ -716,7 +750,7 @@ void MainWindow::applyNativeTheme(){
   "QPushButton#homeActionSecondary{background:%5;border:1px solid %4;border-radius:14px;padding:10px 15px;font-weight:750;min-height:22px;}"
   "QPushButton#homeActionSecondary:hover{background:%6;border-color:%7;}"
   "QPushButton#moodShortcut{background:%5;border:1px solid %4;border-radius:18px;padding:7px 13px;font-size:12px;font-weight:750;min-height:18px;}"
-  "QPushButton#moodShortcut:hover{background:%6;border-color:%7;}"
+  "QPushButton#moodShortcut:hover{background:%6;border-color:%8;}"
   "QLabel#homeStat{background:%3;border:1px solid %4;border-radius:14px;padding:10px 14px;font-size:13px;font-weight:850;}"
   "QPushButton#homeContinue{background:%3;border:1px solid %7;border-radius:18px;padding:13px 18px;text-align:left;font-weight:800;}"
   "QPushButton#homeContinue:hover{background:%6;}"
@@ -731,7 +765,7 @@ void MainWindow::applyNativeTheme(){
   "QScrollBar:vertical{background:transparent;width:10px;margin:2px;}"
   "QScrollBar::handle:vertical{background:%4;border-radius:5px;min-height:28px;}"
   "QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;}"
- ).arg(bg,fg,panel,border,surface,hover,accent);
+ ).arg(bg,fg,panel,border,surface,hover,accent,companionAccent);
  setStyleSheet(style);
 }
 void MainWindow::openMiniPlayer(){
@@ -760,7 +794,28 @@ void MainWindow::toggleFullscreen(){
 }
 void MainWindow::showFullscreenControls(){if(!isFullScreen())return;for(QWidget *widget:m_fullscreenControls)widget->show();if(m_cursorHidden){QApplication::restoreOverrideCursor();m_cursorHidden=false;}m_fullscreenControlsHidden=false;if(m_fullscreenHideTimer)m_fullscreenHideTimer->start(5000);}
 void MainWindow::hideFullscreenControls(){if(!isFullScreen())return;for(QWidget *widget:m_fullscreenControls)widget->hide();if(!m_cursorHidden){QApplication::setOverrideCursor(Qt::BlankCursor);m_cursorHidden=true;}m_fullscreenControlsHidden=true;}
-bool MainWindow::eventFilter(QObject *watched,QEvent *event){Q_UNUSED(watched);if(isFullScreen()&&event&&event->type()==QEvent::MouseMove)showFullscreenControls();return QMainWindow::eventFilter(watched,event);}
+bool MainWindow::eventFilter(QObject *watched,QEvent *event){
+ if(event&&event->type()==QEvent::MouseButtonRelease&&qobject_cast<QAbstractButton*>(watched)&&QSettings().value(QStringLiteral("appearance/uiClickSound"),true).toBool()){
+  auto *button=qobject_cast<QAbstractButton*>(watched);if(button&&button->isEnabled()&&button->isVisible())playUiClickSound();
+ }
+ if(watched==m_videoSurface&&event){
+  if(event->type()==QEvent::Resize){if(m_gestureHud&&m_gestureHud->isVisible()){m_gestureHud->adjustSize();m_gestureHud->move(qMax(8,(m_videoSurface->width()-m_gestureHud->width())/2),qMax(8,m_videoSurface->height()-m_gestureHud->height()-24));}}
+  if(event->type()==QEvent::MouseButtonDblClick){m_gestureActive=false;toggleFullscreen();return true;}
+  if(event->type()==QEvent::MouseButtonPress){
+   auto *mouse=static_cast<QMouseEvent*>(event);if(mouse->button()==Qt::LeftButton){m_gestureActive=true;m_gestureStarted=false;m_gestureStartPos=mouse->position().toPoint();m_gestureStartVolume=m_currentVolume;m_gestureStartBrightness=m_videoBrightness;m_gestureStartTimeMs=m_media?m_media->currentTime():0;m_gestureMode.clear();}
+  }else if(event->type()==QEvent::MouseMove&&m_gestureActive){
+   auto *mouse=static_cast<QMouseEvent*>(event);const QPoint current=mouse->position().toPoint();const int dx=current.x()-m_gestureStartPos.x(),dy=current.y()-m_gestureStartPos.y();
+   if(!m_gestureStarted){if(qAbs(dx)<10&&qAbs(dy)<10)return true;if(qAbs(dx)>qAbs(dy)*1.12)m_gestureMode=QStringLiteral("seek");else if(qAbs(dy)>qAbs(dx)*1.12)m_gestureMode=m_gestureStartPos.x()<m_videoSurface->width()/2?QStringLiteral("brightness"):QStringLiteral("volume");else return true;m_gestureStarted=true;}
+   if(m_gestureMode==QStringLiteral("volume")){const int value=qBound(0,m_gestureStartVolume-qRound(static_cast<double>(dy)/qMax(1,m_videoSurface->height())*100.0),100);setMasterVolume(value);showGestureHud(tr("Volume · %1%").arg(value));}
+   else if(m_gestureMode==QStringLiteral("brightness")){setVideoBrightness(m_gestureStartBrightness-qRound(static_cast<double>(dy)/qMax(1,m_videoSurface->height())*160.0));}
+   else if(m_gestureMode==QStringLiteral("seek")){const qint64 duration=m_media?m_media->duration():0;const qint64 maxSeconds=qBound<qint64>(30,duration>0?duration/4000:30,120);const qint64 delta=qRound64(static_cast<double>(dx)/qMax(1,m_videoSurface->width())*maxSeconds*1000.0);const qint64 target=qBound<qint64>(0,m_gestureStartTimeMs+delta,duration>0?duration:m_gestureStartTimeMs+delta);if(m_media)m_media->seek(target);showGestureHud(tr("Seek · %1 · %2").arg(delta>=0?QStringLiteral("+%1s").arg(delta/1000):QStringLiteral("%1s").arg(delta/1000),timeText(target)));}
+   return true;
+  }else if(event->type()==QEvent::MouseButtonRelease&&m_gestureActive){const bool consumed=m_gestureStarted;m_gestureActive=false;m_gestureStarted=false;m_gestureMode.clear();if(consumed)return true;}
+  else if(event->type()==QEvent::Wheel){auto *wheel=static_cast<QWheelEvent*>(event);const int step=wheel->angleDelta().y()>0?5:-5;setMasterVolume(m_currentVolume+step);showGestureHud(tr("Volume · %1%").arg(m_currentVolume));return true;}
+ }
+ if(isFullScreen()&&event&&event->type()==QEvent::MouseMove)showFullscreenControls();
+ return QMainWindow::eventFilter(watched,event);
+}
 void MainWindow::ensureMediaTagIndex(const QStringList &paths){
  const QString profile=m_library.activeProfile();
  if(m_mediaTagIndexBusy)return;
@@ -1460,7 +1515,7 @@ void MainWindow::openFile(const QString &p){
  if(!youtube&&m_ytdlpProcess){QProcess *pending=m_ytdlpProcess;m_ytdlpProcess=nullptr;m_pendingYouTubeUrl.clear();m_pendingYouTubeAudioUrl.clear();if(pending->state()!=QProcess::NotRunning)pending->kill();}
  if(youtube){const QUrlQuery query(parsed);if(query.hasQueryItem(QStringLiteral("list")))resolveYouTubePlaylist(p);else resolveYouTubeUrl(p);return;}
  m_currentPlaybackCounted=false;
- if(!m_miniPlayer&&m_videoSurface)m_media->setVideoWindow(m_videoSurface->winId());const QString previousLocation=m_currentMediaLocation;m_currentMediaLocation=p;const QString audioSlave=m_pendingYouTubeAudioUrl;m_pendingYouTubeAudioUrl.clear();if(m_media->open(p,m_pendingYouTubeUrl.isEmpty()?QString():QStringLiteral("https://www.youtube.com/"),audioSlave)){m_currentMediaProfile=m_library.activeProfile();applyVideoZoom(QSettings().value(QStringLiteral("video/zoom"),0).toInt());m_media->setAspectRatio(QSettings().value(QStringLiteral("video/aspectRatio"),QString()).toString());m_media->setCropGeometry(QSettings().value(QStringLiteral("video/cropGeometry"),QString()).toString());const QString historyLocation=m_pendingYouTubeUrl.isEmpty()?p:m_pendingYouTubeUrl;m_pendingYouTubeUrl.clear();m_currentMediaLocation=historyLocation;loadNowPlayingMetadata(historyLocation);if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(historyLocation)?tr("★ Favourited"):tr("☆ Favourite"));m_library.addToLibrary(historyLocation);m_library.addToHistory(historyLocation);for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(m_currentMediaLocation)?tr("★ Favourited"):tr("☆ Favourite"));showNowPlaying();if(m_playlistDock&&!m_playlistPaths.isEmpty())m_playlistDock->show();m_status->setText(tr("Now Playing: %1").arg(historyLocation));if(m_bottomTitle){const QString title=QFileInfo(historyLocation).fileName().isEmpty()?historyLocation:QFileInfo(historyLocation).fileName();m_bottomTitle->setText(title);m_bottomTitle->setToolTip(historyLocation);}for(const int delay:{250,800,1600,3000,5000})QTimer::singleShot(delay,this,[this,historyLocation]{if(m_currentMediaLocation==historyLocation)refreshTrackMenus();});}else{m_pendingYouTubeUrl.clear();if(m_reconnectTimer)m_reconnectTimer->stop();m_reconnectSuppressed=true;m_reconnectAttempts=3;m_currentMediaLocation=previousLocation;const QUrl failedUrl(p);if((failedUrl.scheme()==QStringLiteral("http")||failedUrl.scheme()==QStringLiteral("https"))&&failedUrl.path().toLower().endsWith(QStringLiteral(".m3u8")))QMessageBox::warning(this,tr("IPTV playback"),tr("The HLS stream could not be opened. Check the URL and network connection, then try again."));}
+ if(!m_miniPlayer&&m_videoSurface)m_media->setVideoWindow(m_videoSurface->winId());const QString previousLocation=m_currentMediaLocation;m_currentMediaLocation=p;const QString audioSlave=m_pendingYouTubeAudioUrl;m_pendingYouTubeAudioUrl.clear();if(m_media->open(p,m_pendingYouTubeUrl.isEmpty()?QString():QStringLiteral("https://www.youtube.com/"),audioSlave)){m_currentMediaProfile=m_library.activeProfile();applyVideoZoom(QSettings().value(QStringLiteral("video/zoom"),0).toInt());m_media->setVideoBrightness(m_videoBrightness);m_media->setAspectRatio(QSettings().value(QStringLiteral("video/aspectRatio"),QString()).toString());m_media->setCropGeometry(QSettings().value(QStringLiteral("video/cropGeometry"),QString()).toString());const QString historyLocation=m_pendingYouTubeUrl.isEmpty()?p:m_pendingYouTubeUrl;m_pendingYouTubeUrl.clear();m_currentMediaLocation=historyLocation;loadNowPlayingMetadata(historyLocation);if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(historyLocation)?tr("★ Favourited"):tr("☆ Favourite"));m_library.addToLibrary(historyLocation);m_library.addToHistory(historyLocation);for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(m_currentMediaLocation)?tr("★ Favourited"):tr("☆ Favourite"));showNowPlaying();if(m_playlistDock&&!m_playlistPaths.isEmpty())m_playlistDock->show();m_status->setText(tr("Now Playing: %1").arg(historyLocation));if(m_bottomTitle){const QString title=QFileInfo(historyLocation).fileName().isEmpty()?historyLocation:QFileInfo(historyLocation).fileName();m_bottomTitle->setText(title);m_bottomTitle->setToolTip(historyLocation);}for(const int delay:{250,800,1600,3000,5000})QTimer::singleShot(delay,this,[this,historyLocation]{if(m_currentMediaLocation==historyLocation)refreshTrackMenus();});}else{m_pendingYouTubeUrl.clear();if(m_reconnectTimer)m_reconnectTimer->stop();m_reconnectSuppressed=true;m_reconnectAttempts=3;m_currentMediaLocation=previousLocation;const QUrl failedUrl(p);if((failedUrl.scheme()==QStringLiteral("http")||failedUrl.scheme()==QStringLiteral("https"))&&failedUrl.path().toLower().endsWith(QStringLiteral(".m3u8")))QMessageBox::warning(this,tr("IPTV playback"),tr("The HLS stream could not be opened. Check the URL and network connection, then try again."));}
 }
 void MainWindow::refreshTrackMenus(){
  if(!m_media||!m_videoTracks||!m_audioTracks||!m_subtitleTracks)return;
