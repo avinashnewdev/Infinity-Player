@@ -113,4 +113,4 @@ See [UI-PARITY-MATRIX.md](UI-PARITY-MATRIX.md) for the screen-by-screen comparis
 
 ## License
 
-The original Infinity Player project code is released under the MIT License. See [../LICENSE](../LICENSE). Third-party components retain their own licences; this does not clear native binary redistribution.
+The original Infinity Player project code remains proprietary. See [../LICENSE](../LICENSE). Third-party components retain their own licences; this notice does not clear native binary redistribution.
