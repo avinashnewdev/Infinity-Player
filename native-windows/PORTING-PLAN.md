@@ -24,7 +24,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 - libVLC 10-band equalizer with enable/disable, reset, persistent preamp/band settings and up to 32 saved custom presets storing preamp plus all bands.
 - VLC spectrum visualizer option for subsequent media.
 - Video zoom, aspect-ratio and crop-geometry controls.
-- A clipped native video viewport with saved 0.1%-precision independent Top/Bottom/Left/Right stretch controls, persistent zoom and a one-click reset; swipe gestures operate in viewport coordinates even when the video is overscanned.
+- A clipped native video viewport with saved 0.1%-precision independent Top/Bottom/Left/Right stretch controls, persistent zoom and a one-click reset; swipe gestures operate in viewport coordinates even when the video is overscanned. The geometry is a pure tested helper with its own CTest target.
 - Persistent Dark/Light theme setting, glass surface intensity (full/reduced/solid) and Aurora Purple/Mint/Rose accent selection.
 - Dual-colour appearance studio with separately persisted primary/companion accent colours and primary/surface background colours; validated local wallpaper import; Full/Subtle/Off animated waveform seek and page-fade modes; optional locally generated UI click sound.
 - Quick Hue Harmony sliders create saved accent pairs and a two-colour background gradient; Profile & Folders includes a per-profile Remember recent preference, safe clearing of history/play counts/favourites, and an app-data usage estimate. Source media is never deleted by activity clearing.
