@@ -43,7 +43,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 - YouTube single-video URLs and flat playlist URLs are resolved through a separate yt-dlp process with a pinned binary and bundled Deno JavaScript runtime; no WebView/Electron is embedded.
 - Configurable network/live buffering presets (2/4/8 seconds) are persisted and applied to subsequently opened network streams.
 - Native Home uses the time-aware greeting and has a Saved Playlists header with New Playlist action plus one horizontal single-click rail for profile-scoped playlists, Create Playlist and mood-to-EQ shortcuts.
-- Native Home Daily Mix card includes a dynamic 2×2 local sidecar-artwork mosaic, ordered from Most Played, Favourites, History and Library with duplicate removal and bounded decode budget.
+- Native Home Daily Mix card includes a dynamic 2×2 local sidecar-artwork mosaic, ordered from Most Played, Favourites, History and Library with duplicate removal and bounded decode budget; Continue card shows saved media title, playback progress and local resume artwork.
 - The native shell uses the original Infinity Player SVG logo, rounded translucent glass-inspired Qt theme, persistent playback bar, and five-second fullscreen control/cursor auto-hide; the Windows executable is built with the GUI subsystem and CI verifies the PE subsystem value.
 - Network/live stream caching and generic libVLC stream error reporting.
 - Windows GitHub Actions build, Qt/libVLC deployment, portable ZIP, Inno Setup installer and runtime dependency SHA-256 manifest; public artifact upload is gated until the dependency licensing audit is cleared.
