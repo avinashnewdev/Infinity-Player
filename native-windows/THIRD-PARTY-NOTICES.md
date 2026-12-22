@@ -1,6 +1,6 @@
 # Third-party notices and redistribution audit
 
-**Status: NOT CLEARED FOR PUBLIC BINARY REDISTRIBUTION.** This document is an engineering compliance checklist, not legal advice. The MIT Infinity Player licence covers only original project material; it does not replace or remove rights and obligations granted by third-party licences.
+**Status: NOT CLEARED FOR PUBLIC BINARY REDISTRIBUTION.** This document is an engineering compliance checklist, not legal advice. The proprietary Infinity Player notice covers only original project material; it cannot remove rights granted by third-party licences.
 
 ## Components identified in the current Windows CI build
 
@@ -42,7 +42,7 @@ Sources:
 4. VLC plugin inventory. Inspect every shipped plugin and its dependencies against the VLC 3.0.24 source tree. Identify every shipped plugin and dependency; satisfy the relevant GPL/LGPL obligations or remove components that cannot be cleared for the intended package. Rebuild the package and repeat the inventory after any plugin change.
 5. FFmpeg/codec inventory. Record each enabled codec/library, its licence, build flags and source offer. Check whether GPL components are enabled.
 6. Patent review. Obtain advice for H.264/HEVC and any other patent-encumbered codec in each target market. A successful playback test is not a patent clearance.
-7. MIT licence boundary. Keep third-party notices beside the installer and portable package. Do not apply the project MIT notice as a substitute for third-party GPL/LGPL obligations, source availability, relinking requirements or codec patent review.
+7. Proprietary notice boundary. Keep third-party notices beside the installer and portable package. Do not apply the proprietary terms to third-party components or restrict GPL/LGPL recipient rights.
 
 ## Official references
 
