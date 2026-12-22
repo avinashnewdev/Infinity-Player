@@ -1,7 +1,11 @@
 #include "MediaController.h"
 #include "DiagnosticRedactor.h"
+#include "VideoCodecPolicy.h"
 #include <cmath>
 #include <QFileInfo>
+#include <QEventLoop>
+#include <QMetaObject>
+#include <QTimer>
 #include <QUrl>
 #include <QDateTime>
 #include <QDir>
@@ -16,13 +20,13 @@
 MediaController::MediaController(QObject *parent) : QObject(parent) {
  QSettings decoderSettings;
  const QString legacyDecodeMode=decoderSettings.value(QStringLiteral("video/decodeMode"),QStringLiteral("auto")).toString();
- const bool softwareOnly=decoderSettings.value(QStringLiteral("video/h264DecodeMode"),legacyDecodeMode).toString()==QStringLiteral("software")
-     ||decoderSettings.value(QStringLiteral("video/hevcDecodeMode"),legacyDecodeMode).toString()==QStringLiteral("software");
- m_hardwareDecodingEnabled=!softwareOnly;
- const char *hardwareOption=m_hardwareDecodingEnabled?"--hw-dec":"--no-hw-dec";
+ m_h264HardwareDecodingEnabled=decoderSettings.value(QStringLiteral("video/h264DecodeMode"),legacyDecodeMode).toString()!=QStringLiteral("software");
+ m_hevcHardwareDecodingEnabled=decoderSettings.value(QStringLiteral("video/hevcDecodeMode"),legacyDecodeMode).toString()!=QStringLiteral("software");
  const bool preservePitch=decoderSettings.value(QStringLiteral("audio/preservePitch"),true).toBool();
  const char *pitchOption=preservePitch?"--audio-time-stretch":"--no-audio-time-stretch";
- const char * const args[]={"--no-video-title-show","--quiet",hardwareOption,pitchOption};
+ // Hardware is enabled at instance level; a per-media :no-hw-dec option is added
+ // only when the parsed video stream matches a codec configured for software.
+ const char * const args[]={"--no-video-title-show","--quiet","--hw-dec",pitchOption};
  m_instance=libvlc_new(4,args);
  if(m_instance){
   const QString logDirectory=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)+QStringLiteral("/logs");
@@ -81,7 +85,39 @@ bool MediaController::open(const QString &location,const QString &httpReferer,co
  if(!localInfo.exists()&&!url.isLocalFile()){const QByteArray networkCache=QStringLiteral(":network-caching=%1").arg(m_networkCachingMs).toUtf8();const QByteArray liveCache=QStringLiteral(":live-caching=%1").arg(m_networkCachingMs).toUtf8();libvlc_media_add_option(media,networkCache.constData());libvlc_media_add_option(media,liveCache.constData());}
  if(!httpReferer.isEmpty()){const QByteArray referer=httpReferer.toUtf8();libvlc_media_add_option(media,QStringLiteral(":http-referrer=%1").arg(QString::fromUtf8(referer)).toUtf8().constData());libvlc_media_add_option(media,":http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36");}
  if(!audioSlave.isEmpty()){const QUrl slaveUrl(audioSlave);if(slaveUrl.isValid()&&(slaveUrl.scheme()==QStringLiteral("https")||slaveUrl.scheme()==QStringLiteral("http"))){const QByteArray slaveOption=QStringLiteral(":input-slave=%1").arg(slaveUrl.toString(QUrl::FullyEncoded)).toUtf8();libvlc_media_add_option(media,slaveOption.constData());}}
- if(!m_hardwareDecodingEnabled)libvlc_media_add_option(media,":no-hw-dec");
+ bool disableHardwareForMedia=(!m_h264HardwareDecodingEnabled&&!m_hevcHardwareDecodingEnabled);
+ if(m_h264HardwareDecodingEnabled!=m_hevcHardwareDecodingEnabled){
+  // Pre-parse only when the two codec policies differ. Bound the probe to 750 ms;
+  // an unavailable/unknown codec falls back to the normal automatic hardware path.
+  QEventLoop parseLoop;
+  auto *mediaEvents=libvlc_media_event_manager(media);
+  const bool eventAttached=mediaEvents&&libvlc_event_attach(mediaEvents,libvlc_MediaParsedChanged,
+      [](const libvlc_event_t *,void *context){auto *loop=static_cast<QEventLoop*>(context);if(loop)QMetaObject::invokeMethod(loop,"quit",Qt::QueuedConnection);},&parseLoop)==0;
+  const bool networkMedia=!localInfo.exists()&&!url.isLocalFile();
+  const auto parseFlags=networkMedia?libvlc_media_parse_network:libvlc_media_parse_local;
+  const int parseResult=libvlc_media_parse_with_options(media,parseFlags,700);
+  if(parseResult==0){
+   QTimer::singleShot(750,&parseLoop,&QEventLoop::quit);
+   parseLoop.exec(QEventLoop::ExcludeUserInputEvents);
+  }
+  if(eventAttached)libvlc_event_detach(mediaEvents,libvlc_MediaParsedChanged,
+      [](const libvlc_event_t *,void *){},nullptr);
+  VideoCodecPolicy::Codec detectedCodec=VideoCodecPolicy::Codec::Unknown;
+  if(parseResult==0&&libvlc_media_get_parsed_status(media)==libvlc_media_parsed_status_done){
+   libvlc_media_track_t **tracks=nullptr;const unsigned trackCount=libvlc_media_tracks_get(media,&tracks);
+   for(unsigned i=0;i<trackCount&&tracks;++i){
+    if(tracks[i]&&tracks[i]->i_type==libvlc_track_video){
+     detectedCodec=VideoCodecPolicy::detect(tracks[i]->i_codec,tracks[i]->i_original_fourcc);
+     if(detectedCodec!=VideoCodecPolicy::Codec::Unknown)break;
+    }
+   }
+   if(tracks)libvlc_media_tracks_release(tracks,trackCount);
+  }else if(parseResult==0){
+   libvlc_media_parse_stop(media);
+  }
+  disableHardwareForMedia=VideoCodecPolicy::requiresSoftware(detectedCodec,m_h264HardwareDecodingEnabled,m_hevcHardwareDecodingEnabled);
+ }
+ if(disableHardwareForMedia)libvlc_media_add_option(media,":no-hw-dec");
  if(m_visualizerEnabled){libvlc_media_add_option(media,":audio-visual=visual");libvlc_media_add_option(media,":effect-list=spectrum");}
  m_artworkParseStarted=false;libvlc_media_player_set_media(m_player,media);libvlc_media_release(media);
  if(m_equalizerEnabled&&m_equalizer)libvlc_media_player_set_equalizer(m_player,m_equalizer);
@@ -113,7 +149,8 @@ void MediaController::selectVideoTrack(int id){if(m_player)libvlc_video_set_trac
 bool MediaController::loadExternalSubtitle(const QString &path){if(!m_player)return false;const QByteArray p=QFileInfo(path).absoluteFilePath().toUtf8();return libvlc_video_set_subtitle_file(m_player,p.constData())==0;}
 void MediaController::setPlaybackRate(float rate){if(m_player)libvlc_media_player_set_rate(m_player,rate);}
 void MediaController::setVisualizerEnabled(bool enabled){m_visualizerEnabled=enabled;}
-void MediaController::setHardwareDecodingEnabled(bool enabled){m_hardwareDecodingEnabled=enabled;}
+void MediaController::setHardwareDecodingEnabled(bool enabled){setCodecHardwareDecodingEnabled(enabled,enabled);}
+void MediaController::setCodecHardwareDecodingEnabled(bool h264HardwareEnabled,bool hevcHardwareEnabled){m_h264HardwareDecodingEnabled=h264HardwareEnabled;m_hevcHardwareDecodingEnabled=hevcHardwareEnabled;}
 void MediaController::setNetworkCaching(int milliseconds){m_networkCachingMs=qBound(1000,milliseconds,15000);}
 void MediaController::setVideoScale(float scale){if(m_player)libvlc_video_set_scale(m_player,qBound(0.0f,scale,4.0f));}
 void MediaController::setAspectRatio(const QString &ratio){if(!m_player)return;const QByteArray value=ratio.toUtf8();libvlc_video_set_aspect_ratio(m_player,value.isEmpty()?nullptr:value.constData());}
