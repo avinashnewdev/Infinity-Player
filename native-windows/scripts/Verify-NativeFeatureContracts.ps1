@@ -334,4 +334,6 @@ $acceptanceParseErrors = $null
 [void][System.Management.Automation.Language.Parser]::ParseFile($acceptancePath, [ref]$acceptanceTokens, [ref]$acceptanceParseErrors)
 if ($acceptanceParseErrors.Count -gt 0) { throw "Windows 11 acceptance script has PowerShell syntax errors: $($acceptanceParseErrors -join "; ")" }
 Write-Host "PASS: Windows 11 acceptance script parses with PowerShell."
+if ($main -match '\b(homeStats|libraryCount|historyCount|favouriteCount)\b') { throw "Home must not add a separate Library/History/Favourites stats row absent from the original HTML Home." }
+Write-Host "PASS: Home does not add an extra Library/History/Favourites stats row."
 Write-Host "All native feature contract checks passed."
