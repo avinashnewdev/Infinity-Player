@@ -16,7 +16,7 @@ The Windows CI also uploads a separate 14-day, non-binary dependency-audit artif
 - [ ] **Deno:** retain the upstream MIT license and notice for the pinned runtime.
 - [ ] **Microsoft Visual C++ runtime:** verify every redistributed runtime DLL and the bootstrapper against the applicable Visual Studio license terms and REDIST list. Authenticode verifies publisher/integrity, not redistribution permission.
 - [ ] **Patent/territory review:** assess H.264/AAC/HEVC patent licensing and any other codec patent obligations in each intended distribution territory.
-- [ ] **MIT project boundary:** original Infinity Player source code is MIT-licensed. Keep the copyright and permission notice. MIT does not replace any third-party component licence, notice, corresponding-source, relinking, redistribution or codec patent obligations.
+- [ ] **Proprietary notice boundary:** original Infinity Player source code remains proprietary. Keep the copyright and attribution notices. Do not apply the proprietary terms to third-party components or restrict rights granted by their licences; complete all applicable notices, corresponding-source, relinking, redistribution and codec patent obligations.
 - [ ] **Final package audit:** regenerate the dependency manifest from the exact installer and portable ZIP, compare it with the approved allowlist, and retain the signed-off report.
 
 ## Optional Windows Authenticode signing
