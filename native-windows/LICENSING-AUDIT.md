@@ -1,6 +1,6 @@
 # Native Windows licensing audit — evidence and release decision
 
-Audit date: 2026-12-20  
+Audit date: 2026-12-22  
 Scope: current native-windows packaging configuration for the MIT-licensed original Infinity Player application and separately licensed bundled components.  
 Status: BLOCKED — preliminary engineering review complete; legal and exact-binary clearance incomplete.
 
