@@ -714,14 +714,16 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
  decoderForm->addRow(tr("H.264 / AVC"),h264Mode);decoderForm->addRow(tr("H.265 / HEVC"),hevcMode);decoderLayout->addLayout(decoderForm);
  auto *decoderStatus=new QLabel(decoderSettingsPage);decoderStatus->setWordWrap(true);decoderStatus->setObjectName(QStringLiteral("decoderPolicyStatus"));decoderLayout->addWidget(decoderStatus);
  auto *decoderInfo=new QLabel(tr("The codec is built into the video file or stream. These settings choose the decode method; they do not convert H.264 video into H.265 or H.265 into H.264. Changes apply to media opened after the setting is changed. On NVIDIA GT 710 (Kepler), H.265/HEVC hardware decode is unsupported, so Automatic uses software decoding for HEVC."),decoderSettingsPage);decoderInfo->setWordWrap(true);decoderLayout->addWidget(decoderInfo);
- auto *codecHardwareNote=new QLabel(tr("libVLC 3 uses one shared hardware-decoding switch for its video codecs. If either codec is set to Software only, Infinity Player uses software decoding for both H.264 and H.265. Choose Automatic for both to let the GPU decode supported formats and fall back to the CPU when the GPU cannot decode that codec/profile."),decoderSettingsPage);codecHardwareNote->setWordWrap(true);decoderLayout->addWidget(codecHardwareNote);
+ auto *codecHardwareNote=new QLabel(tr("Infinity Player probes each media for up to 750 ms when H.264 and H.265 preferences differ, then applies the selected policy to the detected codec only. If the codec cannot be detected in time or is not H.264/HEVC, playback falls back to Automatic hardware decoding. Changes apply to newly opened media."),decoderSettingsPage);codecHardwareNote->setWordWrap(true);decoderLayout->addWidget(codecHardwareNote);
  auto applyCodecDecodePreferences=[this,h264Mode,hevcMode,decoderStatus]{
   const QString h264=h264Mode->currentData().toString();const QString hevc=hevcMode->currentData().toString();
-  const bool softwareOnly=h264==QStringLiteral("software")||hevc==QStringLiteral("software");
-  QSettings settings;settings.setValue(QStringLiteral("video/h264DecodeMode"),h264);settings.setValue(QStringLiteral("video/hevcDecodeMode"),hevc);settings.setValue(QStringLiteral("video/decodeMode"),softwareOnly?QStringLiteral("software"):QStringLiteral("auto"));
-  if(m_media)m_media->setHardwareDecodingEnabled(!softwareOnly);
-  const QString policy=softwareOnly?tr("Selected policy: Software decoding for both H.264 and H.265. At least one codec is set to Software only."):tr("Selected policy: Automatic hardware decoding for both codecs, with software fallback when unsupported.");
-  decoderStatus->setText(policy+QStringLiteral("\n")+tr("Restart Infinity Player after changing these preferences so the shared libVLC instance policy is re-created. Current playback is not restarted automatically."));
+  const bool h264HardwareEnabled=h264!=QStringLiteral("software");
+  const bool hevcHardwareEnabled=hevc!=QStringLiteral("software");
+  QSettings settings;settings.setValue(QStringLiteral("video/h264DecodeMode"),h264);settings.setValue(QStringLiteral("video/hevcDecodeMode"),hevc);
+  settings.setValue(QStringLiteral("video/decodeMode"),(!h264HardwareEnabled&&!hevcHardwareEnabled)?QStringLiteral("software"):QStringLiteral("auto"));
+  if(m_media)m_media->setCodecHardwareDecodingEnabled(h264HardwareEnabled,hevcHardwareEnabled);
+  const QString policy=tr("H.264: %1 · H.265/HEVC: %2").arg(h264HardwareEnabled?tr("Automatic / GPU when supported"):tr("Software only")).arg(hevcHardwareEnabled?tr("Automatic / GPU when supported"):tr("Software only"));
+  decoderStatus->setText(policy+QStringLiteral("\n")+tr("Applied to media opened next. If codec pre-detection times out or returns an unsupported codec, playback uses Automatic mode."));
  };
  connect(h264Mode,qOverload<int>(&QComboBox::activated),this,[applyCodecDecodePreferences](int){applyCodecDecodePreferences();});
  connect(hevcMode,qOverload<int>(&QComboBox::activated),this,[applyCodecDecodePreferences](int){applyCodecDecodePreferences();});
