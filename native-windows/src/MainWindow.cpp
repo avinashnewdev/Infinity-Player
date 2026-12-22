@@ -850,12 +850,12 @@ bool MainWindow::eventFilter(QObject *watched,QEvent *event){
  if(watched==m_videoViewport&&event){
   if(event->type()==QEvent::Resize){applyVideoTransform();if(m_gestureHud&&m_gestureHud->isVisible()){m_gestureHud->adjustSize();m_gestureHud->move(qMax(8,(m_videoViewport->width()-m_gestureHud->width())/2),qMax(8,m_videoViewport->height()-m_gestureHud->height()-24));}}
  }
- if(watched==m_videoSurface&&event){
+ if((watched==m_videoSurface||watched==m_videoViewport)&&event){
   if(event->type()==QEvent::MouseButtonDblClick){m_gestureActive=false;toggleFullscreen();return true;}
   if(event->type()==QEvent::MouseButtonPress){
-   auto *mouse=static_cast<QMouseEvent*>(event);if(mouse->button()==Qt::LeftButton){m_gestureActive=true;m_gestureStarted=false;m_gestureStartPos=m_videoSurface->mapTo(m_videoViewport,mouse->position().toPoint());m_gestureStartVolume=m_currentVolume;m_gestureStartBrightness=m_videoBrightness;m_gestureStartTimeMs=m_media?m_media->currentTime():0;m_gestureMode.clear();}
+   auto *mouse=static_cast<QMouseEvent*>(event);if(mouse->button()==Qt::LeftButton){m_gestureActive=true;m_gestureStarted=false;m_gestureStartPos=watched==m_videoSurface?m_videoSurface->mapTo(m_videoViewport,mouse->position().toPoint()):mouse->position().toPoint();m_gestureStartVolume=m_currentVolume;m_gestureStartBrightness=m_videoBrightness;m_gestureStartTimeMs=m_media?m_media->currentTime():0;m_gestureMode.clear();}
   }else if(event->type()==QEvent::MouseMove&&m_gestureActive){
-   auto *mouse=static_cast<QMouseEvent*>(event);const QPoint current=m_videoSurface->mapTo(m_videoViewport,mouse->position().toPoint());const int dx=current.x()-m_gestureStartPos.x(),dy=current.y()-m_gestureStartPos.y();
+   auto *mouse=static_cast<QMouseEvent*>(event);const QPoint current=watched==m_videoSurface?m_videoSurface->mapTo(m_videoViewport,mouse->position().toPoint()):mouse->position().toPoint();const int dx=current.x()-m_gestureStartPos.x(),dy=current.y()-m_gestureStartPos.y();
    if(!m_gestureStarted){if(qAbs(dx)<10&&qAbs(dy)<10)return true;if(qAbs(dx)>qAbs(dy)*1.12)m_gestureMode=QStringLiteral("seek");else if(qAbs(dy)>qAbs(dx)*1.12)m_gestureMode=m_gestureStartPos.x()<m_videoViewport->width()/2?QStringLiteral("brightness"):QStringLiteral("volume");else return true;m_gestureStarted=true;}
    if(m_gestureMode==QStringLiteral("volume")){const int value=qBound(0,m_gestureStartVolume-qRound(static_cast<double>(dy)/qMax(1,m_videoViewport->height())*100.0),100);setMasterVolume(value);showGestureHud(tr("Volume · %1%").arg(value));}
    else if(m_gestureMode==QStringLiteral("brightness")){setVideoBrightness(m_gestureStartBrightness-qRound(static_cast<double>(dy)/qMax(1,m_videoViewport->height())*160.0));}
