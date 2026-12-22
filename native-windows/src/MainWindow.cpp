@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "VideoViewportTransform.h"
 #include "MediaController.h"
 #include "LibraryStore.h"
 #include "EpgChannelMatcher.h"
@@ -1818,19 +1819,12 @@ void MainWindow::applyVideoTransform(){
  if(!m_videoViewport||!m_videoSurface)return;
  QSettings settings;const int zoomValue=qBound(0,settings.value(QStringLiteral("video/zoom"),0).toInt(),400);
  const qreal zoom=zoomValue<=0?1.0:static_cast<qreal>(zoomValue)/100.0;
- const qreal top=qBound(-50.0,settings.value(QStringLiteral("video/stretch/t"),0.0).toDouble(),100.0);
- const qreal bottom=qBound(-50.0,settings.value(QStringLiteral("video/stretch/b"),0.0).toDouble(),100.0);
- const qreal left=qBound(-50.0,settings.value(QStringLiteral("video/stretch/l"),0.0).toDouble(),100.0);
- const qreal right=qBound(-50.0,settings.value(QStringLiteral("video/stretch/r"),0.0).toDouble(),100.0);
- const qreal scaleX=qMax<qreal>(0.2,zoom*(1.0+(left+right)/100.0));
- const qreal scaleY=qMax<qreal>(0.2,zoom*(1.0+(top+bottom)/100.0));
- const qreal translateX=zoom*(right-left)/2.0;
- const qreal translateY=zoom*(bottom-top)/2.0;
- const int viewportWidth=qMax(1,m_videoViewport->width()),viewportHeight=qMax(1,m_videoViewport->height());
- const int width=qMax(1,qRound(viewportWidth*scaleX)),height=qMax(1,qRound(viewportHeight*scaleY));
- const int x=qRound((viewportWidth-width)/2.0+width*translateX/100.0);
- const int y=qRound((viewportHeight-height)/2.0+height*translateY/100.0);
- m_videoSurface->setGeometry(x,y,width,height);
+ const qreal top=settings.value(QStringLiteral("video/stretch/t"),0.0).toDouble();
+ const qreal bottom=settings.value(QStringLiteral("video/stretch/b"),0.0).toDouble();
+ const qreal left=settings.value(QStringLiteral("video/stretch/l"),0.0).toDouble();
+ const qreal right=settings.value(QStringLiteral("video/stretch/r"),0.0).toDouble();
+ const QRect geometry=VideoViewportTransform::geometry(m_videoViewport->size(),zoomValue,top,bottom,left,right);
+ m_videoSurface->setGeometry(geometry);
 }
 
 void MainWindow::saveQueueAsNamedPlaylist(){
