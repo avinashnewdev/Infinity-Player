@@ -90,7 +90,7 @@ Then open \`http://localhost:8000\`.
 
 ## 🧭 Project status & compatibility
 
-Infinity Player is currently delivered as a **web app / installable PWA**. The browser supplies the media engine, so actual playback compatibility varies by browser and device.
+Infinity Player is currently delivered as a **web app / installable PWA**. The browser supplies the media engine, so actual playback compatibility varies by browser and device. The separate native Windows Qt/libVLC port is under development on the `native-windows` branch; it is not yet a signed or publicly downloadable native release.
 
 - No promise of universal codec support: unsupported codecs may fail even when a file can be imported.
 - Some online playlist URLs cannot be fetched by a browser because the remote host blocks CORS.
@@ -113,7 +113,7 @@ The **HDR** control is an SDR picture enhancement (brightness, contrast and satu
 ## 🛣️ Roadmap
 
 These are future targets, not included downloadable binaries:
-- Native Windows desktop package (EXE)
+- Native Windows desktop package (EXE) — in development on `native-windows`; not yet approved for public distribution
 - Android APK and iOS application builds
 - A native playback backend for broader codec coverage
 - Automated cross-browser and device playback tests
@@ -158,6 +158,8 @@ These are future targets, not included downloadable binaries:
 This repository is public for viewing and demonstration. It is not an open-source project and does not grant permission to copy, modify, rebrand, redistribute, sublicense or commercially exploit the software without prior written permission, except for rights GitHub's Terms of Service expressly grant. Read [LICENSE](LICENSE) before using the source.
 
 A public repository cannot technically prevent copying. This notice states the permissions being granted; it is not code obfuscation or copy protection.
+
+Third-party libraries, codecs, fonts and bundled components remain under their own separate licences and notices. The proprietary notice for original Infinity Player materials does not clear a Windows installer or portable package for redistribution. See [native-windows/LICENSING-AUDIT.md](native-windows/LICENSING-AUDIT.md) and [native-windows/THIRD-PARTY-NOTICES.md](native-windows/THIRD-PARTY-NOTICES.md) before redistributing native packages.
 
 ## 🙌 Author
 

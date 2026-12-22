@@ -48,6 +48,13 @@ int main(int argc, char **argv) {
     expect(store.libraryItems().size() == 1, "library entries are unique");
     store.addToHistory(QStringLiteral("file:///music/track-a.flac"));
     expect(store.historyItems().size() == 1, "history records playback");
+    store.recordPlayback(QStringLiteral("file:///music/track-a.flac"));
+    store.recordPlayback(QStringLiteral("file:///music/track-a.flac"));
+    store.recordPlayback(QStringLiteral("file:///music/track-b.mp3"));
+    expect(store.playbackCount(QStringLiteral("file:///music/track-a.flac")) == 2,
+           "per-track playback count increments and persists");
+    expect(store.mostPlayedItems(1) == QStringList{QStringLiteral("file:///music/track-a.flac")},
+           "Most played ranking orders tracks by real play count");
 
     expect(store.toggleFavourite(QStringLiteral("file:///music/track-a.flac")), "favourite toggle adds item");
     expect(store.isFavourite(QStringLiteral("file:///music/track-a.flac")), "favourite lookup finds added item");
@@ -90,6 +97,15 @@ int main(int argc, char **argv) {
            "saved playlist names are unique case-insensitively");
     expect(store.savedPlaylistEntries(QStringLiteral("Road Trip"), false).size() == 1,
            "saved playlist entries can be retrieved");
+    expect(store.saveNamedPlaylist(QStringLiteral("Empty Draft"), false, QJsonArray{}),
+           "new empty audio playlist can be created");
+    expect(store.savedPlaylistNames(false).contains(QStringLiteral("Empty Draft")),
+           "empty audio playlist appears in profile list");
+    expect(store.savedPlaylistEntries(QStringLiteral("Empty Draft"), false).isEmpty(),
+           "empty playlist remains empty until tracks are added");
+    expect(store.saveNamedPlaylist(QStringLiteral("Empty Draft"), false, namedEntries, true)
+               && store.savedPlaylistEntries(QStringLiteral("Empty Draft"), false).size() == 1,
+           "tracks can be added to an empty playlist by replacing its entries");
     expect(store.renameNamedPlaylist(QStringLiteral("Road Trip"), QStringLiteral("Morning Mix"), false),
            "saved playlist can be renamed");
     expect(store.savedPlaylistNames(false).contains(QStringLiteral("Morning Mix")),
@@ -144,6 +160,9 @@ int main(int argc, char **argv) {
     expect(store.profiles().count(QStringLiteral("Work")) == 1, "case variants do not create duplicate profiles");
     expect(store.libraryItems().isEmpty(), "profiles isolate library contents");
     expect(store.historyItems().isEmpty(), "profiles isolate history contents");
+    expect(store.playbackCount(QStringLiteral("file:///music/track-a.flac")) == 0
+               && store.mostPlayedItems().isEmpty(),
+           "profiles isolate play counts and Most played ranking");
     expect(store.favouriteItems().isEmpty(), "profiles isolate favourites");
     expect(store.savedPlaylistNames(false).isEmpty(), "profiles isolate saved playlist collections");
     store.addToLibrary(QStringLiteral("file:///work/demo.mp4"));
@@ -163,6 +182,9 @@ int main(int argc, char **argv) {
     expect(store.libraryItems().contains(QStringLiteral("file:///music/track-a.flac")), "profile backup restores library entries");
     expect(store.historyItems().contains(QStringLiteral("file:///music/track-a.flac")), "profile backup restores playback history");
     expect(store.favouriteItems().contains(QStringLiteral("file:///music/track-a.flac")), "profile backup restores favourites");
+    expect(store.playbackCount(QStringLiteral("file:///music/track-a.flac")) == 2
+               && store.mostPlayedItems(1) == QStringList{QStringLiteral("file:///music/track-a.flac")},
+           "profile backup preserves per-track play counts and Most played ordering");
     expect(store.savedPlaylistNames(false).contains(QStringLiteral("Morning Mix")),
            "profile backup restores named playlists");
     expect(store.savedPlaylistEntries(QStringLiteral("Morning Mix"), false).size() == 1,
@@ -264,6 +286,17 @@ int main(int argc, char **argv) {
            "history keeps newest entry first");
     store.clearHistory();
     expect(store.historyItems().isEmpty(), "clear history removes all entries");
+    store.addToHistory(QStringLiteral("file:///privacy/recent.mp3"));
+    expect(store.toggleFavourite(QStringLiteral("file:///privacy/favourite.mp3")),
+           "privacy fixture can add a favourite");
+    store.recordPlayback(QStringLiteral("file:///privacy/recent.mp3"));
+    expect(store.playbackCount(QStringLiteral("file:///privacy/recent.mp3")) == 1,
+           "privacy fixture records a play count");
+    store.clearPersonalActivity();
+    expect(store.historyItems().isEmpty(), "clear personal activity removes history");
+    expect(store.favouriteItems().isEmpty(), "clear personal activity removes favourites");
+    expect(store.playbackCount(QStringLiteral("file:///privacy/recent.mp3")) == 0,
+           "clear personal activity removes play counts");
 
     // A damaged profile store must be backed up before the next write replaces it.
     const QString profileDirectory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)

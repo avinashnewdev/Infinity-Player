@@ -5,6 +5,8 @@ $ErrorActionPreference = "Stop"
 $main = Get-Content (Join-Path $SourceRoot "src/MainWindow.cpp") -Raw
 $header = Get-Content (Join-Path $SourceRoot "src/MainWindow.h") -Raw
 $media = Get-Content (Join-Path $SourceRoot "src/MediaController.cpp") -Raw
+$videoTransform = Get-Content (Join-Path $SourceRoot "src/VideoViewportTransform.h") -Raw
+$videoTransformTests = Get-Content (Join-Path $SourceRoot "tests/VideoViewportTransformTests.cpp") -Raw
 $redactor = Get-Content (Join-Path $SourceRoot "src/DiagnosticRedactor.cpp") -Raw
 $redactorTests = Get-Content (Join-Path $SourceRoot "tests/DiagnosticRedactorTests.cpp") -Raw
 $matcher = Get-Content (Join-Path $SourceRoot "src/EpgChannelMatcher.cpp") -Raw
@@ -13,17 +15,43 @@ $assets = Get-Content (Join-Path $SourceRoot "src/ProfileAssetStore.cpp") -Raw
 $profileState = Get-Content (Join-Path $SourceRoot "src/ProfileStateStore.cpp") -Raw
 $query = Get-Content (Join-Path $SourceRoot "src/MediaLibraryQuery.cpp") -Raw
 $tagReader = Get-Content (Join-Path $SourceRoot "src/MediaTagReader.cpp") -Raw
+$onlineLyrics = Get-Content (Join-Path $SourceRoot "src/OnlineLyricsClient.cpp") -Raw
+$onlineLyricsTests = Get-Content (Join-Path $SourceRoot "tests/OnlineLyricsClientTests.cpp") -Raw
+$mediaTagTests = Get-Content (Join-Path $SourceRoot "tests/MediaTagReaderTests.cpp") -Raw
 $xmltvTime = Get-Content (Join-Path $SourceRoot "src/XmltvTimeParser.cpp") -Raw
+$xmltvFeed = Get-Content (Join-Path $SourceRoot "src/XmltvFeedParser.cpp") -Raw
+$xmltvFeedTests = Get-Content (Join-Path $SourceRoot "tests/XmltvFeedParserTests.cpp") -Raw
 $cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
 $installer = Get-Content (Join-Path $SourceRoot "installer/InfinityPlayer.iss") -Raw
 $resolvedSourceRoot = (Resolve-Path -LiteralPath $SourceRoot).Path
 $repoRoot = Split-Path -Parent $resolvedSourceRoot
 $vlcImportAudit = Get-Content (Join-Path $SourceRoot "scripts/Audit-VlcPluginImports.ps1") -Raw
 $workflow = Get-Content (Join-Path $repoRoot ".github/workflows/native-windows.yml") -Raw
+$windows11Acceptance = Get-Content (Join-Path $SourceRoot "scripts/Invoke-Windows11Acceptance.ps1") -Raw
 $checks = @(
-  @{ Name="VLC plugin dependency audit reads PE imports using dumpbin"; Pattern='(?s)dumpbin /nologo /dependents.*Image has the following dependencies'; Text=$vlcImportAudit },
+  @{ Name="Software-only decode is passed to each new VLC media with no-hw-dec"; Pattern='(?s)if\(!m_hardwareDecodingEnabled\).*libvlc_media_add_option\(media,":no-hw-dec"\)'; Text=$media },
+  @{ Name="LibVLC instance starts with persisted H.264 and HEVC hardware policy"; Pattern='(?s)QSettings decoderSettings.*video/h264DecodeMode.*video/hevcDecodeMode.*m_hardwareDecodingEnabled=!softwareOnly.*hw-dec.*no-hw-dec.*libvlc_new\(4,args\)'; Text=$media },
+  @{ Name="Decoder setting tells user restart is needed for LibVLC instance policy"; Pattern='(?s)Restart Infinity Player after changing these preferences.*shared libVLC instance policy'; Text=$main },
+  @{ Name="Settings has separate General and Video Decoder tabs"; Pattern='(?s)settingsTabs.*addTab\(generalSettingsPage,tr\("General"\)\).*addTab\(decoderSettingsPage,tr\("Video Decoder"\)\)'; Text=$main },
+  @{ Name="Settings mirrors original General, Music and Profile tabs and retains Video Decoder"; Pattern='(?s)addTab\(generalSettingsPage,tr\("General"\)\).*addTab\(decoderSettingsPage,tr\("Video Decoder"\)\).*insertTab\(1,musicSettingsPage.*insertTab\(2,profileSettingsPage'; Text=$main },
+  @{ Name="Music Settings navigation opens the matching Settings tab and preserves shifted page routing"; Pattern='(?s)pageMap\[\].*10,10,11,12.*settingsTabs->setCurrentIndex\(row==11\?1:0\)'; Text=$main },
+  @{ Name="Custom accent picker validates, persists and applies the selected colour"; Pattern='(?s)QColorDialog::getColor.*appearance/customAccent.*applyNativeTheme\(\)'; Text=$main },
+  @{ Name="Profile and folder Settings tab opens existing manager and safe folder workflows"; Pattern='(?s)Manage profiles & backups.*Manage Library folders.*Add folder & scan.*newProfile->click.*manageLibraryFolders.*addFolderToLibrary'; Text=$main },
+  @{ Name="Home greeting follows the original local-time morning/afternoon/evening states"; Pattern='(?s)homeTitle->setText\(hour<12\?tr\("Good morning"\):hour<17\?tr\("Good afternoon"\):tr\("Good evening"\)\)'; Text=$main },
+  @{ Name="Native app starts on Home like the original player"; Pattern='navigation->setCurrentRow\(0\)'; Text=$main },
+  @{ Name="Custom background colour and bounded wallpaper options are saved and applied"; Pattern='(?s)QColorDialog::getColor.*appearance/customBackground.*QFileDialog::getOpenFileName.*20\*1024\*1024.*20000000.*appearance/backgroundImage.*border-image:url'; Text=$main },
+  @{ Name="H.264 AVC decoder preference is persisted independently"; Pattern='(?s)video/h264DecodeMode.*H\.264 / AVC.*h264Mode'; Text=$main },
+  @{ Name="H.265 HEVC decoder preference is persisted independently"; Pattern='(?s)video/hevcDecodeMode.*H\.265 / HEVC.*hevcMode'; Text=$main },
+  @{ Name="Software-only request from either codec applies safe shared software decoding"; Pattern='(?s)h264==QStringLiteral\("software"\)\|\|hevc==QStringLiteral\("software"\).*setHardwareDecodingEnabled\(!softwareOnly\)'; Text=$main },
+  @{ Name="Decoder settings explain codec source and shared libVLC hardware policy"; Pattern='(?s)codec is built into the video file or stream.*do not convert H\.264.*GT 710.*one shared hardware-decoding switch'; Text=$main },
+  @{ Name="Windows 11 acceptance script inventories OS, GPU, audio endpoints and Bluetooth devices"; Pattern='(?s)Get-CimInstance Win32_OperatingSystem.*Win32_VideoController.*AudioEndpoint.*Bluetooth'; Text=$windows11Acceptance },
+  @{ Name="Windows 11 acceptance script covers IPTV, EPG, YouTube, Bluetooth/USB, HEVC and profile backup"; Pattern='(?s)IPTV-01.*EPG-01.*YT-01.*AUDIO-02.*HEVC-01.*PROFILE-01'; Text=$windows11Acceptance },
+  @{ Name="Windows 11 acceptance report redacts URLs and token-like failure notes before JSON export"; Pattern='(?s)redacted-url.*\[redacted\].*ConvertTo-Json'; Text=$windows11Acceptance },
+  @{ Name="VLC plugin dependency audit reads PE imports using dumpbin"; Pattern='(?s)\$Dumpbin /nologo /dependents.*Image has the following dependencies'; Text=$vlcImportAudit },
   @{ Name="VLC plugin dependency audit classifies staged, API-set, Windows system and unresolved imports"; Pattern='(?s)windows-api-set.*windows-system.*unresolved'; Text=$vlcImportAudit },
   @{ Name="Native CI runs the VLC plugin PE import audit"; Pattern='Audit-VlcPluginImports\.ps1.*VLC-PLUGIN-PE-DEPENDENCIES\.json'; Text=$workflow },
+  @{ Name="Native CI generates an ffprobe-verified HEVC Main10 10-bit sample"; Pattern='(?s)hevc-main10-test\.mkv.*-profile:v main10.*-pix_fmt yuv420p10le.*ffprobe\.exe.*profile=Main 10.*pix_fmt=yuv420p10le'; Text=$workflow },
+  @{ Name="Native CI software-decodes HEVC Main and Main10 samples"; Pattern='(?s)Verify VLC HLS and HEVC software decoding.*avcodec-hw=none.*INFINITY_HEVC_TEST.*avcodec-hw=none.*INFINITY_HEVC_MAIN10_TEST.*HEVC Main10 10-bit'; Text=$workflow },
   @{ Name="Native CI uploads the PE dependency map with the licensing audit"; Pattern='VLC-PLUGIN-PE-DEPENDENCIES\.json'; Text=$workflow },
   @{ Name="Installer only allows x64-compatible Windows"; Pattern='ArchitecturesAllowed=x64compatible'; Text=$installer },
   @{ Name="Installer enables 64-bit mode on x64-compatible Windows"; Pattern='ArchitecturesInstallIn64BitMode=x64compatible'; Text=$installer },
@@ -36,9 +64,17 @@ $checks = @(
   @{ Name="Remote M3U relative paths use validated final redirect URL"; Pattern='(?s)importM3uUrl.*reply->url\(\).*finalUrl.*finalScheme.*importM3uText\(body,finalUrl'; Text=$main },
   @{ Name="Profile playlist tvg-id persistence"; Pattern='tvgId'; Text=$main },
   @{ Name="XMLTV to M3U channel mapping"; Pattern='matchXmltvChannels'; Text=$main },
-  @{ Name="XMLTV timestamps use the strict UTC timezone parser"; Pattern='parseXmltvTime=.*XmltvTimeParser::parseUtc'; Text=$main },
+  @{ Name="XMLTV programme start and stop use the strict UTC timezone parser"; Pattern='(?s)XmltvTimeParser::parseUtc.*XmltvTimeParser::parseUtc'; Text=$xmltvFeed },
   @{ Name="XMLTV timezone parser validates full timestamp and offset ranges"; Pattern='(?s)QDateTime parseUtc.*QDateTime::fromString.*Qt::UTC.*hours > 23.*minutes > 59'; Text=$xmltvTime },
   @{ Name="XMLTV timezone parser regression tests are registered with CTest"; Pattern='add_test\(NAME XmltvTimeParserTests COMMAND XmltvTimeParserTests\)'; Text=$cmake },
+  @{ Name="XMLTV feed parser uses strict UTC timestamp conversion"; Pattern='XmltvTimeParser::parseUtc'; Text=$xmltvFeed },
+  @{ Name="XMLTV feed parser caps document size, entity expansion and programme count"; Pattern='(?s)xmlData\.size\(\) > 25.*maximumProgrammes < 1.*setEntityExpansionLimit\(256\).*result\.programmes\.size\(\) < maximumProgrammes'; Text=$xmltvFeed },
+  @{ Name="Local XMLTV file and remote URL use the shared feed parser"; Pattern='(?s)importXmltvEpg\(\).*showXmltvEpgData\(data.*importXmltvEpgUrl.*showXmltvEpgData\(data.*XmltvFeedParser::parse'; Text=$main },
+  @{ Name="Remote XMLTV feed accepts HTTP(S) only and rejects credentials/fragments"; Pattern='(?s)importXmltvEpgUrl.*scheme.*http.*https.*userInfo\(\).*fragment\(\)'; Text=$main },
+  @{ Name="Remote XMLTV feed uses a hard deadline, redirect cap, response limit and safe redirect policy"; Pattern='(?s)importXmltvEpgUrl.*setTransferTimeout\(20000\).*setMaximumRedirectsAllowed\(5\).*NoLessSafeRedirectPolicy.*QTimer::singleShot\(20000.*xmltvTimedOut.*25\*1024\*1024.*finalScheme.*userInfo\(\)'; Text=$main },
+  @{ Name="IPTV page exposes a separate remote XMLTV import and refresh control"; Pattern='(?s)XMLTV feed URL.*Import / Refresh EPG URL.*importXmltvEpgUrl'; Text=$main },
+  @{ Name="XMLTV feed parser regression tests are registered with CTest"; Pattern='add_test\(NAME XmltvFeedParserTests COMMAND XmltvFeedParserTests\)'; Text=$cmake },
+  @{ Name="XMLTV feed parser tests cover UTC, entity expansion, DTD, malformed XML and size limits"; Pattern='(?s)XMLTV programme offset should be normalized to UTC.*Malformed XMLTV.*External DTD declarations should be accepted.*Internal entity expansion above.*25 MB'; Text=$xmltvFeedTests },
   @{ Name="EPG matcher regression test registered with CTest"; Pattern='add_test\(NAME EpgChannelMatcherTests'; Text=$cmake },
   @{ Name="XMLTV normalized channel-name fallback"; Pattern='(?s)normalizeChannelName.*playlistPathByName'; Text=$matcher },
   @{ Name="Ambiguous duplicate channel names are not auto-matched"; Pattern='ambiguousPlaylistNames'; Text=$matcher },
@@ -56,11 +92,23 @@ $checks = @(
   @{ Name="Diagnostic redactor CTest target is registered"; Pattern='add_test\(NAME DiagnosticRedactorTests COMMAND DiagnosticRedactorTests\)'; Text=$cmake },
   @{ Name="Audio output device enumeration releases native device list"; Pattern='(?s)libvlc_audio_output_device_enum.*libvlc_audio_output_device_list_release'; Text=$media },
   @{ Name="Audio output device selection is persisted by Settings"; Pattern='audio/outputDevice.*setAudioOutputDevice'; Text=$main },
-  @{ Name="Selected audio output is reapplied when playback opens"; Pattern='m_audioOutputDeviceId.*libvlc_audio_output_device_set'; Text=$media },
+  @{ Name="Track menu refresh preserves active audio, video and subtitle IDs"; Pattern='(?s)void MainWindow::refreshTrackMenus\(\).*currentAudioTrack\(\).*currentVideoTrack\(\).*currentSubtitleTrack\(\).*findData'; Text=$main },
+  @{ Name="IPTV track menus explain when no audio rendition is available"; Pattern='(?s)void MainWindow::refreshTrackMenus\(\).*setEnabled\(!audios\.isEmpty\(\)\).*No audio tracks detected'; Text=$main },
+  @{ Name="Clearing audio output selection requests the system default device"; Pattern='(?s)void MediaController::reapplyAudioOutputDevice.*m_audioOutputDeviceId.isEmpty\(\)\?nullptr:encoded.constData\(\).*libvlc_audio_output_device_set'; Text=$media },
+  @{ Name="Selected audio output is reapplied after VLC reports playback started"; Pattern='(?s)libvlc_MediaPlayerPlaying.*connect\(this.*playbackStarted.*reapplyAudioOutputDevice.*m_audioOutputDeviceId.*libvlc_audio_output_device_set'; Text=$media },
   @{ Name="YouTube resolver carries the separate audio URL to libVLC input-slave"; Pattern='(?s)m_pendingYouTubeAudioUrl=audioStream.*openFile\(videoStream\).*const QString audioSlave=m_pendingYouTubeAudioUrl.*m_media->open\(p,.*audioSlave'; Text=$main },
   @{ Name="libVLC input-slave accepts validated HTTP(S) external audio URL"; Pattern='(?s)if\(!audioSlave.isEmpty\(\)\).*slaveUrl.scheme\(\)==QStringLiteral\("https"\).*slaveUrl.scheme\(\)==QStringLiteral\("http"\).*:input-slave='; Text=$media },
+  @{ Name="Online LRCLIB endpoints are HTTPS and use fixed v1 API paths"; Pattern='(?s)https://lrclib\.net/api/search.*https://lrclib\.net/api/get'; Text=$onlineLyrics },
+  @{ Name="Online lyrics only trust LRCLIB HTTPS origin, default port and no user-info"; Pattern='(?s)isTrustedResponseUrl.*https.*lrclib\.net.*url\.port.*url\.userInfo'; Text=$onlineLyrics },
+  @{ Name="Online lyrics request sets User-Agent, transfer timeout and manual redirects"; Pattern='(?s)makeRequest.*UserAgentHeader.*InfinityPlayer.*setTransferTimeout\(15000\).*ManualRedirectPolicy'; Text=$onlineLyrics },
+  @{ Name="Online lyrics UI validates search and fetch response origins"; Pattern='(?s)makeRequest.*OnlineLyricsClient::isTrustedResponseUrl\(reply->url\(\)\).*OnlineLyricsClient::isTrustedResponseUrl\(reply->url\(\)\)'; Text=$main },
+  @{ Name="Online lyrics request tests reject HTTP, lookalike hosts, user-info and non-standard ports"; Pattern='(?s)isTrustedResponseUrl.*http://lrclib\.net.*lrclib\.net\.evil\.example.*evil\.example@lrclib\.net.*lrclib\.net:8443'; Text=$onlineLyricsTests },
+  @{ Name="Online lyrics request tests cover User-Agent, timeout and redirect policy"; Pattern='(?s)UserAgentHeader.*transferTimeout\(\).*ManualRedirectPolicy'; Text=$onlineLyricsTests },
+  @{ Name="Online lyrics regression target links Qt Network"; Pattern='OnlineLyricsClientTests PRIVATE Qt6::Core Qt6::Network'; Text=$cmake },
   @{ Name="LRC sidecar loading"; Pattern='\.lrc'; Text=$main },
   @{ Name="Synchronized lyric timeline"; Pattern='refreshSynchronizedLyrics'; Text=$main },
+  @{ Name="Now Playing has one streaming CC toggle separate from offline subtitle loading"; Pattern='(?s)m_onlineCcButton=new QPushButton\(tr\("CC"\).*Toggle YouTube captions.*embedded captions for online IPTV streams.*fetchYouTubeSubtitles'; Text=$main },
+  @{ Name="Streaming CC enables for YouTube and IPTV embedded tracks but not offline media"; Pattern='(?s)void MainWindow::refreshTrackMenus.*m_onlineCcButton->setEnabled\(youtube\|\|\(onlineStream&&!subtitles\.isEmpty\(\)\)\).*selectedSubtitle'; Text=$main },
   @{ Name="Now Playing exposes manual synchronized LRC selection"; Pattern='(?s)m_lyricsLabel=new QLabel.*Load lyrics….*chooseLyricsFile'; Text=$main },
   @{ Name="External lyrics loader is bounded, UTF-8 aware and uses the shared parser"; Pattern='(?s)void MainWindow::loadLyricsFile.*setTextFormat\(Qt::PlainText\).*2\*1024\*1024.*QChar::ByteOrderMark.*LyricsParser::parseTimedLyrics'; Text=$main },
   @{ Name="Manual lyrics chooser supports LRC, SRT, WebVTT and text"; Pattern='(?s)Load lyrics.*SubRip.*WebVTT.*Text lyrics'; Text=$main },
@@ -72,6 +120,12 @@ $checks = @(
   @{ Name="Sidecar and embedded artwork use bounded image decoding"; Pattern='(?s)loadNowPlayingMetadata.*8\*1024\*1024.*boundedImageIcon.*loadEmbeddedArtwork'; Text=$main },
   @{ Name="Embedded artwork rejects remote URLs and restricts local files to VLC cache roots"; Pattern='(?s)Do not fetch remote artwork.*isWithinAllowedDirectories\(localPath,allowedArtworkRoots\)'; Text=$main },
   @{ Name="Local album artwork candidates"; Pattern='cover\.jpg'; Text=$main },
+  @{ Name="LibraryStore records and ranks profile-scoped per-track play counts"; Pattern='(?s)void LibraryStore::recordPlayback.*playCounts.*lastPlayedUtc.*QStringList LibraryStore::mostPlayedItems.*stable_sort'; Text=$store },
+  @{ Name="Profile backup validates bounded playback-count records"; Pattern='(?s)playCounts.*uniquePlayCountLocations.*lastPlayedUtc.*9007199254740991'; Text=$store },
+  @{ Name="Actual Playing event records per-track playback count exactly once"; Pattern='(?s)connect\(m_media,&MediaController::playbackStarted.*m_currentPlaybackCounted.*m_media->isPlaying\(\).*m_currentPlaybackCounted=true.*recordPlayback\(m_currentMediaLocation\)'; Text=$main },
+  @{ Name="Home Most played rail displays persisted play counts"; Pattern='(?s)Most played.*homeMostPlayed.*mostPlayedItems\(100\).*playbackCount\(path\)'; Text=$main },
+  @{ Name="Daily Mix includes Most played tracks before favourite and recent sources"; Pattern='(?s)void MainWindow::playDailyMix.*mostPlayedItems\(12\).*favouriteItems\(\).*historyItems\(\).*libraryItems\(\)'; Text=$main },
+  @{ Name="Home Daily Mix and Continue cards are separate feature cards"; Pattern='(?s)homeDailyMix->setText\(tr\("Play Daily Mix"\)\).*homeFeatureDailyMix.*homeFeatureResume.*Continue listening / watching'; Text=$main },
   @{ Name="Dedicated Recently Played page"; Pattern='makeMediaListPage\(tr\("Recently Played"\)'; Text=$main },
   @{ Name="Dedicated Favourites page"; Pattern='makeMediaListPage\(tr\("Favourites"\)'; Text=$main },
   @{ Name="Library list favourite action"; Pattern='Add / remove Favourite'; Text=$main },
@@ -109,11 +163,20 @@ $checks = @(
   @{ Name="Master Search displays result count and empty state"; Pattern='(?s)resultsLabel->setText.*emptyState->setVisible\(empty\)'; Text=$main },
   @{ Name="Master Search exposes exclusive All/Audio/Video/Other/Playlists/Artists & Albums pill filters"; Pattern='(?s)typeChipGroup->setExclusive\(true\).*chipOptions.*"All".*"Audio".*"Video".*"Other".*"Playlists".*"Artists & Albums".*QPushButton:checked'; Text=$main },
   @{ Name="Artists & Albums Search uses indexed metadata groups rather than filename placeholders"; Pattern='(?s)kind==QStringLiteral\("artists"\).*ensureMediaTagIndex\(accepted\).*tags\.artist.*tags\.album.*tag-group'; Text=$main },
+  @{ Name="Audio Library exposes Tracks, Artists and Albums browse modes"; Pattern='(?s)Audio Library.*audioBrowseFilter.*addItem\(tr\("Tracks"\),"tracks"\).*addItem\(tr\("Artists"\),"artists"\).*addItem\(tr\("Albums"\),"albums"\)'; Text=$main },
+  @{ Name="Audio Library Artists and Albums use the folder-filtered local audio tag index"; Pattern='(?s)audioGrid&&audioBrowse!=QStringLiteral\("tracks"\).*MediaLibraryQuery::filterItems\(accepted.*QStringLiteral\("audio"\).*ensureMediaTagIndex\(audioCandidates\).*m_mediaTagIndex\.value\(path\).*tag-group'; Text=$main },
+  @{ Name="Audio browse selector refreshes the page when its mode changes"; Pattern='audioBrowseFilter.*currentIndexChanged.*\[refresh\]'; Text=$main },
   @{ Name="Artist/album tag indexing runs asynchronously and is profile scoped"; Pattern='(?s)void MainWindow::ensureMediaTagIndex.*m_mediaTagStamps.*QtConcurrent::run\(\[pending\].*MediaTagReader::readLocalFile'; Text=$main },
   @{ Name="Artist/album groups can be queued and played"; Pattern='(?s)void MainWindow::showMediaTagGroup.*addPlaylistEntry\(path,title,group\).*playPlaylistRow\(firstAdded\)'; Text=$main },
   @{ Name="Native media tag reader parses ID3v2 title/artist/album frames"; Pattern='(?s)TIT2.*TT2.*TPE1.*TP1.*TALB.*TAL'; Text=$tagReader },
   @{ Name="Native media tag reader parses FLAC Vorbis comments"; Pattern='(?s)parseFlacComments.*TITLE.*ARTIST.*ALBUM'; Text=$tagReader },
   @{ Name="Native media tag reader parses MP4 text metadata atoms"; Pattern='(?s)void parseMp4Item.*dataType == 1 \|\| dataType == 2.*QByteArrayLiteral\("nam"\).*QByteArrayLiteral\("ART"\).*QByteArrayLiteral\("alb"\).*void parseMp4Boxes'; Text=$tagReader },
+  @{ Name="Native media tag reader extracts bounded ID3 APIC FLAC PICTURE and MP4 covr artwork"; Pattern='(?s)parseId3PictureFrame.*APIC.*readFlacArtwork.*blockType == 6.*parseMp4CoverAtom.*QByteArrayLiteral\("covr"\).*readMp4Artwork.*readEmbeddedArtwork'; Text=$tagReader },
+  @{ Name="Artist and album views use a shared case-folded, duplicate-safe grouping helper"; Pattern='(?s)groupLocalFiles.*toCaseFolded\(\).*toCaseFolded\(\).*!it->paths.contains\(path\).*GroupMode::ArtistsAndAlbums'; Text=$tagReader },
+  @{ Name="Master Search and Audio Library share the same grouping helper"; Pattern='(?s)groupLocalFiles\(matchingPaths.*GroupMode::Artist.*GroupMode::Album.*groupLocalFiles\(matchingPaths.*GroupMode::ArtistsAndAlbums'; Text=$main },
+  @{ Name="Audio Library Artist and Album cards render bounded representative embedded or sidecar artwork"; Pattern='(?s)audioBrowse==QStringLiteral\("artists"\).*groupLocalFiles.*localMediaArtworkIcon\(group.paths.first\(\),QSize\(64,64\)\).*item->setIcon\(groupArtwork\)'; Text=$main },
+  @{ Name="Master Search Artists and Albums cards render bounded representative artwork"; Pattern='(?s)GroupMode::ArtistsAndAlbums\).*localMediaArtworkIcon\(group.paths.first\(\),QSize\(64,64\)\).*item->setIcon\(groupArtwork\)'; Text=$main },
+  @{ Name="Grouping regression tests cover duplicate paths, artist casing and albums by different artists"; Pattern='(?s)groupLocalFiles.*case-only names and duplicate paths.*Same-name albums by different artists.*Combined artist/album grouping'; Text=$mediaTagTests },
   @{ Name="MediaTagReader regression test registered with CTest"; Pattern='add_test\(NAME MediaTagReaderTests COMMAND MediaTagReaderTests\)'; Text=$cmake },
   @{ Name="MediaTagReader test covers ID3v2.4 Unicode and large FLAC picture blocks"; Pattern='(?s)makeId3V24Utf16.*Björk Artist.*makeFlacWithLargePicture.*8 \* 1024 \* 1024'; Text=(Get-Content (Join-Path $SourceRoot "tests/MediaTagReaderTests.cpp") -Raw) },
   @{ Name="Saved Playlists filter searches active-profile Audio and Video playlist names"; Pattern='(?s)currentData\(\)\.toString\(\)==QStringLiteral\("playlists"\).*savedPlaylistNames\(video\).*loadNamedPlaylist'; Text=$main },
@@ -151,10 +214,20 @@ $checks = @(
   @{ Name="Profile-scoped saved playlist persistence"; Pattern='(?s)saveNamedPlaylist.*writeSavedPlaylists'; Text=$store },
   @{ Name="Saved playlist rename and delete"; Pattern='(?s)renameNamedPlaylist.*deleteNamedPlaylist'; Text=$store },
   @{ Name="Saved playlist UI queue save/load"; Pattern='(?s)saveQueueAsNamedPlaylist.*loadNamedPlaylist'; Text=$main },
-  @{ Name="Home shows profile saved playlists"; Pattern='homeSavedPlaylists.*savedPlaylistNames'; Text=$main },
-  @{ Name="Home mood shortcuts apply built-in EQ presets"; Pattern='(?s)homeMoods.*applyMusicPreset\(mood\.second\)'; Text=$main },
+  @{ Name="Home shows profile saved playlists"; Pattern='(?s)homeSavedPlaylists.*savedPlaylistNames'; Text=$main },
+  @{ Name="Home mood chips share the saved-playlist rail and apply EQ presets"; Pattern='(?s)homeMoods.*moodChip.*homeSavedPlaylists,&QListWidget::itemClicked.*action==QStringLiteral\("mood"\).*applyMusicPreset\(preset\)'; Text=$main },
   @{ Name="Daily Mix is audio-only and randomized"; Pattern='(?s)playDailyMix.*audioExtensions.*QRandomGenerator.*playPlaylistRow\(0\)'; Text=$main },
   @{ Name="Home Continue tile reads persisted playback state"; Pattern='(?s)Continue Listening.*resume/positionMs'; Text=$main },
+  @{ Name="Home Daily Mix uses a dynamic 2x2 local artwork mosaic"; Pattern='(?s)homeDailyMixArtwork.*homeDailyArtTiles.*appendDailyArtwork.*localMediaArtworkIcon.*tile->setPixmap'; Text=$main },
+  @{ Name="Home Continue card shows saved resume progress and bounded local artwork"; Pattern='(?s)homeResumeArtwork.*homeResumeSummary.*homeArtworkCount<8.*localMediaArtworkIcon\(resumeFile,QSize\(128,128\)\).*homeResumeArtwork->setPixmap'; Text=$main },
+  @{ Name="Home Continue card renders saved playback progress"; Pattern='(?s)homeResumeProgress.*setRange\(0,1000\).*resumePosition.*resumeDuration.*homeResumeProgress->setValue.*homeResumeProgress->setVisible\(true\)'; Text=$main },
+  @{ Name="Home recent sections are vertically stacked in HTML order"; Pattern='(?s)auto \*homeLists=new QVBoxLayout.*homeLists->addLayout\(addedColumn\);homeLists->addLayout\(recentColumn\);homeLayout->addLayout\(homeLists'; Text=$main },
+  @{ Name="Home Import section follows Recently Played and wires file folder and play-all actions"; Pattern='(?s)homeRecentlyPlayed.*homeImportTitle.*Add File.*Add Folder.*Play All Audio.*addFolderToLibrary.*playAllAudio'; Text=$main },
+  @{ Name="Home playlist and imported-folder rails use valid shared themed list styles"; Pattern='(?s)QListWidget#homePlaylistCards,QListWidget#homeImportedFolders.*QListWidget#homeRecentlyAdded::item,QListWidget#homePlaylistCards::item,QListWidget#homeImportedFolders::item'; Text=$main },
+  @{ Name="Home lists active-profile imported folders and refreshes after folder management"; Pattern='(?s)refreshHomeFolders.*library/folders.*importedFolders.*homeFoldersManager.*manageLibraryFolders.*QTimer::singleShot\(0,this,refreshHomeFolders\).*refreshHomeFolders\(\)'; Text=$main },
+  @{ Name="Home has a separate horizontal saved-playlist chip rail with type icons and single-click loading"; Pattern='(?s)homePlaylistCards.*setViewMode\(QListView::ListMode\).*setFlow\(QListView::LeftToRight\).*savedPlaylistNames.*QStyle::SP_MediaPlay.*itemClicked.*loadNamedPlaylist'; Text=$main },
+  @{ Name="Home saved playlists appear as horizontal single-click chips"; Pattern='(?s)Your Saved Playlists.*homeSavedPlaylists->setFlow\(QListView::LeftToRight\).*homeSavedPlaylists->setWrapping\(false\).*homeSavedPlaylists,&QListWidget::itemClicked'; Text=$main },
+  @{ Name="Home rail exposes a Create Playlist chip"; Pattern='(?s)createPlaylistChip.*QStringLiteral\("create"\).*createNamedPlaylist\(\)'; Text=$main },
   @{ Name="Home local artwork uses bounded image reads"; Pattern='(?s)localMediaArtworkIcon.*8 \* 1024 \* 1024.*QImageReader.*20000000'; Text=$main },
   @{ Name="Home artwork decoding count is capped per refresh"; Pattern='homeArtworkCount<8'; Text=$main },
   @{ Name="Home page is scrollable and recently-added media uses a horizontal artwork rail"; Pattern='(?s)homePage=new QScrollArea.*homePage->setWidgetResizable\(true\).*homeAdded->setViewMode\(QListView::IconMode\).*homeAdded->setWrapping\(false\).*homePage->setWidget\(homeContent\)'; Text=$main },
@@ -170,7 +243,7 @@ $checks = @(
   @{ Name="libVLC HLS elementary-stream events refresh available audio tracks"; Pattern='(?s)libvlc_MediaPlayerESAdded.*libvlc_MediaPlayerESDeleted.*tracksChanged'; Text=$media },
   @{ Name="Native player refreshes audio menus after elementary-stream changes"; Pattern='connect\(m_media,&MediaController::tracksChanged,this,&MainWindow::refreshTrackMenus\)'; Text=$main },
   @{ Name="Native audio selector forwards the selected stream ID to libVLC"; Pattern='(?s)connect\(m_audioTracks,qOverload<int>\(&QComboBox::activated\),this,\[this\]\(int i\)\{if\(i>=0\)m_media->selectAudioTrack\(m_audioTracks->itemData\(i\)\.toInt\(\)\);\}\)'; Text=$main },
-  @{ Name="Native audio selector is populated from libVLC audio stream descriptions"; Pattern='(?s)m_audioTracks->clear\(\).*m_media->audioTracks\(\).*m_audioTracks->addItem'; Text=$main },
+  @{ Name="Native audio selector is populated from libVLC audio stream descriptions"; Pattern='(?s)void MainWindow::refreshTrackMenus\(\).*m_media->audioTracks\(\).*m_audioTracks->addItem'; Text=$main },
   @{ Name="Reconnect retries the same HLS location"; Pattern='(?s)m_reconnectTimer.*endsWith\(QStringLiteral\("\.m3u8"\)\).*m_media->open\(location\)'; Text=$main },
   @{ Name="Manual Stop cancels HLS reconnect"; Pattern='(?s)barStop.*m_reconnectTimer->stop\(\).*m_media->stop\(\)'; Text=$main },
   @{ Name="Manual Stop suppresses delayed reconnect errors"; Pattern='barStop.*m_reconnectSuppressed=true'; Text=$main },
@@ -189,15 +262,15 @@ $checks = @(
   @{ Name="Playlist tvg-id editor"; Pattern='TVG ID \(XMLTV match\)'; Text=$main },
   @{ Name="Playlist metadata persistence"; Pattern='m_playlistTvgIds\[row\]=tvgId->text\(\)\.trimmed\(\).*savePlaylist\(\)'; Text=$main },
   @{ Name="Named audio/video playlist save and CRUD UI"; Pattern='(?s)saveQueueAsNamedPlaylist.*loadNamedPlaylist.*renameNamedPlaylist.*deleteNamedPlaylist'; Text=$main },
-  @{ Name="Saved playlists quick access on Home"; Pattern='Saved Playlists.*homeSavedPlaylists.*loadNamedPlaylist'; Text=$main },
-  @{ Name="Dedicated Playlists navigation and page mapping"; Pattern='(?s)savedPlaylistsPage.*navigation->addItem\(tr\("Playlists"\)\).*pageMap\[\]=\{1,2,3,4,5,0,6,7,8,9,10,11,12,13\}'; Text=$main },
+  @{ Name="Saved playlists quick access on Home"; Pattern='(?s)Saved Playlists.*homeSavedPlaylists.*m_library\.savedPlaylistNames.*connect\(homeSavedPlaylists.*loadNamedPlaylist'; Text=$main },
+  @{ Name="Dedicated Playlists navigation and page mapping"; Pattern='(?s)savedPlaylistsPage.*navigation->addItem\(tr\("Playlists"\)\).*pageMap\[\]=\{1,2,3,4,5,0,6,7,8,9,10,10,11,12\}'; Text=$main },
   @{ Name="Dedicated Playlists page supports queue actions"; Pattern='(?s)Saved Playlists.*Load.*Save current queue.*Rename.*Delete'; Text=$main },
   @{ Name="Saved playlist M3U8 export button is wired"; Pattern='(?s)savedPlaylistExport.*Export M3U8.*exportNamedPlaylist'; Text=$main },
   @{ Name="Saving existing playlist confirms case-insensitive replacement"; Pattern='(?s)saveQueueAsNamedPlaylist.*savedPlaylistNames.*compare.*Replace saved playlist.*saveNamedPlaylist.*overwrite'; Text=$main },
   @{ Name="Saved playlist M3U8 export preserves EXTINF metadata"; Pattern='(?s)exportNamedPlaylist.*savedPlaylistEntries.*QSaveFile.*#EXTM3U.*group-title.*tvg-logo.*tvg-id.*file.commit'; Text=$main },
   @{ Name="Saved playlist export strips URL line breaks"; Pattern='(?s)exportNamedPlaylist.*url.remove.*QLatin1Char'; Text=$main },
   @{ Name="Dedicated Playlists page filters by type and name"; Pattern='(?s)savedPlaylistType.*savedPlaylistSearch.*savedPlaylistNames'; Text=$main },
-  @{ Name="Dedicated Playlists navigation and page mapping"; Pattern='(?s)savedPlaylistsPage.*navigation->addItem\(tr\("Playlists"\)\).*pageMap\[\]=\{1,2,3,4,5,0,6,7,8,9,10,11,12,13\}'; Text=$main },
+  @{ Name="Dedicated Playlists navigation and page mapping"; Pattern='(?s)savedPlaylistsPage.*navigation->addItem\(tr\("Playlists"\)\).*pageMap\[\]=\{1,2,3,4,5,0,6,7,8,9,10,10,11,12\}'; Text=$main },
   @{ Name="Dedicated Playlists page supports queue actions"; Pattern='(?s)Saved Playlists.*Load.*Save current queue.*Rename.*Delete'; Text=$main },
   @{ Name="Dedicated Playlists page filters by type and name"; Pattern='(?s)savedPlaylistType.*savedPlaylistSearch.*savedPlaylistNames'; Text=$main },
   @{ Name="Profile-scoped audio/video playlist persistence"; Pattern='(?s)savedPlaylistNames.*saveNamedPlaylist.*deleteNamedPlaylist'; Text=(Get-Content (Join-Path $SourceRoot "src/LibraryStore.cpp") -Raw) },
@@ -211,7 +284,45 @@ $checks = @(
   @{ Name="Custom EQ presets retain preamp and bands"; Pattern='(?s)audio/customEqPresets.*preamp.*bands'; Text=$main },
   @{ Name="Persistent playlist shuffle preference"; Pattern='playlist/shuffle'; Text=$main },
   @{ Name="Randomized next-item selection"; Pattern='QRandomGenerator::global\(\)->bounded'; Text=$main },
-  @{ Name="Shuffle advances to a different queue item"; Pattern='m_shufflePlaylist&&m_playlistPaths.size\(\)>1'; Text=$main }
+  @{ Name="Shuffle advances to a different queue item"; Pattern='m_shufflePlaylist&&m_playlistPaths.size\(\)>1'; Text=$main },
+  @{ Name="Companion accent colour is persisted"; Pattern='appearance/customAccentCompanion'; Text=$main },
+  @{ Name="Secondary background surface colour is persisted"; Pattern='appearance/customBackgroundSurface'; Text=$main },
+  @{ Name="Motion animation supports full subtle and off modes"; Pattern='appearance/motion'; Text=$main },
+  @{ Name="Motion mode powers native animated waveform seek sliders"; Pattern='class WaveSeekSlider'; Text=$main },
+  @{ Name="UI click sound has a saved user toggle"; Pattern='appearance/uiClickSound'; Text=$main },
+  @{ Name="UI click feedback uses native byte-buffer audio playback without wide-string pointer conversion"; Pattern='PlaySoundA\(reinterpret_cast<LPCSTR>\(wave.constData\(\)\),nullptr,SND_MEMORY'; Text=$main },
+  @{ Name="Sub-bass boost is persisted"; Pattern='audio/subBassBoostDb'; Text=$main },
+  @{ Name="Sub-bass boost modifies the libVLC 60 Hz equalizer band"; Pattern='m_equalizerBaseBands\[0\].*m_subBassBoostDb'; Text=$media },
+  @{ Name="Pitch preservation preference selects VLC audio time stretch"; Pattern='--audio-time-stretch'; Text=$media },
+  @{ Name="Pitch preservation setting is saved"; Pattern='audio/preservePitch'; Text=$main },
+  @{ Name="Video brightness uses libVLC adjustment API"; Pattern='libvlc_video_set_adjust_float'; Text=$media },
+  @{ Name="Video player supports horizontal seek gestures"; Pattern='m_gestureMode==QStringLiteral\("seek"\)'; Text=$main },
+  @{ Name="Video player supports brightness and volume swipes"; Pattern='(?s)m_gestureMode==QStringLiteral\("volume"\).*m_gestureMode==QStringLiteral\("brightness"\)'; Text=$main },
+  @{ Name="Video player wheel gesture changes volume"; Pattern='(?s)QEvent::Wheel.*setMasterVolume'; Text=$main },
+  @{ Name="Video player displays a transient gesture HUD"; Pattern='showGestureHud\(const QString &message\)'; Text=$main },
+  @{ Name="Player shortcuts include volume mute and brightness"; Pattern='(?s)Ctrl\+Up.*Ctrl\+Down.*Qt::Key_M.*Qt::Key_E.*Qt::Key_G'; Text=$main },
+  @{ Name="Accent hue harmony generates a saved custom colour pair"; Pattern='(?s)QColor::fromHsv.*appearance/customAccentCompanion'; Text=$main },
+  @{ Name="Background hue harmony generates a saved gradient pair"; Pattern='appearance/backgroundHue.*appearance/customBackgroundSurface'; Text=$main },
+  @{ Name="Custom background pair is rendered as a Qt linear gradient"; Pattern='qlineargradient\(x1:0,y1:0,x2:1,y2:1'; Text=$main },
+  @{ Name="Remember recent media preference gates history writes"; Pattern='(?s)privacy/rememberRecent.*m_library\.addToHistory'; Text=$main },
+  @{ Name="Profile activity clear removes history favourites and play counts"; Pattern='clearPersonalActivity'; Text=(Get-Content (Join-Path $SourceRoot "src/LibraryStore.cpp") -Raw) },
+  @{ Name="Privacy settings warn that source media is not deleted"; Pattern='Your Library files and original media will not be deleted'; Text=$main },
+  @{ Name="Storage summary measures app-owned data only"; Pattern='QStandardPaths::AppDataLocation.*QDirIterator'; Text=$main },
+  @{ Name="Main transport exposes ten-second backward and forward seek"; Pattern='barBack10.*barForward10'; Text=$main },
+  @{ Name="Mini player exposes previous next and ten-second seek"; Pattern='auto \*previous=.*auto \*next='; Text=$main },
+  @{ Name="Mini player volume stays synchronized and is unregistered on close"; Pattern='(?s)m_volumeSliders\.append\(miniVolume\).*m_volumeSliders\.removeAll\(miniVolume\)'; Text=$main },
+  @{ Name="Native video surface is hosted inside a clipped viewport"; Pattern='(?s)m_videoViewport=new QWidget\(root\).*m_videoSurface=new QWidget\(m_videoViewport\)'; Text=$main },
+  @{ Name="Independent four-edge stretch values are loaded and clamped"; Pattern='(?s)video/stretch/t.*video/stretch/b.*video/stretch/l.*video/stretch/r'; Text=$main },
+  @{ Name="Four-edge transform changes native video surface geometry"; Pattern='m_videoSurface->setGeometry\(geometry\)'; Text=$main },
+  @{ Name="Four-edge stretch panel supports 0.1 percent precision"; Pattern='slider->setRange\(-500,1000\).*slider->setSingleStep\(1\)'; Text=$main },
+  @{ Name="Four-edge reset restores zoom and every edge"; Pattern='video/stretch/.*zoom->setValue\(0\).*applyVideoTransform'; Text=$main },
+  @{ Name="Gesture coordinates are mapped to the clipped video viewport"; Pattern='mapTo\(m_videoViewport'; Text=$main },
+  @{ Name="Zoom changes use the native viewport transform"; Pattern='(?s)void MainWindow::applyVideoZoom\(int value\).*applyVideoTransform'; Text=$main },
+  @{ Name="MainWindow delegates video geometry to the tested transform helper"; Pattern='VideoViewportTransform::geometry'; Text=$main },
+  @{ Name="Video viewport transform clamps zoom and four independent edges"; Pattern='(?s)qBound<qreal>\(0.5.*qBound<qreal>\(-50.0'; Text=$videoTransform },
+  @{ Name="Video viewport transform prevents zero-sized geometry"; Pattern='(?s)viewport.width\(\) <= 0.*return \{\}'; Text=$videoTransform },
+  @{ Name="Video viewport transform tests cover zoom edges clamping and empty bounds"; Pattern='(?s)default fit.*2x zoom.*left-edge stretch.*asymmetric horizontal stretch.*clamped.*empty viewport'; Text=$videoTransformTests },
+  @{ Name="Video viewport transform regression test is registered in CTest"; Pattern='(?s)VideoViewportTransformTests.*add_test\(NAME VideoViewportTransformTests'; Text=$cmake }
 )
 $failed = @()
 foreach ($check in $checks) {
@@ -219,4 +330,12 @@ foreach ($check in $checks) {
   else { Write-Host "PASS: $($check.Name)" }
 }
 if ($failed.Count -gt 0) { throw "$($failed.Count) native feature contract checks failed." }
+$acceptancePath = Join-Path $SourceRoot "scripts/Invoke-Windows11Acceptance.ps1"
+$acceptanceTokens = $null
+$acceptanceParseErrors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile($acceptancePath, [ref]$acceptanceTokens, [ref]$acceptanceParseErrors)
+if ($acceptanceParseErrors.Count -gt 0) { throw "Windows 11 acceptance script has PowerShell syntax errors: $($acceptanceParseErrors -join "; ")" }
+Write-Host "PASS: Windows 11 acceptance script parses with PowerShell."
+if ($main -match '\b(homeStats|libraryCount|historyCount|favouriteCount)\b') { throw "Home must not add a separate Library/History/Favourites stats row absent from the original HTML Home." }
+Write-Host "PASS: Home does not add an extra Library/History/Favourites stats row."
 Write-Host "All native feature contract checks passed."

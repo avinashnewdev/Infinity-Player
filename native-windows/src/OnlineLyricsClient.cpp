@@ -6,8 +6,13 @@
 #include <QJsonParseError>
 #include <QUrlQuery>
 
+#include <cmath>
+
 namespace OnlineLyricsClient {
 namespace {
+
+// JSON numbers are IEEE-754 doubles; keep IDs within the exact integer range.
+constexpr qint64 kMaxSafeJsonInteger = 9007199254740991LL;
 
 void setError(QString *target, const QString &message)
 {
@@ -23,6 +28,29 @@ QString firstNonEmpty(const QJsonObject &object, const QString &primary, const Q
 
 } // namespace
 
+bool isTrustedResponseUrl(const QUrl &url)
+{
+    return url.isValid()
+        && url.scheme().compare(QStringLiteral("https"), Qt::CaseInsensitive) == 0
+        && url.host().compare(QStringLiteral("lrclib.net"), Qt::CaseInsensitive) == 0
+        && (url.port(-1) == -1 || url.port(-1) == 443)
+        && url.userInfo().isEmpty()
+        && url.fragment().isEmpty();
+}
+
+QNetworkRequest makeRequest(const QUrl &url)
+{
+    if (!isTrustedResponseUrl(url))
+        return {};
+    QNetworkRequest request(url);
+    request.setHeader(QNetworkRequest::UserAgentHeader,
+        QStringLiteral("InfinityPlayer/0.1.0 (https://github.com/avinashnewdev/Infinity-Player)"));
+    request.setTransferTimeout(15000);
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                         QNetworkRequest::ManualRedirectPolicy);
+    return request;
+}
+
 QUrl searchUrl(const QString &query)
 {
     QUrl url(QStringLiteral("https://lrclib.net/api/search"));
@@ -34,7 +62,7 @@ QUrl searchUrl(const QString &query)
 
 QUrl lyricsUrl(qint64 id)
 {
-    if (id <= 0)
+    if (id <= 0 || id > kMaxSafeJsonInteger)
         return {};
     return QUrl(QStringLiteral("https://lrclib.net/api/get/%1").arg(id));
 }
@@ -64,12 +92,15 @@ QVector<OnlineLyricSearchResult> parseSearchResults(const QByteArray &json, QStr
             continue;
         const QJsonObject object = value.toObject();
         const QJsonValue idValue = object.value(QStringLiteral("id"));
-        if (!idValue.isDouble() || idValue.toDouble() <= 0.0
+        const double numericId = idValue.toDouble();
+        if (!idValue.isDouble() || !std::isfinite(numericId) || numericId <= 0.0
+            || std::floor(numericId) != numericId
+            || numericId > static_cast<double>(kMaxSafeJsonInteger)
             || object.value(QStringLiteral("instrumental")).toBool())
             continue;
 
         OnlineLyricSearchResult result;
-        result.id = static_cast<qint64>(idValue.toDouble());
+        result.id = static_cast<qint64>(numericId);
         result.trackName = firstNonEmpty(object, QStringLiteral("trackName"), QStringLiteral("name"));
         result.artistName = object.value(QStringLiteral("artistName")).toString().trimmed();
         result.albumName = object.value(QStringLiteral("albumName")).toString().trimmed();

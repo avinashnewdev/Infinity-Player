@@ -21,10 +21,14 @@ public:
     void removeFromLibrary(const QString &location);
     void removeFromHistory(const QString &location);
     void clearHistory();
+    void clearPersonalActivity();
     void removeFavourite(const QString &location);
     void addToLibrary(const QString &location);
     void addManyToLibrary(const QStringList &locations);
     void addToHistory(const QString &location);
+    void recordPlayback(const QString &location);
+    int playbackCount(const QString &location) const;
+    QStringList mostPlayedItems(int limit = 3) const;
     bool isFavourite(const QString &location) const;
     bool toggleFavourite(const QString &location);
     QStringList libraryItems() const;

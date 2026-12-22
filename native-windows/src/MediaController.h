@@ -17,6 +17,7 @@ public:
     QString embeddedArtworkUrl();
     QVector<QPair<QString, QString>> audioOutputDevices() const;
     bool setAudioOutputDevice(const QString &deviceId);
+    void reapplyAudioOutputDevice();
     void setVideoWindow(quintptr nativeWindowId);
     bool open(const QString &location, const QString &httpReferer = QString(), const QString &audioSlave = QString());
     void play(); void pause(); void stop(); void setVolume(int volume);
@@ -25,6 +26,9 @@ public:
     QVector<QPair<int, QString>> audioTracks() const;
     QVector<QPair<int, QString>> subtitleTracks() const;
     QVector<QPair<int, QString>> videoTracks() const;
+    int currentAudioTrack() const;
+    int currentSubtitleTrack() const;
+    int currentVideoTrack() const;
     void selectAudioTrack(int id); void selectSubtitleTrack(int id); void selectVideoTrack(int id);
     bool loadExternalSubtitle(const QString &path);
     void setPlaybackRate(float rate);
@@ -32,6 +36,9 @@ public:
     void setHardwareDecodingEnabled(bool enabled);
     void setNetworkCaching(int milliseconds);
     void setVideoScale(float scale);
+    void setVideoBrightness(int percent);
+    void setSubBassBoost(float gainDb);
+    float subBassBoost() const noexcept { return m_subBassBoostDb; }
     void setAspectRatio(const QString &ratio);
     void setCropGeometry(const QString &geometry);
     int equalizerBandCount() const;
@@ -42,6 +49,7 @@ public:
     float equalizerPreamp() const;
     void resetEqualizer();
 signals:
+    void playbackStarted();
     void playbackEnded();
     void tracksChanged();
     void playbackError(const QString &message);
@@ -51,6 +59,8 @@ private:
     libvlc_instance_t *m_instance = nullptr;
     libvlc_media_player_t *m_player = nullptr;
     libvlc_equalizer_t *m_equalizer = nullptr;
+    QVector<float> m_equalizerBaseBands;
+    float m_subBassBoostDb = 0.0f;
     bool m_equalizerEnabled = false;
     bool m_artworkParseStarted = false;
     QString m_audioOutputDeviceId;

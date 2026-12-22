@@ -7,6 +7,9 @@
 #include <QJsonObject>
 #include <QSaveFile>
 #include <QSet>
+#include <QVector>
+#include <algorithm>
+#include <cmath>
 #include <QStandardPaths>
 #include <QSettings>
 #include <QRegularExpression>
@@ -353,6 +356,30 @@ bool LibraryStore::importProfileBackup(const QString &filePath, const QString &n
         || !validStringArray(libraryObject.value(QStringLiteral("favourites")), 10000))
         return false;
 
+    const QJsonValue playCountsValue = libraryObject.value(QStringLiteral("playCounts"));
+    if (!playCountsValue.isUndefined()) {
+        if (!playCountsValue.isArray() || playCountsValue.toArray().size() > 10000)
+            return false;
+        QSet<QString> uniquePlayCountLocations;
+        for (const QJsonValue &entry : playCountsValue.toArray()) {
+            if (!entry.isObject())
+                return false;
+            const QJsonObject record = entry.toObject();
+            const QJsonValue urlValue = record.value(QStringLiteral("url"));
+            const QJsonValue countValue = record.value(QStringLiteral("count"));
+            const QJsonValue lastPlayedValue = record.value(QStringLiteral("lastPlayedUtc"));
+            const QString location = urlValue.toString();
+            const int count = countValue.toInt(-1);
+            const double lastPlayed = lastPlayedValue.toDouble(-1.0);
+            if (!urlValue.isString() || location.trimmed().isEmpty() || location.size() > 8192
+                || count < 1 || !lastPlayedValue.isDouble() || !std::isfinite(lastPlayed)
+                || lastPlayed < 0.0 || lastPlayed > 9007199254740991.0
+                || std::floor(lastPlayed) != lastPlayed || uniquePlayCountLocations.contains(location))
+                return false;
+            uniquePlayCountLocations.insert(location);
+        }
+    }
+
     const QJsonValue playlistValue = backup.value(QStringLiteral("playlist"));
     if (!playlistValue.isArray() || playlistValue.toArray().size() > 10000)
         return false;
@@ -565,6 +592,85 @@ void LibraryStore::addManyToLibrary(const QStringList &locations) {
     if (changed) writeArray("library", items);
 }
 void LibraryStore::addToHistory(const QString &location) { appendUnique("history", location, 500); }
+void LibraryStore::recordPlayback(const QString &location) {
+    const QString normalized = location.trimmed();
+    if (normalized.isEmpty() || normalized.size() > 8192)
+        return;
+
+    QJsonArray records = readArray(QStringLiteral("playCounts"));
+    int previousCount = 0;
+    for (int index = records.size() - 1; index >= 0; --index) {
+        const QJsonValue value = records.at(index);
+        if (!value.isObject())
+            continue;
+        const QJsonObject record = value.toObject();
+        if (record.value(QStringLiteral("url")).toString() != normalized)
+            continue;
+        previousCount = qMax(previousCount, qMax(0, record.value(QStringLiteral("count")).toInt()));
+        records.removeAt(index);
+    }
+
+    const int nextCount = previousCount >= 2147483647 ? previousCount : previousCount + 1;
+    QJsonObject record;
+    record.insert(QStringLiteral("url"), normalized);
+    record.insert(QStringLiteral("count"), nextCount);
+    record.insert(QStringLiteral("lastPlayedUtc"), QDateTime::currentMSecsSinceEpoch());
+    records.prepend(record);
+    while (records.size() > 10000)
+        records.removeLast();
+    writeArray(QStringLiteral("playCounts"), records);
+}
+int LibraryStore::playbackCount(const QString &location) const {
+    const QString normalized = location.trimmed();
+    if (normalized.isEmpty())
+        return 0;
+    int result = 0;
+    for (const QJsonValue &value : readArray(QStringLiteral("playCounts"))) {
+        if (!value.isObject())
+            continue;
+        const QJsonObject record = value.toObject();
+        if (record.value(QStringLiteral("url")).toString() == normalized)
+            result = qMax(result, qMax(0, record.value(QStringLiteral("count")).toInt()));
+    }
+    return result;
+}
+QStringList LibraryStore::mostPlayedItems(int limit) const {
+    struct PlayCount {
+        QString location;
+        int count = 0;
+        qint64 lastPlayedUtc = 0;
+    };
+    const int maximum = qBound(0, limit, 100);
+    if (maximum == 0)
+        return {};
+
+    QVector<PlayCount> ranked;
+    QSet<QString> seen;
+    for (const QJsonValue &value : readArray(QStringLiteral("playCounts"))) {
+        if (!value.isObject())
+            continue;
+        const QJsonObject record = value.toObject();
+        const QString location = record.value(QStringLiteral("url")).toString();
+        const int count = record.value(QStringLiteral("count")).toInt();
+        if (location.trimmed().isEmpty() || location.size() > 8192 || count < 1 || seen.contains(location))
+            continue;
+        seen.insert(location);
+        ranked.append({location, count, record.value(QStringLiteral("lastPlayedUtc")).toVariant().toLongLong()});
+    }
+
+    std::stable_sort(ranked.begin(), ranked.end(), [](const PlayCount &left, const PlayCount &right) {
+        if (left.count != right.count)
+            return left.count > right.count;
+        if (left.lastPlayedUtc != right.lastPlayedUtc)
+            return left.lastPlayedUtc > right.lastPlayedUtc;
+        return left.location.compare(right.location, Qt::CaseInsensitive) < 0;
+    });
+
+    QStringList result;
+    for (int index = 0; index < ranked.size() && index < maximum; ++index)
+        result.append(ranked.at(index).location);
+    return result;
+}
 bool LibraryStore::isFavourite(const QString &location) const {
     const auto items = favouriteItems();
     return items.contains(location);
@@ -593,7 +699,7 @@ static bool isValidSavedPlaylistName(const QString &name) {
 }
 
 static bool isValidSavedPlaylistEntries(const QJsonArray &entries) {
-    if (entries.isEmpty() || entries.size() > 10000)
+    if (entries.size() > 10000)
         return false;
     for (const QJsonValue &entry : entries) {
         if (entry.isString()) {
@@ -751,6 +857,11 @@ void LibraryStore::removeFromHistory(const QString &location) {
     writeArray("history", items);
 }
 void LibraryStore::clearHistory() { writeArray("history", QJsonArray{}); }
+void LibraryStore::clearPersonalActivity() {
+    writeArray("history", QJsonArray{});
+    writeArray("favourites", QJsonArray{});
+    writeArray("playCounts", QJsonArray{});
+}
 void LibraryStore::removeFavourite(const QString &location) {
     QJsonArray items = readArray("favourites");
     for (int i = items.size() - 1; i >= 0; --i) if (items.at(i).toString() == location) items.removeAt(i);
