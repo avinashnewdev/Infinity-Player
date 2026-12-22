@@ -30,6 +30,18 @@ int main() {
     if (!VideoViewportTransform::geometry(QSize(), 100, 0, 0, 0, 0).isEmpty())
         return fail(7, "an empty viewport should not create a drawable video rectangle");
 
+    if (VideoViewportTransform::displayAspectRatio(QSize(1920, 1080)) != QStringLiteral("16:9"))
+        return fail(8, "16:9 viewport aspect ratio was not reduced correctly");
+
+    if (VideoViewportTransform::displayAspectRatio(QSize(1440, 1080)) != QStringLiteral("4:3"))
+        return fail(9, "4:3 viewport aspect ratio was not reduced correctly");
+
+    if (VideoViewportTransform::displayAspectRatio(QSize(1366, 768)) != QStringLiteral("683:384"))
+        return fail(10, "non-standard viewport aspect ratio was not normalized");
+
+    if (!VideoViewportTransform::displayAspectRatio(QSize()).isEmpty())
+        return fail(11, "an empty viewport should not provide an aspect ratio");
+
     std::puts("VideoViewportTransform tests passed");
     return 0;
 }
