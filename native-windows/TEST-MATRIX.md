@@ -2,6 +2,15 @@
 
 This matrix separates automated build checks from real playback checks. A green compile does not prove a stream has audible audio or that the GPU decoder is active.
 
+## Home UI parity checks
+
+| Test ID | Action | Pass condition | State |
+|---|---|---|---|
+| HOME-01 | Add several local audio tracks with sidecar cover art; mark some as favourites and play some tracks; reopen Home | Daily Mix artwork shows up to four distinct local covers, prioritizes Most Played then Favourites then History then Library, skips duplicates and shows a neutral music glyph when artwork is absent | Source implementation and feature contract added; Windows 11 visual acceptance pending |
+| HOME-02 | Add/remove library media and refresh Home repeatedly | Mosaic updates from current profile data, remains clipped inside the Daily Mix card, and shares the eight-image decode budget with other Home rails | Windows 11 interaction and visual acceptance pending |
+| HOME-03 | Resize the Home page across narrow and wide window sizes and compare with the original HTML Home | Cards and artwork remain legible without horizontal clipping; exact original saved-playlist/mood chip placement and aurora/hover effects are recorded as parity gaps until matched | Not run on target PC |
+
+
 ## Automated CI
 
 | Check | Expected result | Current proof |
