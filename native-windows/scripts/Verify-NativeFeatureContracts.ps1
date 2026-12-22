@@ -30,7 +30,7 @@ $workflow = Get-Content (Join-Path $repoRoot ".github/workflows/native-windows.y
 $windows11Acceptance = Get-Content (Join-Path $SourceRoot "scripts/Invoke-Windows11Acceptance.ps1") -Raw
 $checks = @(
   @{ Name="Software-only decode is passed to each new VLC media with no-hw-dec"; Pattern='(?s)if\(!m_hardwareDecodingEnabled\).*libvlc_media_add_option\(media,":no-hw-dec"\)'; Text=$media },
-  @{ Name="LibVLC instance starts with persisted H.264 and HEVC hardware policy"; Pattern='(?s)QSettings decoderSettings.*video/h264DecodeMode.*video/hevcDecodeMode.*m_hardwareDecodingEnabled=!softwareOnly.*hw-dec.*no-hw-dec.*libvlc_new\(3,args\)'; Text=$media },
+  @{ Name="LibVLC instance starts with persisted H.264 and HEVC hardware policy"; Pattern='(?s)QSettings decoderSettings.*video/h264DecodeMode.*video/hevcDecodeMode.*m_hardwareDecodingEnabled=!softwareOnly.*hw-dec.*no-hw-dec.*libvlc_new\(4,args\)'; Text=$media },
   @{ Name="Decoder setting tells user restart is needed for LibVLC instance policy"; Pattern='(?s)Restart Infinity Player after changing these preferences.*shared libVLC instance policy'; Text=$main },
   @{ Name="Settings has separate General and Video Decoder tabs"; Pattern='(?s)settingsTabs.*addTab\(generalSettingsPage,tr\("General"\)\).*addTab\(decoderSettingsPage,tr\("Video Decoder"\)\)'; Text=$main },
   @{ Name="Settings mirrors original General, Music and Profile tabs and retains Video Decoder"; Pattern='(?s)addTab\(generalSettingsPage,tr\("General"\)\).*addTab\(decoderSettingsPage,tr\("Video Decoder"\)\).*insertTab\(1,musicSettingsPage.*insertTab\(2,profileSettingsPage'; Text=$main },
@@ -305,10 +305,10 @@ $checks = @(
   @{ Name="Gesture coordinates are mapped to the clipped video viewport"; Pattern='mapTo\(m_videoViewport'; Text=$main },
   @{ Name="Zoom changes use the native viewport transform"; Pattern='(?s)void MainWindow::applyVideoZoom\(int value\).*applyVideoTransform'; Text=$main },
   @{ Name="MainWindow delegates video geometry to the tested transform helper"; Pattern='VideoViewportTransform::geometry'; Text=$main },
-  @{ Name="Video viewport transform clamps zoom and four independent edges"; Pattern='qBound<qreal>\(0.5.*qBound<qreal>\(-50.0'; Text=$videoTransform },
-  @{ Name="Video viewport transform prevents zero-sized geometry"; Pattern='viewport.width\(\) <= 0.*return \{\}'; Text=$videoTransform },
-  @{ Name="Video viewport transform tests cover zoom edges clamping and empty bounds"; Pattern='default fit.*2x zoom.*left-edge stretch.*asymmetric horizontal stretch.*clamped.*empty viewport'; Text=$videoTransformTests },
-  @{ Name="Video viewport transform regression test is registered in CTest"; Pattern='VideoViewportTransformTests.*add_test\(NAME VideoViewportTransformTests'; Text=$cmake }
+  @{ Name="Video viewport transform clamps zoom and four independent edges"; Pattern='(?s)qBound<qreal>\(0.5.*qBound<qreal>\(-50.0'; Text=$videoTransform },
+  @{ Name="Video viewport transform prevents zero-sized geometry"; Pattern='(?s)viewport.width\(\) <= 0.*return \{\}'; Text=$videoTransform },
+  @{ Name="Video viewport transform tests cover zoom edges clamping and empty bounds"; Pattern='(?s)default fit.*2x zoom.*left-edge stretch.*asymmetric horizontal stretch.*clamped.*empty viewport'; Text=$videoTransformTests },
+  @{ Name="Video viewport transform regression test is registered in CTest"; Pattern='(?s)VideoViewportTransformTests.*add_test\(NAME VideoViewportTransformTests'; Text=$cmake }
 )
 $failed = @()
 foreach ($check in $checks) {
