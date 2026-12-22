@@ -36,6 +36,9 @@ public:
     void setHardwareDecodingEnabled(bool enabled);
     void setNetworkCaching(int milliseconds);
     void setVideoScale(float scale);
+    void setVideoBrightness(int percent);
+    void setSubBassBoost(float gainDb);
+    float subBassBoost() const noexcept { return m_subBassBoostDb; }
     void setAspectRatio(const QString &ratio);
     void setCropGeometry(const QString &geometry);
     int equalizerBandCount() const;
@@ -56,6 +59,8 @@ private:
     libvlc_instance_t *m_instance = nullptr;
     libvlc_media_player_t *m_player = nullptr;
     libvlc_equalizer_t *m_equalizer = nullptr;
+    QVector<float> m_equalizerBaseBands;
+    float m_subBassBoostDb = 0.0f;
     bool m_equalizerEnabled = false;
     bool m_artworkParseStarted = false;
     QString m_audioOutputDeviceId;
