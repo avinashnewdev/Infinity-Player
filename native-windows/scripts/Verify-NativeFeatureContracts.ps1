@@ -269,6 +269,22 @@ $checks = @(
   @{ Name="Persistent playlist shuffle preference"; Pattern='playlist/shuffle'; Text=$main },
   @{ Name="Randomized next-item selection"; Pattern='QRandomGenerator::global\(\)->bounded'; Text=$main },
   @{ Name="Shuffle advances to a different queue item"; Pattern='m_shufflePlaylist&&m_playlistPaths.size\(\)>1'; Text=$main }
+  @{ Name="Companion accent colour is persisted"; Pattern='appearance/customAccentCompanion'; Text=$main },
+  @{ Name="Secondary background surface colour is persisted"; Pattern='appearance/customBackgroundSurface'; Text=$main },
+  @{ Name="Motion animation supports full subtle and off modes"; Pattern='appearance/motion'; Text=$main },
+  @{ Name="Motion mode powers native animated waveform seek sliders"; Pattern='class WaveSeekSlider'; Text=$main },
+  @{ Name="UI click sound has a saved user toggle"; Pattern='appearance/uiClickSound'; Text=$main },
+  @{ Name="UI click feedback uses native audio waveform playback"; Pattern='PlaySoundW'; Text=$main },
+  @{ Name="Sub-bass boost is persisted"; Pattern='audio/subBassBoostDb'; Text=$main },
+  @{ Name="Sub-bass boost modifies the libVLC 60 Hz equalizer band"; Pattern='m_equalizerBaseBands\[0\].*m_subBassBoostDb'; Text=$media },
+  @{ Name="Pitch preservation preference selects VLC audio time stretch"; Pattern='--audio-time-stretch'; Text=$media },
+  @{ Name="Pitch preservation setting is saved"; Pattern='audio/preservePitch'; Text=$main },
+  @{ Name="Video brightness uses libVLC adjustment API"; Pattern='libvlc_video_set_adjust_float'; Text=$media },
+  @{ Name="Video player supports horizontal seek gestures"; Pattern='m_gestureMode==QStringLiteral\("seek"\)'; Text=$main },
+  @{ Name="Video player supports brightness and volume swipes"; Pattern='(?s)m_gestureMode==QStringLiteral\("brightness"\).*m_gestureMode==QStringLiteral\("volume"\)'; Text=$main },
+  @{ Name="Video player wheel gesture changes volume"; Pattern='(?s)QEvent::Wheel.*setMasterVolume'; Text=$main },
+  @{ Name="Video player displays a transient gesture HUD"; Pattern='showGestureHud\(const QString &message\)'; Text=$main },
+  @{ Name="Player shortcuts include volume mute and brightness"; Pattern='Ctrl\+Up.*Ctrl\+Down.*Qt::Key_M.*Qt::Key_E.*Qt::Key_G'; Text=$main },
 )
 $failed = @()
 foreach ($check in $checks) {
