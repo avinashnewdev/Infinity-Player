@@ -223,6 +223,7 @@ $checks = @(
   @{ Name="Home Continue card renders saved playback progress"; Pattern='(?s)homeResumeProgress.*setRange\(0,1000\).*resumePosition.*resumeDuration.*homeResumeProgress->setValue.*homeResumeProgress->setVisible\(true\)'; Text=$main },
   @{ Name="Home recent sections are vertically stacked in HTML order"; Pattern='(?s)auto \*homeLists=new QVBoxLayout.*homeLists->addLayout\(addedColumn\);homeLists->addLayout\(recentColumn\);homeLayout->addLayout\(homeLists'; Text=$main },
   @{ Name="Home Import section follows Recently Played and wires file folder and play-all actions"; Pattern='(?s)homeRecentlyPlayed.*homeImportTitle.*Add File.*Add Folder.*Play All Audio.*addFolderToLibrary.*playAllAudio'; Text=$main },
+  @{ Name="Home lists active-profile imported folders and opens folder management"; Pattern='(?s)homeImportedFolders.*library/folders.*importedFolders.*homeFoldersManager.*manageLibraryFolders'; Text=$main },
   @{ Name="Home has a separate horizontal saved-playlist card browser"; Pattern='(?s)homePlaylistCards.*setFlow\(QListView::LeftToRight\).*savedPlaylistNames.*playlistCard.*loadNamedPlaylist'; Text=$main },
   @{ Name="Home saved playlists appear as horizontal single-click chips"; Pattern='(?s)Your Saved Playlists.*homeSavedPlaylists->setFlow\(QListView::LeftToRight\).*homeSavedPlaylists->setWrapping\(false\).*homeSavedPlaylists,&QListWidget::itemClicked'; Text=$main },
   @{ Name="Home rail exposes a Create Playlist chip"; Pattern='(?s)createPlaylistChip.*QStringLiteral\("create"\).*createNamedPlaylist\(\)'; Text=$main },
