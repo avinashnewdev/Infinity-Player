@@ -43,6 +43,10 @@ Run from the repository root in PowerShell:
 - Persistent playback bar, compact always-on-top mini-player, searchable XMLTV guide and private libVLC diagnostics log.
 - Dark/Light appearance, Full/Reduced/Solid glass surfaces and Aurora Purple/Mint/Rose accent colors.
 - Settings navigation now mirrors the original General & Appearance, Music Settings and Profile & Folders tabs, with a native Video Decoder tab added separately. The Music Settings navigation item opens the matching tab; custom accent colour is selectable and persisted. Profile & Folders shows the active display name/bio and links to profile/backup and non-destructive Library folder management. Native startup opens Home. General & Appearance also supports a saved custom background colour and local wallpaper image; wallpaper imports are limited to 20 MB, 8192 px per edge and 20 MP, with a Reset background action.
+- Appearance parity now also includes separately persisted primary/companion accent colours and primary/surface background colours, a Full/Subtle/Off motion setting that drives animated seek-wave surfaces and page transitions, and an On/Off locally generated UI tap sound. Wallpaper and custom background colours are cleared by Reset background.
+- Music Settings includes a 0–12 dB 60 Hz sub-bass control that augments the first native equalizer band, plus a Preserve Pitch setting that configures VLC audio time-stretch when the application starts; restart after changing that setting.
+- The native video surface supports horizontal swipe seeking, left-side vertical brightness, right-side vertical volume, mouse-wheel volume, a transient gesture HUD, double-click fullscreen and Ctrl+Up/Down, M, E and G shortcuts. Brightness is applied through libVLC video adjustment.
+- Stereo balance, overlapping crossfade, true gapless transitions, four-edge stretch handles and full original overlay/drawer states remain unimplemented rather than exposed as non-functional controls.
 - Configurable network/HLS buffering presets: low-latency 2 s, balanced 4 s, stable 8 s.
 
 ## Latest CI validation
