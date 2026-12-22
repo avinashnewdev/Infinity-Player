@@ -303,7 +303,7 @@ $checks = @(
   @{ Name="Four-edge stretch panel supports 0.1 percent precision"; Pattern='slider->setRange\(-500,1000\).*slider->setSingleStep\(1\)'; Text=$main },
   @{ Name="Four-edge reset restores zoom and every edge"; Pattern='video/stretch/.*zoom->setValue\(0\).*applyVideoTransform'; Text=$main },
   @{ Name="Gesture coordinates are mapped to the clipped video viewport"; Pattern='mapTo\(m_videoViewport'; Text=$main },
-  @{ Name="Zoom changes use the native viewport transform"; Pattern='(?s)void MainWindow::applyVideoZoom\(int value\).*applyVideoTransform'; Text=$main }
+  @{ Name="Zoom changes use the native viewport transform"; Pattern='(?s)void MainWindow::applyVideoZoom\(int value\).*applyVideoTransform'; Text=$main },
   @{ Name="MainWindow delegates video geometry to the tested transform helper"; Pattern='VideoViewportTransform::geometry'; Text=$main },
   @{ Name="Video viewport transform clamps zoom and four independent edges"; Pattern='qBound<qreal>\(0.5.*qBound<qreal>\(-50.0'; Text=$videoTransform },
   @{ Name="Video viewport transform prevents zero-sized geometry"; Pattern='viewport.width\(\) <= 0.*return \{\}'; Text=$videoTransform },
