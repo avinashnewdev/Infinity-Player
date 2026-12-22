@@ -285,6 +285,13 @@ $checks = @(
   @{ Name="Video player wheel gesture changes volume"; Pattern='(?s)QEvent::Wheel.*setMasterVolume'; Text=$main },
   @{ Name="Video player displays a transient gesture HUD"; Pattern='showGestureHud\(const QString &message\)'; Text=$main },
   @{ Name="Player shortcuts include volume mute and brightness"; Pattern='Ctrl\+Up.*Ctrl\+Down.*Qt::Key_M.*Qt::Key_E.*Qt::Key_G'; Text=$main },
+  @{ Name="Accent hue harmony generates a saved custom colour pair"; Pattern='appearance/customAccentCompanion.*QColor::fromHsv'; Text=$main },
+  @{ Name="Background hue harmony generates a saved gradient pair"; Pattern='appearance/backgroundHue.*appearance/customBackgroundSurface'; Text=$main },
+  @{ Name="Custom background pair is rendered as a Qt linear gradient"; Pattern='qlineargradient\(x1:0,y1:0,x2:1,y2:1'; Text=$main },
+  @{ Name="Remember recent media preference gates history writes"; Pattern='privacy/rememberRecent.*m_library\.addToHistory'; Text=$main },
+  @{ Name="Profile activity clear removes history favourites and play counts"; Pattern='clearPersonalActivity'; Text=(Get-Content (Join-Path $SourceRoot "src/LibraryStore.cpp") -Raw) },
+  @{ Name="Privacy settings warn that source media is not deleted"; Pattern='Your Library files and original media will not be deleted'; Text=$main },
+  @{ Name="Storage summary measures app-owned data only"; Pattern='QStandardPaths::AppDataLocation.*QDirIterator'; Text=$main }
 )
 $failed = @()
 foreach ($check in $checks) {
