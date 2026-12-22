@@ -6,6 +6,14 @@
 #include <QEventLoop>
 #include <QMetaObject>
 #include <QTimer>
+
+namespace {
+void handleMediaParseCompleted(const libvlc_event_t *, void *userData) {
+    auto *loop = static_cast<QEventLoop *>(userData);
+    if (loop)
+        QMetaObject::invokeMethod(loop, "quit", Qt::QueuedConnection);
+}
+} // namespace
 #include <QUrl>
 #include <QDateTime>
 #include <QDir>
@@ -92,7 +100,7 @@ bool MediaController::open(const QString &location,const QString &httpReferer,co
   QEventLoop parseLoop;
   auto *mediaEvents=libvlc_media_event_manager(media);
   const bool eventAttached=mediaEvents&&libvlc_event_attach(mediaEvents,libvlc_MediaParsedChanged,
-      [](const libvlc_event_t *,void *context){auto *loop=static_cast<QEventLoop*>(context);if(loop)QMetaObject::invokeMethod(loop,"quit",Qt::QueuedConnection);},&parseLoop)==0;
+      &handleMediaParseCompleted,&parseLoop)==0;
   const bool networkMedia=!localInfo.exists()&&!url.isLocalFile();
   const auto parseFlags=networkMedia?libvlc_media_parse_network:libvlc_media_parse_local;
   const int parseResult=libvlc_media_parse_with_options(media,parseFlags,700);
@@ -101,7 +109,7 @@ bool MediaController::open(const QString &location,const QString &httpReferer,co
    parseLoop.exec(QEventLoop::ExcludeUserInputEvents);
   }
   if(eventAttached)libvlc_event_detach(mediaEvents,libvlc_MediaParsedChanged,
-      [](const libvlc_event_t *,void *){},nullptr);
+      &handleMediaParseCompleted,&parseLoop);
   VideoCodecPolicy::Codec detectedCodec=VideoCodecPolicy::Codec::Unknown;
   if(parseResult==0&&libvlc_media_get_parsed_status(media)==libvlc_media_parsed_status_done){
    libvlc_media_track_t **tracks=nullptr;const unsigned trackCount=libvlc_media_tracks_get(media,&tracks);
