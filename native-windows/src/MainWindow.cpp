@@ -518,9 +518,10 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
        const int order=QString::compare(left.label,right.label,Qt::CaseInsensitive);
        return descending?order>0:order<0;
       });
-      list->clear();
+      list->clear();list->setIconSize(QSize(64,64));int groupArtworkChecks=0;
      for(const MediaTagReader::Group &group:rows){
       auto *item=new QListWidgetItem(tr("%1 (%2 tracks)").arg(group.label).arg(group.paths.size()),list);
+      if(groupArtworkChecks<64&&!group.paths.isEmpty()){++groupArtworkChecks;const QIcon groupArtwork=localMediaArtworkIcon(group.paths.first(),QSize(64,64));if(!groupArtwork.isNull())item->setIcon(groupArtwork);}
       item->setToolTip(tr("Open this group to browse and queue its tagged tracks."));
       item->setData(Qt::UserRole,group.label);
       item->setData(Qt::UserRole+1,QStringLiteral("tag-group"));
@@ -556,11 +557,12 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
       const int order=QString::compare(left.label,right.label,Qt::CaseInsensitive);
       return descending?order>0:order<0;
      });
-     list->clear();
-    int artistGroups=0,albumGroups=0;
+     list->clear();list->setIconSize(QSize(64,64));
+    int artistGroups=0,albumGroups=0,searchGroupArtworkChecks=0;
     for(const MediaTagReader::Group &group:rows){
      if(group.key.startsWith(QStringLiteral("artist|")))++artistGroups;else ++albumGroups;
      auto *item=new QListWidgetItem(tr("%1 (%2 tracks)").arg(group.label).arg(group.paths.size()),list);
+     if(searchGroupArtworkChecks<64&&!group.paths.isEmpty()){++searchGroupArtworkChecks;const QIcon groupArtwork=localMediaArtworkIcon(group.paths.first(),QSize(64,64));if(!groupArtwork.isNull())item->setIcon(groupArtwork);}
      item->setToolTip(tr("Open the group to browse its tagged media tracks."));
      item->setData(Qt::UserRole,group.label);
      item->setData(Qt::UserRole+1,QStringLiteral("tag-group"));
