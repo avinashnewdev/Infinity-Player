@@ -37,6 +37,7 @@ $checks = @(
   @{ Name="Music Settings navigation opens the matching Settings tab and preserves shifted page routing"; Pattern='(?s)pageMap\[\].*10,10,11,12.*settingsTabs->setCurrentIndex\(row==11\?1:0\)'; Text=$main },
   @{ Name="Custom accent picker validates, persists and applies the selected colour"; Pattern='(?s)QColorDialog::getColor.*appearance/customAccent.*applyNativeTheme\(\)'; Text=$main },
   @{ Name="Profile and folder Settings tab opens existing manager and safe folder workflows"; Pattern='(?s)Manage profiles & backups.*Manage Library folders.*Add folder & scan.*newProfile->click.*manageLibraryFolders.*addFolderToLibrary'; Text=$main },
+  @{ Name="Home greeting follows the original local-time morning/afternoon/evening states"; Pattern='(?s)homeTitle->setText\(hour<12\?tr\("Good morning"\):hour<17\?tr\("Good afternoon"\):tr\("Good evening"\)\)'; Text=$main },
   @{ Name="Native app starts on Home like the original player"; Pattern='navigation->setCurrentRow\(0\)'; Text=$main },
   @{ Name="Custom background colour and bounded wallpaper options are saved and applied"; Pattern='(?s)QColorDialog::getColor.*appearance/customBackground.*QFileDialog::getOpenFileName.*20\*1024\*1024.*20000000.*appearance/backgroundImage.*border-image:url'; Text=$main },
   @{ Name="H.264 AVC decoder preference is persisted independently"; Pattern='(?s)video/h264DecodeMode.*H\.264 / AVC.*h264Mode'; Text=$main },
