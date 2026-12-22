@@ -26,6 +26,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 - Video zoom, aspect-ratio and crop-geometry controls.
 - Persistent Dark/Light theme setting, glass surface intensity (full/reduced/solid) and Aurora Purple/Mint/Rose accent selection.
 - Dual-colour appearance studio with separately persisted primary/companion accent colours and primary/surface background colours; validated local wallpaper import; Full/Subtle/Off animated waveform seek and page-fade modes; optional locally generated UI click sound.
+- Quick Hue Harmony sliders create saved accent pairs and a two-colour background gradient; Profile & Folders includes a per-profile Remember recent preference, safe clearing of history/play counts/favourites, and an app-data usage estimate. Source media is never deleted by activity clearing.
 - Native 60 Hz sub-bass boost (0–12 dB) layered onto the first libVLC equalizer band, plus saved Preserve Pitch configuration through VLC audio time-stretch at instance startup.
 - Native player gestures: horizontal seek, left-side brightness, right-side volume, wheel volume, transient HUD, double-click fullscreen and volume/mute/brightness keyboard shortcuts.
 - Automatic hardware decode or software-only decode mode selection for subsequently opened media. The selected mode is not proof of the actual GPU path.
