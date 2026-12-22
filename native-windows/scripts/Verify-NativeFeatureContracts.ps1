@@ -268,7 +268,7 @@ $checks = @(
   @{ Name="Custom EQ presets retain preamp and bands"; Pattern='(?s)audio/customEqPresets.*preamp.*bands'; Text=$main },
   @{ Name="Persistent playlist shuffle preference"; Pattern='playlist/shuffle'; Text=$main },
   @{ Name="Randomized next-item selection"; Pattern='QRandomGenerator::global\(\)->bounded'; Text=$main },
-  @{ Name="Shuffle advances to a different queue item"; Pattern='m_shufflePlaylist&&m_playlistPaths.size\(\)>1'; Text=$main }
+  @{ Name="Shuffle advances to a different queue item"; Pattern='m_shufflePlaylist&&m_playlistPaths.size\(\)>1'; Text=$main },
   @{ Name="Companion accent colour is persisted"; Pattern='appearance/customAccentCompanion'; Text=$main },
   @{ Name="Secondary background surface colour is persisted"; Pattern='appearance/customBackgroundSurface'; Text=$main },
   @{ Name="Motion animation supports full subtle and off modes"; Pattern='appearance/motion'; Text=$main },
@@ -291,17 +291,17 @@ $checks = @(
   @{ Name="Remember recent media preference gates history writes"; Pattern='(?s)privacy/rememberRecent.*m_library\.addToHistory'; Text=$main },
   @{ Name="Profile activity clear removes history favourites and play counts"; Pattern='clearPersonalActivity'; Text=(Get-Content (Join-Path $SourceRoot "src/LibraryStore.cpp") -Raw) },
   @{ Name="Privacy settings warn that source media is not deleted"; Pattern='Your Library files and original media will not be deleted'; Text=$main },
-  @{ Name="Storage summary measures app-owned data only"; Pattern='QStandardPaths::AppDataLocation.*QDirIterator'; Text=$main }
+  @{ Name="Storage summary measures app-owned data only"; Pattern='QStandardPaths::AppDataLocation.*QDirIterator'; Text=$main },
   @{ Name="Main transport exposes ten-second backward and forward seek"; Pattern='barBack10.*barForward10'; Text=$main },
   @{ Name="Mini player exposes previous next and ten-second seek"; Pattern='auto \*previous=.*auto \*next='; Text=$main },
-  @{ Name="Mini player volume stays synchronized and is unregistered on close"; Pattern='(?s)m_volumeSliders\.append\(miniVolume\).*m_volumeSliders\.removeAll\(miniVolume\)'; Text=$main }
-  @{ Name="Native video surface is hosted inside a clipped viewport"; Pattern='m_videoViewport=new QWidget\(root\).*m_videoSurface=new QWidget\(m_videoViewport\)'; Text=$main },
+  @{ Name="Mini player volume stays synchronized and is unregistered on close"; Pattern='(?s)m_volumeSliders\.append\(miniVolume\).*m_volumeSliders\.removeAll\(miniVolume\)'; Text=$main },
+  @{ Name="Native video surface is hosted inside a clipped viewport"; Pattern='(?s)m_videoViewport=new QWidget\(root\).*m_videoSurface=new QWidget\(m_videoViewport\)'; Text=$main },
   @{ Name="Independent four-edge stretch values are loaded and clamped"; Pattern='(?s)video/stretch/t.*video/stretch/b.*video/stretch/l.*video/stretch/r'; Text=$main },
   @{ Name="Four-edge transform changes native video surface geometry"; Pattern='m_videoSurface->setGeometry\(x,y,width,height\)'; Text=$main },
   @{ Name="Four-edge stretch panel supports 0.1 percent precision"; Pattern='slider->setRange\(-500,1000\).*slider->setSingleStep\(1\)'; Text=$main },
   @{ Name="Four-edge reset restores zoom and every edge"; Pattern='video/stretch/.*zoom->setValue\(0\).*applyVideoTransform'; Text=$main },
   @{ Name="Gesture coordinates are mapped to the clipped video viewport"; Pattern='mapTo\(m_videoViewport'; Text=$main },
-  @{ Name="Zoom changes use the native viewport transform"; Pattern='void MainWindow::applyVideoZoom\(int value\).*applyVideoTransform'; Text=$main }
+  @{ Name="Zoom changes use the native viewport transform"; Pattern='(?s)void MainWindow::applyVideoZoom\(int value\).*applyVideoTransform'; Text=$main }
 )
 $failed = @()
 foreach ($check in $checks) {
