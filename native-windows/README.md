@@ -63,7 +63,7 @@ Authenticode signing was skipped because no certificate was configured. Installe
 
 ## Remaining work and release blockers
 
-- Complete the original Infinity Player UI port. The current native interface is functional scaffolding, not full visual/feature parity; original screens, settings, profile experience and animations remain incomplete.
+- Finish pixel-level comparison with the original HTML design. The Home, Master Search, Audio/Video, Now Playing, Playlist, Equalizer, Settings, IPTV and Online Video workflows now have native implementations; the remaining work is visual/interaction polish, hover/overlay choreography, exact responsive spacing and the Windows 11 acceptance matrix—not missing top-level screens.
 - Test IPTV/HLS on a real Windows 11 device, including alternate audio renditions, reconnect behavior, track selection and audible output.
 - Test separate YouTube DASH audio/video playback, synchronization, resolution selection, playlist playback and captions on Windows 11. YouTube availability and extractor compatibility can change upstream.
 - CI generates synthetic HEVC Main 8-bit and ffprobe-verified Main10 10-bit samples and exercises VLC software decode for both. Still test known-good files on Windows 11, capture CPU cost and verify the actual GPU hardware decode path separately.
