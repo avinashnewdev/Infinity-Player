@@ -617,7 +617,7 @@ void MainWindow::applyNativeTheme(){
  const QString wallpaperPath=QSettings().value(QStringLiteral("appearance/backgroundImage")).toString();
  if(!wallpaperPath.isEmpty()&&QFileInfo::exists(wallpaperPath)){
   const QString wallpaperUrl=QUrl::fromLocalFile(wallpaperPath).toString(QUrl::FullyEncoded);
-  m_pages->setStyleSheet(QStringLiteral("QStackedWidget#nativePages{border-image:url(\\\"%1\\\") 0 0 0 0 stretch stretch;}").arg(wallpaperUrl));
+  m_pages->setStyleSheet(QStringLiteral("QStackedWidget#nativePages{border-image:url(%1) 0 0 0 0 stretch stretch;}").arg(wallpaperUrl));
  }else m_pages->setStyleSheet(QString());
  const QString style=QStringLiteral(
   "QMainWindow{background:%1;color:%2;}"
