@@ -2,7 +2,9 @@
 
 #include <QRect>
 #include <QSize>
+#include <QString>
 #include <QtMath>
+#include <numeric>
 
 namespace VideoViewportTransform {
 
@@ -30,6 +32,15 @@ inline QRect geometry(const QSize &viewport, int zoomPercent,
     const int x = qRound((viewport.width() - width) / 2.0 + width * translateX / 100.0);
     const int y = qRound((viewport.height() - height) / 2.0 + height * translateY / 100.0);
     return QRect(x, y, width, height);
+}
+
+inline QString displayAspectRatio(const QSize &viewport) {
+    if (viewport.width() <= 0 || viewport.height() <= 0)
+        return {};
+    const int divisor = std::gcd(viewport.width(), viewport.height());
+    return QStringLiteral("%1:%2")
+        .arg(viewport.width() / divisor)
+        .arg(viewport.height() / divisor);
 }
 
 } // namespace VideoViewportTransform
