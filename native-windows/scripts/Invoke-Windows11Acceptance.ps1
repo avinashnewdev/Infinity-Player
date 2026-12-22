@@ -69,6 +69,7 @@ $checks = @(
     @{ Id="MUSIC-05"; Area="Pitch preservation"; Prompt="Toggle Preserve Pitch, restart the app, and test 0.5x, 1x and 2x playback on a voice/music file. Confirm pitch behavior and setting persistence." },
     @{ Id="PLAYER-02"; Area="Player gestures"; Prompt="On the video surface, swipe horizontally to seek, swipe vertically on left for brightness and right for volume, use mouse wheel for volume, double-click for fullscreen, and test Ctrl+Up/Down, M, E and G." },
     @{ Id="PLAYER-03"; Area="Main and mini-player transport"; Prompt="Use main and mini-player Previous/Next, -10s/+10s, Play/Pause and volume controls; move either volume slider and verify the other follows, then close and reopen the mini-player." },
+    @{ Id="VIDEO-EDGE-01"; Area="Independent 4-side video stretch"; Prompt="Play a local video, open 4-Side Stretch, change Top/Bottom/Left/Right separately in 0.1% steps, include positive and negative values, and confirm the child video remains clipped within its viewport. Restart and confirm all four values and zoom persist; Reset 100% must restore all edges and zoom." },
     @{ Id="PACKAGE-01"; Area="Portable / uninstall"; Prompt="Extract and launch the portable ZIP, then uninstall the installed package and verify the app is removed cleanly." }
 )
 
