@@ -45,7 +45,7 @@ This is an engineering gap list, not a completion claim. The original web/PWA br
 
 1. Complete the screen-by-screen UI and interaction parity rows above without changing `main`.
 2. Complete real Windows 11 playback acceptance for local files, IPTV/HLS audio, YouTube DASH/captions, equalizer and HEVC software/hardware paths.
-3. Complete the exact dependency/plugin allowlist and legal redistribution review. Do not ship the current all-VLC-plugins package under a proprietary licence.
+3. Complete the exact dependency/plugin allowlist and legal redistribution review. Do not ship the current all-VLC-plugins package until its GPL/LGPL, source, notice and codec patent obligations are cleared.
 4. Rebuild and retest the minimal approved dependency set; generate a final SHA-256 manifest and notices.
 5. Only then enable artifact publication, sign the installer, publish the portable ZIP and create a release.
 
