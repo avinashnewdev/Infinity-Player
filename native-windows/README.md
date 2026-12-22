@@ -47,6 +47,7 @@ Run from the repository root in PowerShell:
 - The colour studio also includes Quick Hue Harmony sliders for coordinated accent pairs and a two-colour Qt gradient background. Profile & Folders adds Remember recent media, a confirmed clear action for history/play counts/favourites, and an app-data size estimate. Clearing activity does not remove Library registrations or source media.
 - Music Settings includes a 0–12 dB 60 Hz sub-bass control that augments the first native equalizer band, plus a Preserve Pitch setting that configures VLC audio time-stretch when the application starts; restart after changing that setting.
 - The native video surface supports horizontal swipe seeking, left-side vertical brightness, right-side vertical volume, mouse-wheel volume, a transient gesture HUD, double-click fullscreen and Ctrl+Up/Down, M, E and G shortcuts. Brightness is applied through libVLC video adjustment.
+- Main and mini-player transport bars expose previous/next and 10-second back/forward controls; mini-player volume is synchronized with the main player and its slider registration is removed safely on close.
 - Stereo balance, overlapping crossfade, true gapless transitions, four-edge stretch handles and full original overlay/drawer states remain unimplemented rather than exposed as non-functional controls.
 - Configurable network/HLS buffering presets: low-latency 2 s, balanced 4 s, stable 8 s.
 
