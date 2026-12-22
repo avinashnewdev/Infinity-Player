@@ -286,7 +286,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
  connect(zoom,&QSlider::valueChanged,this,[this](int value){applyVideoZoom(value);QSettings().setValue(QStringLiteral("video/zoom"),value);});applyVideoZoom(zoom->value());videoOptions->addWidget(zoom);
  auto *zoomReset=new QPushButton(tr("Reset zoom"),root);connect(zoomReset,&QPushButton::clicked,this,[zoom]{zoom->setValue(0);});videoOptions->addWidget(zoomReset);
  auto *stretchButton=new QPushButton(tr("4-Side Stretch…"),root);stretchButton->setToolTip(tr("Independently scale and offset the top, bottom, left and right video edges. Values are saved per PC."));
- connect(stretchButton,&QPushButton::clicked,this,[this]{
+ connect(stretchButton,&QPushButton::clicked,this,[this,zoom]{
   QDialog dialog(this);dialog.setWindowTitle(tr("Video Zoom & 4-Side Stretch"));dialog.resize(560,420);auto *form=new QFormLayout(&dialog);
   auto *description=new QLabel(tr("Adjust each edge independently. Changes preview immediately in the clipped video viewport and persist after restart."),&dialog);description->setWordWrap(true);form->addRow(description);
   const QStringList sides{QStringLiteral("top"),QStringLiteral("bottom"),QStringLiteral("left"),QStringLiteral("right")};
@@ -300,7 +300,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
    form->addRow(tr("%1 Edge").arg(side.left(1).toUpper()+side.mid(1)),row);
   }
   auto *buttons=new QHBoxLayout;auto *reset=new QPushButton(tr("Reset 100%"),&dialog);auto *close=new QPushButton(tr("Close"),&dialog);buttons->addWidget(reset);buttons->addStretch();buttons->addWidget(close);form->addRow(buttons);
-  connect(reset,&QPushButton::clicked,&dialog,[this,&dialog]{QSettings settings;for(const QString &key:{QStringLiteral("t"),QStringLiteral("b"),QStringLiteral("l"),QStringLiteral("r")})settings.setValue(QStringLiteral("video/stretch/")+key,0.0);settings.setValue(QStringLiteral("video/zoom"),0);applyVideoTransform();dialog.accept();});
+  connect(reset,&QPushButton::clicked,&dialog,[this,&dialog,zoom]{QSettings settings;for(const QString &key:{QStringLiteral("t"),QStringLiteral("b"),QStringLiteral("l"),QStringLiteral("r")})settings.setValue(QStringLiteral("video/stretch/")+key,0.0);zoom->setValue(0);applyVideoTransform();dialog.accept();});
   connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);dialog.exec();
  });videoOptions->addWidget(stretchButton);
  videoOptions->addWidget(new QLabel(tr("Aspect"),root));auto *aspect=new QComboBox(root);
