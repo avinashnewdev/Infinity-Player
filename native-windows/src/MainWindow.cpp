@@ -879,7 +879,7 @@ void MainWindow::applyNativeTheme(){
   "QListWidget#homeSavedPlaylists,QListWidget#homeRecentlyPlayed,QListWidget#homeRecentlyAdded,QListWidget#homePlaylistCards,QListWidget#homeImportedFolders{background:%5;border:1px solid %4;border-radius:16px;padding:6px;}"
   "QListWidget#homeSavedPlaylists::item{background:%3;border:1px solid %4;border-radius:15px;padding:7px 12px;margin:2px;min-height:30px;font-weight:750;}"
   "QListWidget#homeSavedPlaylists::item:hover{background:%6;border-color:%7;}"
-  "QListWidget#homeRecentlyAdded::item,QListWidget#homeImportedFolders::item{padding:8px;border-radius:13px;}"
+  "QListWidget#homeRecentlyAdded::item,QListWidget#homePlaylistCards::item,QListWidget#homeImportedFolders::item{padding:8px;border-radius:13px;}"
   "QListWidget#homePlaylistCards::item{background:%3;border:1px solid %4;border-radius:999px;padding:7px 12px;margin:2px;min-height:28px;font-weight:750;}"
   "QListWidget#homePlaylistCards::item:hover,QListWidget#homeImportedFolders::item:hover{background:%6;border-color:%7;}"
   "QListWidget#homeRecentlyAdded::item:hover,QListWidget#homeRecentlyPlayed::item:hover,QListWidget#homeSavedPlaylists::item:hover{background:%6;}"
