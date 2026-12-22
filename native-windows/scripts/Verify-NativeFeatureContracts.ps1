@@ -286,7 +286,7 @@ $checks = @(
   @{ Name="Motion animation supports full subtle and off modes"; Pattern='appearance/motion'; Text=$main },
   @{ Name="Motion mode powers native animated waveform seek sliders"; Pattern='class WaveSeekSlider'; Text=$main },
   @{ Name="UI click sound has a saved user toggle"; Pattern='appearance/uiClickSound'; Text=$main },
-  @{ Name="UI click feedback uses native audio waveform playback"; Pattern='PlaySoundW'; Text=$main },
+  @{ Name="UI click feedback uses native byte-buffer audio playback without wide-string pointer conversion"; Pattern='PlaySoundA\(reinterpret_cast<LPCSTR>\(wave.constData\(\)\),nullptr,SND_MEMORY'; Text=$main },
   @{ Name="Sub-bass boost is persisted"; Pattern='audio/subBassBoostDb'; Text=$main },
   @{ Name="Sub-bass boost modifies the libVLC 60 Hz equalizer band"; Pattern='m_equalizerBaseBands\[0\].*m_subBassBoostDb'; Text=$media },
   @{ Name="Pitch preservation preference selects VLC audio time stretch"; Pattern='--audio-time-stretch'; Text=$media },

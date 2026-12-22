@@ -802,7 +802,7 @@ void MainWindow::playUiClickSound(){
   constexpr double duration=0.075;for(quint32 i=0;i<samples;++i){const double t=static_cast<double>(i)/rate;const double envelope=(1.0-static_cast<double>(i)/samples)*0.22;constexpr double pi=3.14159265358979323846;const double phase=2.0*pi*(720.0*t+((470.0-720.0)/(2.0*duration))*t*t);const qint16 sample=static_cast<qint16>(qSin(phase)*envelope*32767.0);put16(static_cast<quint16>(sample));}
   return data;
  }();
- PlaySoundW(reinterpret_cast<LPCWSTR>(wave.constData()),nullptr,SND_MEMORY|SND_ASYNC|SND_NODEFAULT);
+ PlaySoundA(reinterpret_cast<LPCSTR>(wave.constData()),nullptr,SND_MEMORY|SND_ASYNC|SND_NODEFAULT);
 #else
  QApplication::beep();
 #endif
@@ -874,10 +874,11 @@ void MainWindow::applyNativeTheme(){
   "QLabel#homeStat{background:%3;border:1px solid %4;border-radius:14px;padding:10px 14px;font-size:13px;font-weight:850;}"
   "QPushButton#homeContinue{background:%3;border:1px solid %7;border-radius:18px;padding:13px 18px;text-align:left;font-weight:800;}"
   "QPushButton#homeContinue:hover{background:%6;}"
-  "QListWidget#homeSavedPlaylists,QListWidget#homeRecentlyPlayed,QListWidget#homeRecentlyAdded{background:%5;border:1px solid %4;border-radius:16px;padding:6px;}"
+  "QListWidget#homeSavedPlaylists,QListWidget#homeRecentlyPlayed,QListWidget#homeRecentlyAdded,QListWidget#homePlaylistCards{background:%5;border:1px solid %4;border-radius:16px;padding:6px;}"
   "QListWidget#homeSavedPlaylists::item{background:%3;border:1px solid %4;border-radius:15px;padding:7px 12px;margin:2px;min-height:30px;font-weight:750;}"
   "QListWidget#homeSavedPlaylists::item:hover{background:%6;border-color:%7;}"
-  "QListWidget#homeRecentlyAdded::item{padding:8px;border-radius:13px;}"
+  "QListWidget#homeRecentlyAdded::item,QListWidget#homePlaylistCards::item{padding:8px;border-radius:13px;}
+  "QListWidget#homePlaylistCards::item:hover{background:%6;border-color:%7;}""
   "QListWidget#homeRecentlyAdded::item:hover,QListWidget#homeRecentlyPlayed::item:hover,QListWidget#homeSavedPlaylists::item:hover{background:%6;}"
   "QMenu{background:%3;color:%2;border:1px solid %4;padding:6px;}"
   "QMenu::item{padding:8px 24px;border-radius:8px;}"
