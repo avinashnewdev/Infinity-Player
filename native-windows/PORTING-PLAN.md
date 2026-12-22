@@ -72,7 +72,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 
 ## Current status
 
-The native project now has a broader working UI shell, profile-aware library/playlist storage, remote M3U import, HLS track event handling, software/hardware decode selection and package automation. Earlier expanded source snapshots compiled and reached package creation; the current feature branch adds a shared 11-target CTest suite and is awaiting full final-head CI revalidation. CI includes CodeQL C++ analysis, but no current Windows 11 hardware acceptance run has been completed. Artifact upload remains gated until licensing clearance. This is not yet a completed native conversion or a cleared public release.
+The native project now has a broader working UI shell, profile-aware library/playlist storage, remote M3U import, HLS track event handling, software/hardware decode selection and package automation. Earlier expanded source snapshots compiled and reached package creation; the current feature branch has a 12-target CTest suite (Release build and 12/12 tests passed in run #50985419200) and is awaiting corrected feature-contract and final-head CI revalidation. CI includes CodeQL C++ analysis, but no current Windows 11 hardware acceptance run has been completed. Artifact upload remains gated until licensing clearance. This is not yet a completed native conversion or a cleared public release.
 
 See:
 - README.md — implemented feature overview and current limitations.
