@@ -33,7 +33,7 @@ public:
     bool loadExternalSubtitle(const QString &path);
     void setPlaybackRate(float rate);
     void setVisualizerEnabled(bool enabled);
-    void setHardwareDecodingEnabled(bool enabled);
+    void setHardwareDecodingEnabled(bool enabled);void setCodecHardwareDecodingEnabled(bool h264HardwareEnabled,bool hevcHardwareEnabled);
     void setNetworkCaching(int milliseconds);
     void setVideoScale(float scale);
     void setVideoBrightness(int percent);
@@ -65,7 +65,8 @@ private:
     bool m_artworkParseStarted = false;
     QString m_audioOutputDeviceId;
     bool m_visualizerEnabled = false;
-    bool m_hardwareDecodingEnabled = true;
+    bool m_h264HardwareDecodingEnabled = true;
+    bool m_hevcHardwareDecodingEnabled = true;
     int m_networkCachingMs = 4000;
     QString m_logPath;
     QMutex m_logMutex;
