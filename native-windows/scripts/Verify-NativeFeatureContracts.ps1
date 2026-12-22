@@ -1,5 +1,10 @@
 param(
-  [Parameter(Mandatory=$true)][string]$SourceRoot
+  [Parameter(Mandatory=$true)][string]$SourceRoot,
+  @{ Name="Screen mode selector persists Fit Fill and Stretch"; Pattern='(?s)displayMode->addItem\(tr\("Fit".*displayMode->addItem\(tr\("Fill".*displayMode->addItem\(tr\("Stretch".*video/displayMode.*applyVideoDisplayMode\(\)'; Text=$main },
+  @{ Name="Native Fit Fill Stretch maps to viewport aspect and crop"; Pattern='(?s)void MainWindow::applyVideoDisplayMode.*video/displayMode.*if\(mode==QStringLiteral\("fill"\)\).*else if\(mode==QStringLiteral\("stretch"\)\).*setAspectRatio\(aspect\).*setCropGeometry\(crop\)'; Text=$main },
+  @{ Name="Video display mode reapplies when viewport resizes"; Pattern='(?s)watched==m_videoViewport.*QEvent::Resize.*applyVideoTransform\(\);applyVideoDisplayMode\(\)'; Text=$main },
+  @{ Name="Viewport aspect helper normalizes dimensions with gcd"; Pattern='(?s)displayAspectRatio.*std::gcd\(viewport.width\(\), viewport.height\(\)\).*QStringLiteral\("%1:%2"\)'; Text=$videoTransform },
+  @{ Name="Viewport aspect ratio unit tests cover standard custom and empty dimensions"; Pattern='(?s)16:9.*4:3.*683:384.*empty viewport'; Text=$videoTransformTests },
 )
 $ErrorActionPreference = "Stop"
 $main = Get-Content (Join-Path $SourceRoot "src/MainWindow.cpp") -Raw
