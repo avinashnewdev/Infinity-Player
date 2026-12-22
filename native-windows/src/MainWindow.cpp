@@ -282,6 +282,12 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
  connect(m_speed,qOverload<int>(&QComboBox::activated),this,[this](int i){m_media->setPlaybackRate(m_speed->itemData(i).toFloat());});controls->addWidget(m_speed);
  controls->addWidget(new QLabel(tr("Vol"),root));auto *volume=new QSlider(Qt::Horizontal,root);volume->setRange(0,100);volume->setValue(m_currentVolume);volume->setMaximumWidth(90);m_volumeSliders.append(volume);connect(volume,&QSlider::valueChanged,this,&MainWindow::setMasterVolume);setMasterVolume(volume->value());controls->addWidget(volume);layout->addLayout(controls);
  auto *videoOptions=new QHBoxLayout;
+ videoOptions->addWidget(new QLabel(tr("Screen"),root));auto *displayMode=new QComboBox(root);
+ displayMode->addItem(tr("Fit"),QStringLiteral("fit"));displayMode->addItem(tr("Fill"),QStringLiteral("fill"));displayMode->addItem(tr("Stretch"),QStringLiteral("stretch"));
+ displayMode->setToolTip(tr("Fit keeps the source aspect ratio; Fill crops to the viewport; Stretch forces the viewport aspect ratio."));
+ displayMode->setCurrentIndex(qMax(0,displayMode->findData(QSettings().value(QStringLiteral("video/displayMode"),QStringLiteral("fit")).toString())));
+ connect(displayMode,qOverload<int>(&QComboBox::activated),this,[this,displayMode](int index){QSettings().setValue(QStringLiteral("video/displayMode"),displayMode->itemData(index).toString());applyVideoDisplayMode();});
+ videoOptions->addWidget(displayMode);
  videoOptions->addWidget(new QLabel(tr("Zoom"),root));
  auto *zoom=new QSlider(Qt::Horizontal,root);zoom->setRange(0,400);zoom->setSingleStep(10);zoom->setPageStep(50);zoom->setValue(qBound(0,QSettings().value(QStringLiteral("video/zoom"),0).toInt(),400));zoom->setToolTip(tr("0 = automatic fit; 100 = 1x; 200 = 2x; step = 0.1x"));zoom->setMaximumWidth(150);
  connect(zoom,&QSlider::valueChanged,this,[this](int value){applyVideoZoom(value);});applyVideoZoom(zoom->value());videoOptions->addWidget(zoom);
@@ -306,10 +312,10 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
  });videoOptions->addWidget(stretchButton);
  videoOptions->addWidget(new QLabel(tr("Aspect"),root));auto *aspect=new QComboBox(root);
  aspect->addItem(tr("Auto"),QString());aspect->addItem("16:9","16:9");aspect->addItem("4:3","4:3");aspect->addItem("1:1","1:1");aspect->addItem("21:9","21:9");aspect->setCurrentIndex(qMax(0,aspect->findData(QSettings().value(QStringLiteral("video/aspectRatio"),QString()).toString())));
- connect(aspect,qOverload<int>(&QComboBox::activated),this,[this,aspect](int i){const QString value=aspect->itemData(i).toString();m_media->setAspectRatio(value);QSettings().setValue(QStringLiteral("video/aspectRatio"),value);});m_media->setAspectRatio(aspect->currentData().toString());videoOptions->addWidget(aspect);
+ connect(aspect,qOverload<int>(&QComboBox::activated),this,[this,aspect](int i){QSettings().setValue(QStringLiteral("video/aspectRatio"),aspect->itemData(i).toString());applyVideoDisplayMode();});videoOptions->addWidget(aspect);
  videoOptions->addWidget(new QLabel(tr("Crop"),root));auto *crop=new QComboBox(root);
  crop->addItem(tr("Off"),QString());crop->addItem("16:9","16:9");crop->addItem("4:3","4:3");crop->addItem("1:1","1:1");crop->addItem("21:9","21:9");crop->setCurrentIndex(qMax(0,crop->findData(QSettings().value(QStringLiteral("video/cropGeometry"),QString()).toString())));
- connect(crop,qOverload<int>(&QComboBox::activated),this,[this,crop](int i){const QString value=crop->itemData(i).toString();m_media->setCropGeometry(value);QSettings().setValue(QStringLiteral("video/cropGeometry"),value);});m_media->setCropGeometry(crop->currentData().toString());videoOptions->addWidget(crop);videoOptions->addStretch();layout->addLayout(videoOptions);
+ connect(crop,qOverload<int>(&QComboBox::activated),this,[this,crop](int i){QSettings().setValue(QStringLiteral("video/cropGeometry"),crop->itemData(i).toString());applyVideoDisplayMode();});videoOptions->addWidget(crop);applyVideoDisplayMode();videoOptions->addStretch();layout->addLayout(videoOptions);
  auto collectFullscreenControls=[this](QLayout *controlsLayout){for(int i=0;i<controlsLayout->count();++i){QWidget *widget=controlsLayout->itemAt(i)->widget();if(!widget)continue;m_fullscreenControls.append(widget);widget->setMouseTracking(true);widget->installEventFilter(this);}};
  collectFullscreenControls(top);collectFullscreenControls(controls);collectFullscreenControls(videoOptions);m_fullscreenControls.append(m_seek);m_seek->setMouseTracking(true);m_seek->installEventFilter(this);root->setMouseTracking(true);root->installEventFilter(this);if(m_videoViewport){m_videoViewport->setMouseTracking(true);m_videoViewport->installEventFilter(this);}m_videoSurface->setMouseTracking(true);m_videoSurface->installEventFilter(this);
  m_fullscreenHideTimer=new QTimer(this);m_fullscreenHideTimer->setSingleShot(true);connect(m_fullscreenHideTimer,&QTimer::timeout,this,&MainWindow::hideFullscreenControls);
@@ -848,7 +854,7 @@ bool MainWindow::eventFilter(QObject *watched,QEvent *event){
   }
  }
  if(watched==m_videoViewport&&event){
-  if(event->type()==QEvent::Resize){applyVideoTransform();if(m_gestureHud&&m_gestureHud->isVisible()){m_gestureHud->adjustSize();m_gestureHud->move(qMax(8,(m_videoViewport->width()-m_gestureHud->width())/2),qMax(8,m_videoViewport->height()-m_gestureHud->height()-24));}}
+  if(event->type()==QEvent::Resize){applyVideoTransform();applyVideoDisplayMode();if(m_gestureHud&&m_gestureHud->isVisible()){m_gestureHud->adjustSize();m_gestureHud->move(qMax(8,(m_videoViewport->width()-m_gestureHud->width())/2),qMax(8,m_videoViewport->height()-m_gestureHud->height()-24));}}
  }
  if((watched==m_videoSurface||watched==m_videoViewport)&&event){
   if(event->type()==QEvent::MouseButtonDblClick){m_gestureActive=false;toggleFullscreen();return true;}
@@ -1566,7 +1572,7 @@ void MainWindow::openFile(const QString &p){
  if(!youtube&&m_ytdlpProcess){QProcess *pending=m_ytdlpProcess;m_ytdlpProcess=nullptr;m_pendingYouTubeUrl.clear();m_pendingYouTubeAudioUrl.clear();if(pending->state()!=QProcess::NotRunning)pending->kill();}
  if(youtube){const QUrlQuery query(parsed);if(query.hasQueryItem(QStringLiteral("list")))resolveYouTubePlaylist(p);else resolveYouTubeUrl(p);return;}
  m_currentPlaybackCounted=false;
- if(!m_miniPlayer&&m_videoSurface)m_media->setVideoWindow(m_videoSurface->winId());const QString previousLocation=m_currentMediaLocation;m_currentMediaLocation=p;const QString audioSlave=m_pendingYouTubeAudioUrl;m_pendingYouTubeAudioUrl.clear();if(m_media->open(p,m_pendingYouTubeUrl.isEmpty()?QString():QStringLiteral("https://www.youtube.com/"),audioSlave)){m_currentMediaProfile=m_library.activeProfile();applyVideoZoom(QSettings().value(QStringLiteral("video/zoom"),0).toInt());m_media->setVideoBrightness(m_videoBrightness);m_media->setAspectRatio(QSettings().value(QStringLiteral("video/aspectRatio"),QString()).toString());m_media->setCropGeometry(QSettings().value(QStringLiteral("video/cropGeometry"),QString()).toString());const QString historyLocation=m_pendingYouTubeUrl.isEmpty()?p:m_pendingYouTubeUrl;m_pendingYouTubeUrl.clear();m_currentMediaLocation=historyLocation;loadNowPlayingMetadata(historyLocation);if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(historyLocation)?tr("★ Favourited"):tr("☆ Favourite"));m_library.addToLibrary(historyLocation);if(QSettings().value(ProfileStateStore::settingsKey(m_currentMediaProfile,QStringLiteral("privacy/rememberRecent")),true).toBool())m_library.addToHistory(historyLocation);for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(m_currentMediaLocation)?tr("★ Favourited"):tr("☆ Favourite"));showNowPlaying();if(m_playlistDock&&!m_playlistPaths.isEmpty())m_playlistDock->show();m_status->setText(tr("Now Playing: %1").arg(historyLocation));if(m_bottomTitle){const QString title=QFileInfo(historyLocation).fileName().isEmpty()?historyLocation:QFileInfo(historyLocation).fileName();m_bottomTitle->setText(title);m_bottomTitle->setToolTip(historyLocation);}for(const int delay:{250,800,1600,3000,5000})QTimer::singleShot(delay,this,[this,historyLocation]{if(m_currentMediaLocation==historyLocation)refreshTrackMenus();});}else{m_pendingYouTubeUrl.clear();if(m_reconnectTimer)m_reconnectTimer->stop();m_reconnectSuppressed=true;m_reconnectAttempts=3;m_currentMediaLocation=previousLocation;const QUrl failedUrl(p);if((failedUrl.scheme()==QStringLiteral("http")||failedUrl.scheme()==QStringLiteral("https"))&&failedUrl.path().toLower().endsWith(QStringLiteral(".m3u8")))QMessageBox::warning(this,tr("IPTV playback"),tr("The HLS stream could not be opened. Check the URL and network connection, then try again."));}
+ if(!m_miniPlayer&&m_videoSurface)m_media->setVideoWindow(m_videoSurface->winId());const QString previousLocation=m_currentMediaLocation;m_currentMediaLocation=p;const QString audioSlave=m_pendingYouTubeAudioUrl;m_pendingYouTubeAudioUrl.clear();if(m_media->open(p,m_pendingYouTubeUrl.isEmpty()?QString():QStringLiteral("https://www.youtube.com/"),audioSlave)){m_currentMediaProfile=m_library.activeProfile();applyVideoZoom(QSettings().value(QStringLiteral("video/zoom"),0).toInt());m_media->setVideoBrightness(m_videoBrightness);applyVideoDisplayMode();const QString historyLocation=m_pendingYouTubeUrl.isEmpty()?p:m_pendingYouTubeUrl;m_pendingYouTubeUrl.clear();m_currentMediaLocation=historyLocation;loadNowPlayingMetadata(historyLocation);if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(historyLocation)?tr("★ Favourited"):tr("☆ Favourite"));m_library.addToLibrary(historyLocation);if(QSettings().value(ProfileStateStore::settingsKey(m_currentMediaProfile,QStringLiteral("privacy/rememberRecent")),true).toBool())m_library.addToHistory(historyLocation);for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(m_currentMediaLocation)?tr("★ Favourited"):tr("☆ Favourite"));showNowPlaying();if(m_playlistDock&&!m_playlistPaths.isEmpty())m_playlistDock->show();m_status->setText(tr("Now Playing: %1").arg(historyLocation));if(m_bottomTitle){const QString title=QFileInfo(historyLocation).fileName().isEmpty()?historyLocation:QFileInfo(historyLocation).fileName();m_bottomTitle->setText(title);m_bottomTitle->setToolTip(historyLocation);}for(const int delay:{250,800,1600,3000,5000})QTimer::singleShot(delay,this,[this,historyLocation]{if(m_currentMediaLocation==historyLocation)refreshTrackMenus();});}else{m_pendingYouTubeUrl.clear();if(m_reconnectTimer)m_reconnectTimer->stop();m_reconnectSuppressed=true;m_reconnectAttempts=3;m_currentMediaLocation=previousLocation;const QUrl failedUrl(p);if((failedUrl.scheme()==QStringLiteral("http")||failedUrl.scheme()==QStringLiteral("https"))&&failedUrl.path().toLower().endsWith(QStringLiteral(".m3u8")))QMessageBox::warning(this,tr("IPTV playback"),tr("The HLS stream could not be opened. Check the URL and network connection, then try again."));}
 }
 void MainWindow::refreshTrackMenus(){
  if(!m_media||!m_videoTracks||!m_audioTracks||!m_subtitleTracks)return;
@@ -1815,6 +1821,23 @@ void MainWindow::savePlaylist(){
 }
 
 void MainWindow::applyVideoZoom(int value){QSettings().setValue(QStringLiteral("video/zoom"),qBound(0,value,400));applyVideoTransform();}
+void MainWindow::applyVideoDisplayMode(){
+ if(!m_media||!m_videoViewport)return;
+ QSettings settings;
+ const QString mode=settings.value(QStringLiteral("video/displayMode"),QStringLiteral("fit")).toString();
+ QString aspect=settings.value(QStringLiteral("video/aspectRatio"),QString()).toString();
+ QString crop=settings.value(QStringLiteral("video/cropGeometry"),QString()).toString();
+ const QString viewportRatio=VideoViewportTransform::displayAspectRatio(m_videoViewport->size());
+ if(mode==QStringLiteral("fill")){
+  aspect=viewportRatio;
+  crop=viewportRatio.isEmpty()?crop:viewportRatio;
+ }else if(mode==QStringLiteral("stretch")){
+  aspect=viewportRatio.isEmpty()?aspect:viewportRatio;
+  crop.clear();
+ }
+ m_media->setAspectRatio(aspect);
+ m_media->setCropGeometry(crop);
+}
 void MainWindow::applyVideoTransform(){
  if(!m_videoViewport||!m_videoSurface)return;
  QSettings settings;const int zoomValue=qBound(0,settings.value(QStringLiteral("video/zoom"),0).toInt(),400);
