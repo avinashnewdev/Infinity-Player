@@ -284,7 +284,7 @@ $checks = @(
   @{ Name="Video player supports brightness and volume swipes"; Pattern='(?s)m_gestureMode==QStringLiteral\("volume"\).*m_gestureMode==QStringLiteral\("brightness"\)'; Text=$main },
   @{ Name="Video player wheel gesture changes volume"; Pattern='(?s)QEvent::Wheel.*setMasterVolume'; Text=$main },
   @{ Name="Video player displays a transient gesture HUD"; Pattern='showGestureHud\(const QString &message\)'; Text=$main },
-  @{ Name="Player shortcuts include volume mute and brightness"; Pattern='Ctrl\+Up.*Ctrl\+Down.*Qt::Key_M.*Qt::Key_E.*Qt::Key_G'; Text=$main },
+  @{ Name="Player shortcuts include volume mute and brightness"; Pattern='(?s)Ctrl\+Up.*Ctrl\+Down.*Qt::Key_M.*Qt::Key_E.*Qt::Key_G'; Text=$main },
   @{ Name="Accent hue harmony generates a saved custom colour pair"; Pattern='appearance/customAccentCompanion.*QColor::fromHsv'; Text=$main },
   @{ Name="Background hue harmony generates a saved gradient pair"; Pattern='appearance/backgroundHue.*appearance/customBackgroundSurface'; Text=$main },
   @{ Name="Custom background pair is rendered as a Qt linear gradient"; Pattern='qlineargradient\(x1:0,y1:0,x2:1,y2:1'; Text=$main },
