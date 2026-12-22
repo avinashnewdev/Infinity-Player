@@ -38,9 +38,9 @@ The CI candidate snapshot recorded 385 runtime files and 360 VLC plugin DLLs, in
 
 ## 2A. Exact Windows package inventory snapshot
 
-The latest candidate-runtime inventory is available from [Native Windows CI PR run #714](https://github.com/avinashnewdev/Infinity-Player/actions/runs/51058904092), artifact **InfinityPlayer-Dependency-Licensing-Audit** (artifact ID `17550036998`, generated 2026-12-22 13:05 UTC; 14-day retention). The artifact ZIP SHA-256 is:
+The latest candidate-runtime inventory is available from [Native Windows CI run #716](https://github.com/avinashnewdev/Infinity-Player/actions/runs/51067717937), artifact **InfinityPlayer-Dependency-Licensing-Audit** (artifact ID `17552665751`, generated 2026-12-22 13:05 UTC; 14-day retention). The artifact ZIP SHA-256 is:
 
-`sha256:1b9db3488ff4a1dc84c584e86b09cec96fe35f90a03f92875f3c318f808e1b1a`
+`sha256:fe11372507715cded335f45b1ab1fbfe3fe3fb55f17a92fb79dfc7db1a925d91`
 
 The manifest reports:
 - **385 runtime files** in the staged `Release` directory: 381 DLLs, 2 EXEs and 2 JARs.
