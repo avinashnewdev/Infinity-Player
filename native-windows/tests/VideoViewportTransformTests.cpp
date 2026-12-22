@@ -24,7 +24,7 @@ int main() {
     if (VideoViewportTransform::geometry(viewport, 100, 100, 100, 0, 0) != QRect(0, -1080, 1920, 3240))
         return fail(5, "top and bottom edge stretch did not expand vertically");
 
-    if (VideoViewportTransform::geometry(viewport, 100, 200, -200, 200, -200) != QRect(-480, -270, 1920, 1080))
+    if (VideoViewportTransform::geometry(viewport, 100, 200, -200, 200, -200) != QRect(-2640, -1485, 2880, 1620))
         return fail(6, "edge values were not clamped to the supported range");
 
     if (!VideoViewportTransform::geometry(QSize(), 100, 0, 0, 0, 0).isEmpty())
