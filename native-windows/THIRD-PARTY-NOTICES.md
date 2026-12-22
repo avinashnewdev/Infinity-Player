@@ -1,6 +1,6 @@
 # Third-party notices and redistribution audit
 
-**Status: NOT CLEARED FOR PUBLIC BINARY REDISTRIBUTION.** This document is an engineering compliance checklist, not legal advice. The proprietary Infinity Player notice covers only original project material; it cannot remove rights granted by third-party licences.
+**Status: NOT CLEARED FOR PUBLIC BINARY REDISTRIBUTION.** This document is an engineering compliance checklist, not legal advice. The MIT Infinity Player licence covers only original project material; it does not replace or remove rights and obligations granted by third-party licences.
 
 ## Components identified in the current Windows CI build
 
@@ -10,7 +10,7 @@ For a consolidated review of upstream evidence, licence compatibility choices an
 |---|---|---|---|
 | Qt | Qt 6.8.3, Widgets + Network, dynamic DLL deployment | Qt 6 open-source distribution offers LGPLv3 for eligible modules and GPLv3 for some modules. Exact module notices from the installed Qt package must be archived. | Not cleared: installer currently lacks a complete Qt licence/source/relink package and user relinking/install instructions. |
 | libVLC | VideoLAN VLC 3.0.24 SDK/runtime, dynamic libvlc.dll | VideoLAN states libVLC is LGPLv2-or-later. | Not cleared: exact binary and corresponding source package/notices must be supplied. |
-| VLC plugins | Current workflow copies the entire VLC plugins directory | Some VLC modules are GPLv2. VideoLAN explicitly warns that GPL modules can require the combined result to be GPLv2-compatible. | HIGH RISK: plugin-by-plugin licence inventory has not been completed. Do not ship the current all-plugins package under the proprietary notice. |
+| VLC plugins | Current workflow copies the entire VLC plugins directory | Some VLC modules are GPLv2. VideoLAN explicitly warns that GPL modules can require the combined result to be GPLv2-compatible. | HIGH RISK: plugin-by-plugin licence inventory has not been completed. Do not ship the current all-plugins package until the applicable GPL/source and notice obligations have been reviewed and approved. |
 | FFmpeg and codec dependencies | Bundled indirectly through VLC plugins | Licences vary by enabled configuration and codec. | Not cleared: inventory actual DLLs/plugins and their corresponding source and licence texts. |
 | Media codecs / patents | H.264, HEVC/H.265 and other formats may be enabled by the VLC build | Copyright licence compliance does not grant patent rights. Patent exposure depends on codec, implementation, distribution territory and use. | Not cleared: obtain jurisdiction-specific patent review before commercial distribution. |
 
@@ -42,7 +42,7 @@ Sources:
 4. VLC plugin inventory. Inspect every shipped plugin and its dependencies against the VLC 3.0.24 source tree. Exclude GPL-only plugins if the application must remain proprietary, or obtain legal approval for a GPL-compatible distribution. Rebuild the package and repeat the inventory after any plugin change.
 5. FFmpeg/codec inventory. Record each enabled codec/library, its licence, build flags and source offer. Check whether GPL components are enabled.
 6. Patent review. Obtain advice for H.264/HEVC and any other patent-encumbered codec in each target market. A successful playback test is not a patent clearance.
-7. Proprietary notice boundary. Keep third-party notices beside the installer and portable package. Do not apply the proprietary terms to third-party components or restrict LGPL/GPL recipient rights.
+7. MIT licence boundary. Keep third-party notices beside the installer and portable package. Do not apply the project MIT notice as a substitute for third-party GPL/LGPL obligations, source availability, relinking requirements or codec patent review.
 
 ## Official references
 
