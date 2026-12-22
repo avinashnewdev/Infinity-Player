@@ -61,6 +61,11 @@ $checks = @(
     @{ Id="AUDIO-02"; Area="Bluetooth / USB"; Prompt="Switch from Windows default to a Bluetooth headset and a USB audio device; confirm audible output, disconnect/reconnect, then return to System default." },
     @{ Id="HEVC-01"; Area="HEVC decode"; Prompt="Play a known-good HEVC Main and Main10 sample; record whether VLC uses hardware or software decode. GT 710 Kepler should use software for HEVC." },
     @{ Id="PROFILE-01"; Area="Profile backup"; Prompt="Record several audio plays, export the profile, import into a new profile, and verify Most Played counts and playlist isolation." },
+    @{ Id="SETTINGS-UI-04"; Area="Appearance studio"; Prompt="Set primary and companion accent colours, primary and surface background colours, and a wallpaper; restart the app and confirm the choices persist. Test Reset background." },
+    @{ Id="SETTINGS-UI-05"; Area="Motion and click sound"; Prompt="Switch Motion & Wave Animation between Full, Subtle and Off; confirm wave seek and page transitions respond. Toggle UI Click Sound and confirm button feedback turns on/off." },
+    @{ Id="MUSIC-04"; Area="Sub-bass"; Prompt="Play a known local audio file and move Sub-Bass Boost from 0 to 6 and 12 dB; verify the 60 Hz EQ band changes without clipping, then restore 0 dB." },
+    @{ Id="MUSIC-05"; Area="Pitch preservation"; Prompt="Toggle Preserve Pitch, restart the app, and test 0.5x, 1x and 2x playback on a voice/music file. Confirm pitch behavior and setting persistence." },
+    @{ Id="PLAYER-02"; Area="Player gestures"; Prompt="On the video surface, swipe horizontally to seek, swipe vertically on left for brightness and right for volume, use mouse wheel for volume, double-click for fullscreen, and test Ctrl+Up/Down, M, E and G." },
     @{ Id="PACKAGE-01"; Area="Portable / uninstall"; Prompt="Extract and launch the portable ZIP, then uninstall the installed package and verify the app is removed cleanly." }
 )
 
