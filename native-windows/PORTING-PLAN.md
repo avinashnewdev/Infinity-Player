@@ -6,7 +6,7 @@
 - No WebView, Chromium, Electron or embedded browser in the Windows app.
 - Keep the original web/PWA main branch unchanged.
 - Target Windows 11 x64 using Qt 6 Widgets + C++ + libVLC.
-- Do not publish a proprietary binary until third-party licensing and codec patent questions are cleared.
+- Do not publish native binaries until third-party licensing and codec patent questions are cleared.
 - A private TXT completion report is due only after real implementation and testing are complete.
 
 ## Audit findings from the original app
