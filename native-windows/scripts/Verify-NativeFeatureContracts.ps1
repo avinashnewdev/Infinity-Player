@@ -288,7 +288,7 @@ $checks = @(
   @{ Name="Accent hue harmony generates a saved custom colour pair"; Pattern='appearance/customAccentCompanion.*QColor::fromHsv'; Text=$main },
   @{ Name="Background hue harmony generates a saved gradient pair"; Pattern='appearance/backgroundHue.*appearance/customBackgroundSurface'; Text=$main },
   @{ Name="Custom background pair is rendered as a Qt linear gradient"; Pattern='qlineargradient\(x1:0,y1:0,x2:1,y2:1'; Text=$main },
-  @{ Name="Remember recent media preference gates history writes"; Pattern='privacy/rememberRecent.*m_library\.addToHistory'; Text=$main },
+  @{ Name="Remember recent media preference gates history writes"; Pattern='(?s)privacy/rememberRecent.*m_library\.addToHistory'; Text=$main },
   @{ Name="Profile activity clear removes history favourites and play counts"; Pattern='clearPersonalActivity'; Text=(Get-Content (Join-Path $SourceRoot "src/LibraryStore.cpp") -Raw) },
   @{ Name="Privacy settings warn that source media is not deleted"; Pattern='Your Library files and original media will not be deleted'; Text=$main },
   @{ Name="Storage summary measures app-owned data only"; Pattern='QStandardPaths::AppDataLocation.*QDirIterator'; Text=$main }
