@@ -26,6 +26,14 @@ This matrix separates automated build checks from real playback checks. A green 
 | MUSIC-02 | Select Custom | Existing user bands remain unchanged and are not overwritten by a preset | Not run on target PC |
 | MUSIC-03 | Set 15/30/60/90 minute sleep timer | Timer stops active playback at the selected time; Off cancels it | Not run on target PC |
 
+## Settings and profile UI parity checks
+| Test ID | Action | Pass condition | State |
+|---|---|---|---|
+| SETTINGS-UI-01 | Open Settings → General & Appearance; change theme, glass and accent preset; choose a custom accent colour | Each selection applies immediately; custom accent remains after app restart; choosing a preset clears the custom override | Automated source contract added; Windows 11 visual/persistence check pending |
+| SETTINGS-UI-02 | Select Settings, then Music Settings from the left navigation; then open IPTV and Online Video | Settings shows the expected General or Music tab; navigation page mappings still open IPTV and Online Video without off-by-one routing | Automated source contract added; Windows 11 navigation check pending |
+| PROFILE-UI-01 | Open Settings → Profile & Folders; inspect active profile, edit/switch profile, open profile backup manager | Active display name/bio follows the selected local profile; manager and backup actions open the existing safe workflows | Automated source contract added; Windows 11 check pending |
+| PROFILE-UI-02 | From Profile & Folders open Manage Library folders and Add folder & scan | Folder registrations are profile-scoped; Rescan and Forget behavior remains non-destructive to source media | Existing folder store contracts plus new UI wiring contract; Windows 11 check pending |
+
 ## Manual Windows 11 playback matrix
 | WIN11-REPORT-01 | Generate Windows 11 acceptance report | Run `Invoke-Windows11Acceptance.ps1` on the target Windows 11 PC | Report captures OS/GPU/audio inventory, prompts through the manual test list, redacts URLs/token-like notes and marks skipped/failed checks accurately | Script and source contracts added; target-PC run pending |
 
