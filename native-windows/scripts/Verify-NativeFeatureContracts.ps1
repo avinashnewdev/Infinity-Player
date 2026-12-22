@@ -216,6 +216,7 @@ $checks = @(
   @{ Name="Daily Mix is audio-only and randomized"; Pattern='(?s)playDailyMix.*audioExtensions.*QRandomGenerator.*playPlaylistRow\(0\)'; Text=$main },
   @{ Name="Home Continue tile reads persisted playback state"; Pattern='(?s)Continue Listening.*resume/positionMs'; Text=$main },
   @{ Name="Home Daily Mix uses a dynamic 2x2 local artwork mosaic"; Pattern='(?s)homeDailyMixArtwork.*homeDailyArtTiles.*appendDailyArtwork.*localMediaArtworkIcon.*tile->setPixmap'; Text=$main },
+  @{ Name="Home Continue card shows saved resume progress and bounded local artwork"; Pattern='(?s)homeResumeArtwork.*homeResumeSummary.*homeArtworkCount<8.*localMediaArtworkIcon\(resumeFile,QSize\(128,128\)\).*homeResumeArtwork->setPixmap'; Text=$main },
   @{ Name="Home saved playlists appear as horizontal single-click chips"; Pattern='(?s)Your Saved Playlists.*homeSavedPlaylists->setFlow\(QListView::LeftToRight\).*homeSavedPlaylists->setWrapping\(false\).*homeSavedPlaylists,&QListWidget::itemClicked'; Text=$main },
   @{ Name="Home rail exposes a Create Playlist chip"; Pattern='(?s)createPlaylistChip.*QStringLiteral\("create"\).*createNamedPlaylist\(\)'; Text=$main },
   @{ Name="Home local artwork uses bounded image reads"; Pattern='(?s)localMediaArtworkIcon.*8 \* 1024 \* 1024.*QImageReader.*20000000'; Text=$main },
