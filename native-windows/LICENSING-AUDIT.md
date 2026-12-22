@@ -1,7 +1,7 @@
 # Native Windows licensing audit — evidence and release decision
 
 Audit date: 2026-12-20  
-Scope: current native-windows packaging configuration for proprietary Infinity Player distribution.  
+Scope: current native-windows packaging configuration for the MIT-licensed original Infinity Player application and separately licensed bundled components.  
 Status: BLOCKED — preliminary engineering review complete; legal and exact-binary clearance incomplete.
 
 This is an engineering evidence record, not legal advice or a legal opinion. It distinguishes upstream licence information from the exact contents of the Windows package. A third-party executable being a separate process does not, by itself, establish that redistribution of the complete installer is compliant.
@@ -65,7 +65,7 @@ The JSON manifest records path, byte size, Windows file version/product (where a
 
 ## 4. Current decision
 
-- The current all-VLC-plugins candidate is NOT approved for proprietary redistribution.
+- The current all-VLC-plugins candidate is NOT approved for public binary redistribution under the current package configuration; a separate legal review must establish how GPL/LGPL components and their obligations apply to the combined distribution.
 - ALLOW_NATIVE_TEST_ARTIFACTS must remain disabled for public distribution; test artifacts must not be described as cleared releases.
 - Code signing is a separate trust/integrity control. It does not cure any copyright, copyleft, source-offer or patent issue.
 - The current release gate remains BLOCKED. Engineering has established the major risks, but the exact package inventory, plugin allowlist, legal decisions and territory-specific patent clearance are still outstanding.
