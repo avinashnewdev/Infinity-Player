@@ -38,20 +38,22 @@ The CI candidate snapshot recorded 385 runtime files and 360 VLC plugin DLLs, in
 
 ## 2A. Exact Windows package inventory snapshot
 
-A CI-generated candidate-runtime inventory is available from [Native Windows CI run #540](https://github.com/avinashnewdev/Infinity-Player/actions/runs/50601640688), artifact **InfinityPlayer-Dependency-Licensing-Audit** (artifact ID `17356511054`, generated 2026-12-20 08:36:27 UTC; 14-day retention). The artifact ZIP SHA-256 is:
+The latest candidate-runtime inventory is available from [Native Windows CI PR run #714](https://github.com/avinashnewdev/Infinity-Player/actions/runs/51058904092), artifact **InfinityPlayer-Dependency-Licensing-Audit** (artifact ID `17550036998`, generated 2026-12-22 13:05 UTC; 14-day retention). The artifact ZIP SHA-256 is:
 
-`sha256:014255ab15100d8248c03c52c3f3188c122e8ba8a1ba9712b2445aa4606ff87e`
+`sha256:1b9db3488ff4a1dc84c584e86b09cec96fe35f90a03f92875f3c318f808e1b1a`
 
 The manifest reports:
 - **385 runtime files** in the staged `Release` directory: 381 DLLs, 2 EXEs and 2 JARs.
 - **362 files under `plugins/`**: 360 VLC plugin DLLs and two Java Blu-ray libraries.
+- The PE import map covers **362 modules**: the 360 VLC plugin DLLs plus `libvlc.dll` and `libvlccore.dll`. It records **1,600 direct imports**: 352 resolved to staged DLLs, 1,248 to Windows system DLLs, zero Windows API-set imports and zero unresolved direct imports.
 - The full plugin directory is still deployed, not a minimal allowlist. Every VLC plugin DLL in the snapshot reports VLC file version 3.0.24.
-- Identified codec plugin paths include `plugins/codec/libx264_plugin.dll`, `libx26410b_plugin.dll`, `libx265_plugin.dll`, `libfaad_plugin.dll` and `libavcodec_plugin.dll`.
+- Identified codec plugin paths include `plugins/codec/libx264_plugin.dll`, `libx26410b_plugin.dll`, `libx265_plugin.dll`, `libfaad_plugin.dll` and `libavcodec_plugin.dll`. The manifest records SHA-256 for each; the five listed codec files are not an approved redistribution set.
 - `yt-dlp.exe` reports version 2026.12.06 and SHA-256 `ac8abef21e2c2a6a341cff7969b05497aad40390b22beb5ab1bd1cdcf8792df5`.
 - `deno.exe` reports version 2.9.9 and SHA-256 `0c4af03c7512cd49fb3133539a75d4df13359ea4dc60fbf0029c8303ec061b88`.
 - `libvlc.dll` reports version 3.0.24 and SHA-256 `c0b1bedbc8e11267b39111733920a6af73d08791e333e4f8902eaffe4daf6db9`; `libvlccore.dll` reports version 3.0.24 and SHA-256 `c089f281affe1e85c61edd5996c2b496191f82fa5cdc7ef709b0c09bf754cdbe`.
 
-The JSON manifest records path, byte size, Windows file version/product (where available) and SHA-256 per file. This change adds a second audit file, `VLC-PLUGIN-PE-DEPENDENCIES.json`, generated with Microsoft `dumpbin /DEPENDENTS`, to list direct PE import-table dependencies for each VLC plugin and the libVLC core DLLs. Imports are classified as staged, Windows system, Windows API-set, or unresolved against the staged runtime and system directories. The import map is not a complete transitive graph: delay-loaded DLLs, runtime `LoadLibrary`, COM activation and other dynamically discovered dependencies may not appear. Neither file maps each plugin to an exact licence/source revision, so per-file legal review is still required. The package remains a candidate, not approved for redistribution.
+The JSON manifest records path, byte size, Windows file version/product (where available) and SHA-256 per file. `VLC-PLUGIN-PE-DEPENDENCIES.json` is generated with Microsoft `dumpbin /DEPENDENTS` and lists direct PE import-table dependencies for each VLC plugin and the libVLC core DLLs. This is useful evidence for staging and triage, but it is **not a complete transitive runtime graph**: delay-loaded DLLs, runtime `LoadLibrary`, COM activation and other dynamically discovered dependencies may not appear. Zero unresolved direct imports does not prove licensing compatibility, completeness of the runtime dependency graph or successful playback. Neither file maps every plugin to its exact licence/source revision, so per-file legal review is still required. The package remains a candidate, not approved for redistribution.
+
 ## 3. Non-negotiable release blockers
 
 1. Freeze a candidate package. Generate the final installer and portable ZIP from one commit. Produce a machine-readable manifest containing every EXE, DLL, Qt plugin, VLC plugin, codec library, version, SHA-256, source URL and licence.
