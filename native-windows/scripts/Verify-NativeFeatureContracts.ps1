@@ -21,6 +21,8 @@ $mediaTagTests = Get-Content (Join-Path $SourceRoot "tests/MediaTagReaderTests.c
 $xmltvTime = Get-Content (Join-Path $SourceRoot "src/XmltvTimeParser.cpp") -Raw
 $xmltvFeed = Get-Content (Join-Path $SourceRoot "src/XmltvFeedParser.cpp") -Raw
 $xmltvFeedTests = Get-Content (Join-Path $SourceRoot "tests/XmltvFeedParserTests.cpp") -Raw
+$codecPolicy = Get-Content (Join-Path $SourceRoot "src/VideoCodecPolicy.cpp") -Raw
+$codecPolicyTests = Get-Content (Join-Path $SourceRoot "tests/VideoCodecPolicyTests.cpp") -Raw
 $cmake = Get-Content (Join-Path $SourceRoot "CMakeLists.txt") -Raw
 $installer = Get-Content (Join-Path $SourceRoot "installer/InfinityPlayer.iss") -Raw
 $resolvedSourceRoot = (Resolve-Path -LiteralPath $SourceRoot).Path
@@ -29,8 +31,11 @@ $vlcImportAudit = Get-Content (Join-Path $SourceRoot "scripts/Audit-VlcPluginImp
 $workflow = Get-Content (Join-Path $repoRoot ".github/workflows/native-windows.yml") -Raw
 $windows11Acceptance = Get-Content (Join-Path $SourceRoot "scripts/Invoke-Windows11Acceptance.ps1") -Raw
 $checks = @(
-  @{ Name="Software-only decode is passed to each new VLC media with no-hw-dec"; Pattern='(?s)if\(!m_hardwareDecodingEnabled\).*libvlc_media_add_option\(media,":no-hw-dec"\)'; Text=$media },
-  @{ Name="LibVLC instance starts with persisted H.264 and HEVC hardware policy"; Pattern='(?s)QSettings decoderSettings.*video/h264DecodeMode.*video/hevcDecodeMode.*m_hardwareDecodingEnabled=!softwareOnly.*hw-dec.*no-hw-dec.*libvlc_new\(4,args\)'; Text=$media },
+  @{ Name="LibVLC hardware decode is enabled globally and per-media policy is applied after codec detection"; Pattern='(?s)"--hw-dec".*libvlc_media_parse_with_options.*libvlc_media_tracks_get.*VideoCodecPolicy::requiresSoftware.*libvlc_media_add_option\(media,":no-hw-dec"\)'; Text=$media },
+  @{ Name="Per-codec media probe has a bounded timeout and Auto fallback"; Pattern='(?s)m_h264HardwareDecodingEnabled!=m_hevcHardwareDecodingEnabled.*libvlc_media_parse_with_options\(media,parseFlags,700\).*QTimer::singleShot\(750.*VideoCodecPolicy::Codec::Unknown'; Text=$media },
+  @{ Name="Per-codec media probe checks parsed H.264 and HEVC track fourcc values"; Pattern='(?s)libvlc_media_tracks_get.*i_type==libvlc_track_video.*i_codec.*i_original_fourcc.*VideoCodecPolicy::detect'; Text=$media },
+  @{ Name="MediaController accepts independent codec hardware preferences"; Pattern='setCodecHardwareDecodingEnabled\(bool h264HardwareEnabled,bool hevcHardwareEnabled\)'; Text=$media },
+  @{ Name="LibVLC instance keeps automatic hardware decoding available for per-media codec policy"; Pattern='(?s)video/h264DecodeMode.*video/hevcDecodeMode.*--hw-dec.*libvlc_new\(4,args\)'; Text=$media },
   @{ Name="Decoder setting tells user restart is needed for LibVLC instance policy"; Pattern='(?s)Restart Infinity Player after changing these preferences.*shared libVLC instance policy'; Text=$main },
   @{ Name="Settings has separate General and Video Decoder tabs"; Pattern='(?s)settingsTabs.*addTab\(generalSettingsPage,tr\("General"\)\).*addTab\(decoderSettingsPage,tr\("Video Decoder"\)\)'; Text=$main },
   @{ Name="Settings mirrors original General, Music and Profile tabs and retains Video Decoder"; Pattern='(?s)addTab\(generalSettingsPage,tr\("General"\)\).*addTab\(decoderSettingsPage,tr\("Video Decoder"\)\).*insertTab\(1,musicSettingsPage.*insertTab\(2,profileSettingsPage'; Text=$main },
@@ -43,7 +48,10 @@ $checks = @(
   @{ Name="H.264 AVC decoder preference is persisted independently"; Pattern='(?s)video/h264DecodeMode.*H\.264 / AVC.*h264Mode'; Text=$main },
   @{ Name="H.265 HEVC decoder preference is persisted independently"; Pattern='(?s)video/hevcDecodeMode.*H\.265 / HEVC.*hevcMode'; Text=$main },
   @{ Name="Software-only request from either codec applies safe shared software decoding"; Pattern='(?s)h264==QStringLiteral\("software"\)\|\|hevc==QStringLiteral\("software"\).*setHardwareDecodingEnabled\(!softwareOnly\)'; Text=$main },
-  @{ Name="Decoder settings explain codec source and shared libVLC hardware policy"; Pattern='(?s)codec is built into the video file or stream.*do not convert H\.264.*GT 710.*one shared hardware-decoding switch'; Text=$main },
+  @{ Name="Decoder settings explain per-file codec probe timeout and automatic fallback"; Pattern='(?s)probes the media for up to 750 ms.*detected codec only.*Automatic hardware decoding'; Text=$main },
+  @{ Name="VideoCodecPolicy regression target is registered with CTest"; Pattern='add_test\(NAME VideoCodecPolicyTests COMMAND VideoCodecPolicyTests\)'; Text=$cmake },
+  @{ Name="VideoCodecPolicy recognizes AVC/HEVC container fourccs independently"; Pattern='(?s)fourcc\(.*h264.*avc1.*avc3.*hevc.*hvc1.*hev1.*Codec::Unknown'; Text=$codecPolicy },
+  @{ Name="VideoCodecPolicy tests both independent preferences and unknown-codec fallback"; Pattern='(?s)H\.264 preference was not evaluated independently.*HEVC preference was not evaluated independently.*Unknown codec should use automatic hardware fallback'; Text=$codecPolicyTests },
   @{ Name="Windows 11 acceptance script inventories OS, GPU, audio endpoints and Bluetooth devices"; Pattern='(?s)Get-CimInstance Win32_OperatingSystem.*Win32_VideoController.*AudioEndpoint.*Bluetooth'; Text=$windows11Acceptance },
   @{ Name="Windows 11 acceptance script covers IPTV, EPG, YouTube, Bluetooth/USB, HEVC and profile backup"; Pattern='(?s)IPTV-01.*EPG-01.*YT-01.*AUDIO-02.*HEVC-01.*PROFILE-01'; Text=$windows11Acceptance },
   @{ Name="Windows 11 acceptance report redacts URLs and token-like failure notes before JSON export"; Pattern='(?s)redacted-url.*\[redacted\].*ConvertTo-Json'; Text=$windows11Acceptance },
