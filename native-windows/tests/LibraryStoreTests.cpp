@@ -286,6 +286,17 @@ int main(int argc, char **argv) {
            "history keeps newest entry first");
     store.clearHistory();
     expect(store.historyItems().isEmpty(), "clear history removes all entries");
+    store.addToHistory(QStringLiteral("file:///privacy/recent.mp3"));
+    expect(store.toggleFavourite(QStringLiteral("file:///privacy/favourite.mp3")),
+           "privacy fixture can add a favourite");
+    store.recordPlayback(QStringLiteral("file:///privacy/recent.mp3"));
+    expect(store.playbackCount(QStringLiteral("file:///privacy/recent.mp3")) == 1,
+           "privacy fixture records a play count");
+    store.clearPersonalActivity();
+    expect(store.historyItems().isEmpty(), "clear personal activity removes history");
+    expect(store.favouriteItems().isEmpty(), "clear personal activity removes favourites");
+    expect(store.playbackCount(QStringLiteral("file:///privacy/recent.mp3")) == 0,
+           "clear personal activity removes play counts");
 
     // A damaged profile store must be backed up before the next write replaces it.
     const QString profileDirectory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
