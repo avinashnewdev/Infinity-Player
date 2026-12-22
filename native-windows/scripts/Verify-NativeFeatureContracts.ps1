@@ -5,6 +5,8 @@ $ErrorActionPreference = "Stop"
 $main = Get-Content (Join-Path $SourceRoot "src/MainWindow.cpp") -Raw
 $header = Get-Content (Join-Path $SourceRoot "src/MainWindow.h") -Raw
 $media = Get-Content (Join-Path $SourceRoot "src/MediaController.cpp") -Raw
+$videoTransform = Get-Content (Join-Path $SourceRoot "src/VideoViewportTransform.h") -Raw
+$videoTransformTests = Get-Content (Join-Path $SourceRoot "tests/VideoViewportTransformTests.cpp") -Raw
 $redactor = Get-Content (Join-Path $SourceRoot "src/DiagnosticRedactor.cpp") -Raw
 $redactorTests = Get-Content (Join-Path $SourceRoot "tests/DiagnosticRedactorTests.cpp") -Raw
 $matcher = Get-Content (Join-Path $SourceRoot "src/EpgChannelMatcher.cpp") -Raw
@@ -302,6 +304,11 @@ $checks = @(
   @{ Name="Four-edge reset restores zoom and every edge"; Pattern='video/stretch/.*zoom->setValue\(0\).*applyVideoTransform'; Text=$main },
   @{ Name="Gesture coordinates are mapped to the clipped video viewport"; Pattern='mapTo\(m_videoViewport'; Text=$main },
   @{ Name="Zoom changes use the native viewport transform"; Pattern='(?s)void MainWindow::applyVideoZoom\(int value\).*applyVideoTransform'; Text=$main }
+  @{ Name="MainWindow delegates video geometry to the tested transform helper"; Pattern='VideoViewportTransform::geometry'; Text=$main },
+  @{ Name="Video viewport transform clamps zoom and four independent edges"; Pattern='qBound<qreal>\(0.5.*qBound<qreal>\(-50.0'; Text=$videoTransform },
+  @{ Name="Video viewport transform prevents zero-sized geometry"; Pattern='viewport.width\(\) <= 0.*return \{\}'; Text=$videoTransform },
+  @{ Name="Video viewport transform tests cover zoom edges clamping and empty bounds"; Pattern='default fit.*2x zoom.*left-edge stretch.*asymmetric horizontal stretch.*clamped.*empty viewport'; Text=$videoTransformTests },
+  @{ Name="Video viewport transform regression test is registered in CTest"; Pattern='VideoViewportTransformTests.*add_test\(NAME VideoViewportTransformTests'; Text=$cmake }
 )
 $failed = @()
 foreach ($check in $checks) {
