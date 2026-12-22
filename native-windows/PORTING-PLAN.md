@@ -42,6 +42,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 - XMLTV EPG supports local files and manual HTTP(S) feed import/refresh through one shared parser. Remote downloads enforce a hard 20-second deadline, a 25 MB response cap and at most five redirects, reject URL credentials/fragments, and validate final HTTP(S) URLs without allowing HTTPS downgrade. External DTDs are not fetched, internal entity expansion is capped, channels/programmes are bounded, and timestamps use the strict UTC helper; parser regression tests cover offsets, malformed XML, DTD behavior, entity limits and document size.
 - YouTube single-video URLs and flat playlist URLs are resolved through a separate yt-dlp process with a pinned binary and bundled Deno JavaScript runtime; no WebView/Electron is embedded.
 - Configurable network/live buffering presets (2/4/8 seconds) are persisted and applied to subsequently opened network streams.
+- Native Home Daily Mix card includes a dynamic 2×2 local sidecar-artwork mosaic, ordered from Most Played, Favourites, History and Library with duplicate removal and bounded decode budget.
 - The native shell uses the original Infinity Player SVG logo, rounded translucent glass-inspired Qt theme, persistent playback bar, and five-second fullscreen control/cursor auto-hide; the Windows executable is built with the GUI subsystem and CI verifies the PE subsystem value.
 - Network/live stream caching and generic libVLC stream error reporting.
 - Windows GitHub Actions build, Qt/libVLC deployment, portable ZIP, Inno Setup installer and runtime dependency SHA-256 manifest; public artifact upload is gated until the dependency licensing audit is cleared.
@@ -73,7 +74,7 @@ Its browser implementation uses HTML media APIs, HLS.js and a YouTube iframe pat
 
 ## Current status
 
-The native project now has a broader working UI shell, profile-aware library/playlist storage, remote M3U import, HLS track event handling, software/hardware decode selection and package automation. Earlier expanded source snapshots compiled and reached package creation; the current feature branch has a 12-target CTest suite (Release build and 12/12 tests passed in run #50985419200) and is awaiting corrected feature-contract and final-head CI revalidation. CI includes CodeQL C++ analysis, but no current Windows 11 hardware acceptance run has been completed. Artifact upload remains gated until licensing clearance. This is not yet a completed native conversion or a cleared public release.
+The native project now has a broader working UI shell, profile-aware library/playlist storage, remote M3U import, HLS track event handling, software/hardware decode selection and package automation. Earlier expanded source snapshots compiled and reached package creation; the current feature branch has a 12-target CTest suite (12/12 passed in run #50985419200). The 2026-12-22 run #51000959721 passed on the previous head; the latest Daily Mix artwork mosaic commit and its added feature contract await a fresh final-head CI run. CI includes CodeQL C++ analysis, but no current Windows 11 hardware acceptance run has been completed. Artifact upload remains gated until licensing clearance. This is not yet a completed native conversion or a cleared public release.
 
 See:
 - README.md — implemented feature overview and current limitations.
