@@ -16,23 +16,17 @@ For a consolidated review of upstream evidence, licence compatibility choices an
 
 ## Findings from the generated Windows runtime manifest
 
-The uploaded CI test artifact for source snapshot c4f856a570b2f3b376e1b768739502bf4398c857 contains 383 runtime files, including 360 VLC plugin DLLs. The plugin inventory explicitly includes:
+The latest candidate snapshot is [Native Windows CI #714](https://github.com/avinashnewdev/Infinity-Player/actions/runs/51058904092), non-binary artifact **InfinityPlayer-Dependency-Licensing-Audit** (artifact ID `17550036998`, archive SHA-256 `1b9db3488ff4a1dc84c584e86b09cec96fe35f90a03f92875f3c318f808e1b1a`). It contains 385 runtime records (381 DLLs, 2 EXEs and 2 JARs), including 360 VLC plugin DLLs. The VLC PE import map covers 362 modules (360 plugin DLLs plus `libvlc.dll` and `libvlccore.dll`) and records 1,600 direct imports: 352 to staged DLLs, 1,248 to Windows system DLLs, zero API-set imports and zero unresolved direct imports.
 
-- plugins/codec/libx264_plugin.dll
-- plugins/codec/libx26410b_plugin.dll
-- plugins/codec/libx265_plugin.dll
-- plugins/codec/libfaad_plugin.dll
-- plugins/codec/libavcodec_plugin.dll
+The plugin inventory explicitly includes:
 
-The upstream x264 project offers GPL licensing (and a separate commercial licence); x265 is offered under GPLv2 with a separate commercial licence; FAAD2 states that non-GPL use is forbidden unless a separate commercial licence is obtained. VideoLAN separately warns that GPLv2 VLC modules can require the combined application to be GPLv2-compatible.
+- `plugins/codec/libx264_plugin.dll`
+- `plugins/codec/libx26410b_plugin.dll`
+- `plugins/codec/libx265_plugin.dll`
+- `plugins/codec/libfaad_plugin.dll`
+- `plugins/codec/libavcodec_plugin.dll`
 
-**Result:** the current all-plugins test package must be treated as test-only and must not be publicly redistributed under the current package configuration. Before any native binary release, remove unneeded GPL-only plugins and re-check the remaining VLC/FFmpeg dependency graph, satisfy all applicable GPL/LGPL obligations, or obtain the relevant commercial licences and legal approval. The presence of libx264/libx265 encoder plugins is not required to decode H.264/HEVC playback; decoder capability must be tested separately after the minimal plugin set is chosen.
-
-Sources:
-- VideoLAN x264 licensing: https://videolang.net/developers/x264.html
-- x265 licensing and commercial option: https://github.com/videolan/x265/blob/master/doc/reST/introduction.rst
-- FAAD2 COPYING notice: https://fossies.org/linux/faad2/COPYING
-- VideoLAN libVLC/GPL module warning: https://docs.videolan.me/vlc-user/desktop/3.0/en/support/faq/legalconcerns.html
+The import map is limited to PE direct imports. It does not reveal each plugin's exact licence or full transitive/runtime dependency graph, and zero unresolved direct imports do not imply licence compatibility. The full plugins folder is still deployed; no approved allowlist exists. The package remains test-only and must not be redistributed under the current configuration. See LICENSING-AUDIT.md for individual file hashes, scope and remaining clearance requirements.
 
 ## Required actions before release
 
