@@ -174,6 +174,7 @@ GitHub-hosted Windows runners do not represent the user's GPU, audio device, IPT
 | PROFILE-16 | Save an avatar below the limits, then test a corrupt/oversized image | Valid images are stored as bounded 512px PNG; invalid/oversized files are rejected without replacing the existing avatar | Qt unit tests added; manual UI check pending |
 | PROFILE-17 | Enter a bio longer than 2048 characters | Save is rejected and existing profile metadata remains unchanged | Automated source contract added; manual UI check pending |
 
+| PROFILE-19 | Profile backup includes custom playlist covers | Add custom PNG covers to Audio and Video playlists, export `.ipprofile`, import under a new profile name | Backup includes bounded PNG cover data; import validates Base64/PNG content, 2 MiB per image, 8 MiB total and restores covers only for playlists present in the imported profile; legacy backups without cover data still import | Source implementation and required contract added; Windows 11 export/import visual acceptance pending |
 | PROFILE-18 | Switch profiles while media continues playing | Current media keeps its original profile resume record and does not replace the new profile's Continue tile | Automated source contract added; manual UI check pending |
 
 | PROFILE-19 | Run ProfileStateStoreTests | Profile keys remain distinct; legacy data migrates to Default once, old shared keys are removed, and existing Default data is preserved | Qt unit test added |
