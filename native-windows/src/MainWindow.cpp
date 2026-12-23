@@ -291,7 +291,8 @@ public:
   }
   connect(m_timer, &QTimer::timeout, this, [this] {
    m_phase += m_mode == QStringLiteral("full") ? 0.022 : 0.008;
-   if (m_phase >= 2.0 * M_PI) m_phase -= 2.0 * M_PI;
+   constexpr qreal twoPi = 6.28318530717958647692;
+   if (m_phase >= twoPi) m_phase -= twoPi;
    update();
   });
   setMotionMode(QSettings().value(QStringLiteral("appearance/motion"), QStringLiteral("full")).toString());
