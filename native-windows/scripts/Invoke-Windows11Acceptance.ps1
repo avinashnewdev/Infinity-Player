@@ -163,6 +163,10 @@ $playerReportPath = $null
 if ($playerExists) {
     $playerReportPath = $PlayerPath
 }
+$installerReportPath = $null
+if ($installerExists) {
+    $installerReportPath = $InstallerPath
+}
 
 $report = [pscustomobject]@{
     schemaVersion = 1
@@ -182,7 +186,7 @@ $report = [pscustomobject]@{
         signerSubject = $playerSignerSubject
     }
     installer = [pscustomobject]@{
-        path = if ($installerExists) { $InstallerPath } else { $null }
+        path = $installerReportPath
         exists = $installerExists
         fileVersion = $installerFileVersion
         sha256 = $installerSha256
