@@ -284,6 +284,7 @@ public:
   setObjectName(QStringLiteral("homeAuroraBackdrop"));
   setAttribute(Qt::WA_TransparentForMouseEvents, true);
   setAttribute(Qt::WA_NoSystemBackground, true);
+  setAttribute(Qt::WA_TranslucentBackground, true);
   setAutoFillBackground(false);
   if (parent) {
    setGeometry(parent->rect());
