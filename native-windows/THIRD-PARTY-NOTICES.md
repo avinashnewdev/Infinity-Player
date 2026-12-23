@@ -26,7 +26,7 @@ The plugin inventory explicitly includes:
 - `plugins/codec/libfaad_plugin.dll`
 - `plugins/codec/libavcodec_plugin.dll`
 
-The import map is limited to PE direct imports. It does not reveal each plugin's exact licence or full transitive/runtime dependency graph, and zero unresolved direct imports do not imply licence compatibility. The full plugins folder is still deployed; no approved allowlist exists. The package remains test-only and must not be redistributed under the current configuration. See LICENSING-AUDIT.md for individual file hashes, scope and remaining clearance requirements.
+The Run #716 import map is limited to PE direct imports. A later CI snapshot will also include delay-load imports from `dumpbin /IMPORTS`; neither map reveals runtime `LoadLibrary` calls or each plugin's exact licence, and zero unresolved imports do not imply licence compatibility. The full plugins folder is still deployed; no approved allowlist exists. The package remains test-only and must not be redistributed under the current configuration. See LICENSING-AUDIT.md for individual file hashes, scope and remaining clearance requirements.
 
 ## Required actions before release
 
