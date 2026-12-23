@@ -1146,6 +1146,8 @@ void MainWindow::applyNativeTheme(){
   "QListWidget#savedPlaylistManagerList::item:selected{background:%7;color:#10131a;}"
   "QPushButton#savedPlaylistLoadButton{background:%7;border-color:%7;color:#10131a;font-weight:850;}"
   "QPushButton#savedPlaylistDeleteButton{background:%5;border-color:%4;}"
+  "QPushButton#savedPlaylistSetCoverButton{border-color:%7;font-weight:750;}"
+  "QPushButton#savedPlaylistResetCoverButton{background:%5;border-color:%4;}"
   "QListWidget#homeMostPlayed{background:%5;border:1px solid %4;border-radius:16px;padding:8px;}"
   "QListWidget#homeMostPlayed::item{padding:8px;border-radius:13px;}"
   "QLabel#homeTitle{font-size:30px;font-weight:900;letter-spacing:0.2px;padding:8px 2px 0;}"
