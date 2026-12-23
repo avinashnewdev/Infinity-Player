@@ -350,11 +350,12 @@ $requiredAcceptanceIds = @(
 )
 foreach ($testId in $requiredAcceptanceIds) {
   $escapedId = [regex]::Escape($testId)
-  if ($acceptanceContent -notmatch "Id\\s*=\\s*[`"']$escapedId[`"']") {
+  $idPattern = 'Id\s*=\s*["' + "'" + ']' + $escapedId + '["' + "'" + ']'
+  if ($acceptanceContent -notmatch $idPattern) {
     throw "Windows 11 acceptance checklist is missing required test ID: $testId"
   }
 }
-if ($requiredAcceptanceIds.Count -ne 33 -or $acceptanceContent -notmatch 'total = \\$results.Count') {
+if ($requiredAcceptanceIds.Count -ne 33 -or $acceptanceContent -notmatch 'total = \$results\.Count') {
   throw "Windows 11 acceptance checklist/report does not contain all 33 required checks and total count."
 }
 Write-Host "PASS: Windows 11 acceptance checklist contains all 33 required test IDs."
