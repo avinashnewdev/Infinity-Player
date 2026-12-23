@@ -980,6 +980,12 @@ void MainWindow::applyNativeTheme(){
   "QPushButton#profileCreateButton{background:%7;border-color:%7;color:#10131a;font-weight:850;}"
   "QPushButton#profileUseButton{border-color:%7;font-weight:850;}"
   "QPushButton#profileDeleteButton{background:%5;border-color:%4;}"
+  "QDialog#savedPlaylistManagerDialog{background:%3;border:1px solid %4;border-radius:20px;}"
+  "QListWidget#savedPlaylistManagerList{background:%5;border:1px solid %4;border-radius:16px;padding:8px;}"
+  "QListWidget#savedPlaylistManagerList::item{padding:10px;margin:3px;min-height:34px;border-radius:12px;font-weight:700;}"
+  "QListWidget#savedPlaylistManagerList::item:selected{background:%7;color:#10131a;}"
+  "QPushButton#savedPlaylistLoadButton{background:%7;border-color:%7;color:#10131a;font-weight:850;}"
+  "QPushButton#savedPlaylistDeleteButton{background:%5;border-color:%4;}"
   "QListWidget#homeMostPlayed{background:%5;border:1px solid %4;border-radius:16px;padding:8px;}"
   "QListWidget#homeMostPlayed::item{padding:8px;border-radius:13px;}"
   "QLabel#homeTitle{font-size:30px;font-weight:900;letter-spacing:0.2px;padding:8px 2px 0;}"
@@ -2057,12 +2063,12 @@ void MainWindow::loadNamedPlaylist(const QString &name,bool video){
  savePlaylist();showNowPlaying();m_playlistDock->show();for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();m_status->setText(tr("Loaded %1 playlist: %2").arg(video?tr("Video"):tr("Audio"),name));
 }
 void MainWindow::showSavedPlaylistManager(){
- QDialog dialog(this);dialog.setWindowTitle(tr("Saved Playlists"));dialog.resize(520,440);auto *layout=new QVBoxLayout(&dialog);
- auto *typeBox=new QComboBox(&dialog);typeBox->addItem(tr("Audio playlists"),false);typeBox->addItem(tr("Video playlists"),true);layout->addWidget(typeBox);
- auto *list=new QListWidget(&dialog);layout->addWidget(list,1);
+ QDialog dialog(this);dialog.setObjectName(QStringLiteral("savedPlaylistManagerDialog"));dialog.setWindowTitle(tr("Saved Playlists"));dialog.resize(620,480);dialog.setMinimumSize(540,420);auto *layout=new QVBoxLayout(&dialog);layout->setContentsMargins(18,18,18,18);layout->setSpacing(12);
+ auto *typeBox=new QComboBox(&dialog);typeBox->setObjectName(QStringLiteral("savedPlaylistManagerType"));typeBox->addItem(tr("Audio playlists"),false);typeBox->addItem(tr("Video playlists"),true);layout->addWidget(typeBox);
+ auto *list=new QListWidget(&dialog);list->setObjectName(QStringLiteral("savedPlaylistManagerList"));list->setIconSize(QSize(36,36));list->setSpacing(3);list->setAlternatingRowColors(false);list->setSelectionMode(QAbstractItemView::SingleSelection);layout->addWidget(list,1);
  auto refresh=[this,list,typeBox](){list->clear();const bool video=typeBox->currentData().toBool();for(const QString &name:m_library.savedPlaylistNames(video)){const int count=m_library.savedPlaylistEntries(name,video).size();auto *item=new QListWidgetItem(QStringLiteral("%1  ·  %2 tracks").arg(name).arg(count),list);item->setData(Qt::UserRole,name);}};
  connect(typeBox,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[refresh](int){refresh();});refresh();
- auto *actions=new QHBoxLayout;auto *load=new QPushButton(tr("Load"),&dialog);auto *addFiles=new QPushButton(tr("Add files"),&dialog);auto *rename=new QPushButton(tr("Rename"),&dialog);auto *remove=new QPushButton(tr("Delete"),&dialog);auto *close=new QPushButton(tr("Close"),&dialog);actions->addWidget(load);actions->addWidget(addFiles);actions->addWidget(rename);actions->addWidget(remove);actions->addStretch();actions->addWidget(close);layout->addLayout(actions);
+ auto *actions=new QHBoxLayout;actions->setSpacing(8);auto *load=new QPushButton(tr("Load"),&dialog);load->setObjectName(QStringLiteral("savedPlaylistLoadButton"));load->setDefault(true);auto *addFiles=new QPushButton(tr("Add files"),&dialog);addFiles->setObjectName(QStringLiteral("savedPlaylistAddFilesButton"));auto *rename=new QPushButton(tr("Rename"),&dialog);rename->setObjectName(QStringLiteral("savedPlaylistRenameButton"));auto *remove=new QPushButton(tr("Delete"),&dialog);remove->setObjectName(QStringLiteral("savedPlaylistDeleteButton"));auto *close=new QPushButton(tr("Close"),&dialog);close->setObjectName(QStringLiteral("savedPlaylistCloseButton"));actions->addWidget(load);actions->addWidget(addFiles);actions->addWidget(rename);actions->addWidget(remove);actions->addStretch();actions->addWidget(close);layout->addLayout(actions);
  connect(addFiles,&QPushButton::clicked,&dialog,[this,list,typeBox,&refresh]{if(!list->currentItem())return;addFilesToNamedPlaylist(list->currentItem()->data(Qt::UserRole).toString(),typeBox->currentData().toBool());refresh();});
  connect(load,&QPushButton::clicked,&dialog,[this,list,typeBox,&dialog]{if(!list->currentItem())return;const QString name=list->currentItem()->data(Qt::UserRole).toString();const bool video=typeBox->currentData().toBool();loadNamedPlaylist(name,video);dialog.accept();});
  connect(list,&QListWidget::itemDoubleClicked,&dialog,[this,typeBox,&dialog](QListWidgetItem *item){if(!item)return;loadNamedPlaylist(item->data(Qt::UserRole).toString(),typeBox->currentData().toBool());dialog.accept();});
