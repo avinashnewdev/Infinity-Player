@@ -104,6 +104,10 @@ foreach ($check in $checks) {
     $note = ""
     if ($status -eq "failed") {
         $note = Read-Host "Short failure note (do not include passwords, tokens or signed URLs)"
+    } elseif ($status -eq "passed" -and $check.Id -eq "HEVC-01") {
+        $note = Read-Host "Record GPU, driver, codec profile/bit depth and actual VLC decoder path (no URLs or secrets)"
+    }
+    if (-not [string]::IsNullOrWhiteSpace($note)) {
         $note = [regex]::Replace($note, '(?i)https?://\S+', '[redacted-url]')
         $note = [regex]::Replace($note, '(?i)\b(token|key|sig|signature|auth|password)=([^&\s]+)', '$1=[redacted]')
     }
@@ -143,6 +147,7 @@ $report = [pscustomobject]@{
     bluetoothDevices = $bluetoothDevices
     summary = [pscustomobject]@{
         overall = $overall
+        total = $results.Count
         passed = @($results | Where-Object status -eq "passed").Count
         failed = $failed
         skipped = $skipped
