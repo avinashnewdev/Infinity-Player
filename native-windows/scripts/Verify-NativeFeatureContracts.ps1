@@ -347,7 +347,7 @@ $requiredAcceptanceIds = @(
   "IPTV-01", "IPTV-02", "CC-01", "EPG-01", "YT-01", "LYRICS-01",
   "VIDEO-01", "PLAYER-01", "PLAYER-02", "PLAYER-03", "VIDEO-EDGE-01",
   "VIDEO-FIT-01", "HEVC-01", "AUDIO-02", "PROFILE-01", "PRIVACY-01",
-  "SETTINGS-UI-04", "PROFILE-UI-03", "DIAG-01", "WIN11-01", "PACKAGE-01"
+  "SETTINGS-UI-04", "PROFILE-UI-03", "DIAG-01", "WIN11-01", "PACKAGE-01", "SIGN-01"
 )
 foreach ($testId in $requiredAcceptanceIds) {
   $escapedId = [regex]::Escape($testId)
@@ -356,10 +356,10 @@ foreach ($testId in $requiredAcceptanceIds) {
     throw "Windows 11 acceptance checklist is missing required test ID: $testId"
   }
 }
-if ($requiredAcceptanceIds.Count -ne 33 -or $acceptanceContent -notmatch 'total = \$results\.Count') {
-  throw "Windows 11 acceptance checklist/report does not contain all 33 required checks and total count."
+if ($requiredAcceptanceIds.Count -ne 34 -or $acceptanceContent -notmatch 'total = \$results\.Count') {
+  throw "Windows 11 acceptance checklist/report does not contain all 34 required checks and total count."
 }
-Write-Host "PASS: Windows 11 acceptance checklist contains all 33 required test IDs."
+Write-Host "PASS: Windows 11 acceptance checklist contains all 34 required test IDs."
 $vlcImportAuditPath = Join-Path $SourceRoot "scripts/Audit-VlcPluginImports.ps1"
 $vlcAuditTokens = $null
 $vlcAuditParseErrors = $null
