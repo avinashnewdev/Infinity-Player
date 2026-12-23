@@ -33,6 +33,19 @@ if ([string]::IsNullOrWhiteSpace($PlayerPath)) {
 
 $playerExists = -not [string]::IsNullOrWhiteSpace($PlayerPath) -and
     (Test-Path -LiteralPath $PlayerPath -PathType Leaf)
+$playerFileVersion = $null
+$playerSha256 = $null
+$playerSignatureStatus = $null
+$playerSignerSubject = $null
+if ($playerExists) {
+    $playerFileVersion = (Get-Item -LiteralPath $PlayerPath).VersionInfo.FileVersion
+    $playerSha256 = (Get-FileHash -LiteralPath $PlayerPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $signature = Get-AuthenticodeSignature -FilePath $PlayerPath
+    $playerSignatureStatus = [string]$signature.Status
+    if ($signature.SignerCertificate) {
+        $playerSignerSubject = $signature.SignerCertificate.Subject
+    }
+}
 
 Write-Host ""
 Write-Host "Infinity Player — Windows acceptance report" -ForegroundColor Cyan
@@ -84,7 +97,8 @@ $checks = @(
     @{ Id="PROFILE-UI-03"; Area="Profile manager dialogs"; Prompt="Open Profiles, inspect avatar rows and selection, switch/create/edit/delete a test profile, and check the manager/editor dialogs at 100–150% display scaling. Do not delete Default." },
     @{ Id="DIAG-01"; Area="Playback diagnostics"; Prompt="Open Settings → playback diagnostics log. Confirm warnings are readable and URL query values, user-info, Bearer credentials and common tokens/secrets are redacted before sharing." },
     @{ Id="WIN11-01"; Area="Clean Windows 11 installation"; Prompt="On a clean Windows 11 x64 account/machine without developer SDKs, install the package, launch from Start, play a local file, close and relaunch, then uninstall cleanly." },
-    @{ Id="PACKAGE-01"; Area="Portable package"; Prompt="Extract the portable ZIP into a non-admin writable folder, launch Infinity Player and play a local sample. Confirm prerequisites are handled and the package works without a developer SDK." }
+    @{ Id="PACKAGE-01"; Area="Portable package"; Prompt="Extract the portable ZIP into a non-admin writable folder, launch Infinity Player and play a local sample. Confirm prerequisites are handled and the package works without a developer SDK." },
+    @{ Id="SIGN-01"; Area="Authenticode signing"; Prompt="Check Get-AuthenticodeSignature for the installed InfinityPlayer.exe and the final installer. Record whether both are signed with a trusted certificate and show Status=Valid; skip only while signing is intentionally disabled." }
 )
 
 $results = @()
@@ -141,6 +155,10 @@ $report = [pscustomobject]@{
     player = [pscustomobject]@{
         path = $playerReportPath
         exists = $playerExists
+        fileVersion = $playerFileVersion
+        sha256 = $playerSha256
+        signatureStatus = $playerSignatureStatus
+        signerSubject = $playerSignerSubject
     }
     gpus = $gpus
     audioEndpoints = $audioEndpoints
