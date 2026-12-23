@@ -91,7 +91,7 @@ On the target Windows 11 PC, run:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\native-windows\scripts\Invoke-Windows11Acceptance.ps1
 ```
 
-To record a specific installed or portable executable, pass `-PlayerPath "C:\\path\\InfinityPlayer.exe"`. The script inventories OS build, GPU, audio endpoints and Bluetooth devices, then records interactive pass/fail/skip results for local playback, IPTV audio/alternate tracks, XMLTV/EPG, YouTube sync/CC, Bluetooth/USB routing, HEVC fallback, profile backup and package acceptance. It writes a JSON report to Documents. Review the report before sharing; device names and the selected player path are included, while hardware instance IDs are omitted and URLs/common token-like values in failure notes are redacted.
+To record a specific installed or portable executable, pass `-PlayerPath "C:\\path\\InfinityPlayer.exe"`. The script inventories OS build, GPU, audio endpoints and Bluetooth devices, then records 33 interactive pass/fail/skip checks covering Home/artwork, folders, search/playlists, local audio/EQ, IPTV/HLS, XMLTV/EPG, YouTube sync/CC, lyrics, video controls, HEVC decoder, Bluetooth/USB, profiles, privacy, diagnostics, installer and portable acceptance. A successful HEVC check also captures the GPU/driver/codec/decoder path. It writes a JSON report to Documents. Review the report before sharing; device names and the selected player path are included, while hardware instance IDs are omitted and URLs/common token-like values in failure notes are redacted.
 
 Do not represent this scaffold as a completed native conversion or release-ready player.
 
