@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [string]$PlayerPath = ""
+    [string]$PlayerPath = "",
+    [string]$InstallerPath = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -47,6 +48,22 @@ if ($playerExists) {
     }
 }
 
+$installerExists = -not [string]::IsNullOrWhiteSpace($InstallerPath) -and
+    (Test-Path -LiteralPath $InstallerPath -PathType Leaf)
+$installerFileVersion = $null
+$installerSha256 = $null
+$installerSignatureStatus = $null
+$installerSignerSubject = $null
+if ($installerExists) {
+    $installerFileVersion = (Get-Item -LiteralPath $InstallerPath).VersionInfo.FileVersion
+    $installerSha256 = (Get-FileHash -LiteralPath $InstallerPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $installerSignature = Get-AuthenticodeSignature -FilePath $InstallerPath
+    $installerSignatureStatus = [string]$installerSignature.Status
+    if ($installerSignature.SignerCertificate) {
+        $installerSignerSubject = $installerSignature.SignerCertificate.Subject
+    }
+}
+
 Write-Host ""
 Write-Host "Infinity Player — Windows acceptance report" -ForegroundColor Cyan
 Write-Host "OS: $($os.Caption) | Build: $($os.BuildNumber)"
@@ -62,6 +79,10 @@ Write-Host "Bluetooth devices detected: $($bluetoothDevices.Count)"
 Write-Host "Player EXE found: $playerExists"
 if ($playerExists) {
     Write-Host "Player path: $PlayerPath"
+}
+Write-Host "Installer found: $installerExists"
+if ($installerExists) {
+    Write-Host "Installer path: $InstallerPath"
 }
 
 $checks = @(
@@ -159,6 +180,14 @@ $report = [pscustomobject]@{
         sha256 = $playerSha256
         signatureStatus = $playerSignatureStatus
         signerSubject = $playerSignerSubject
+    }
+    installer = [pscustomobject]@{
+        path = if ($installerExists) { $InstallerPath } else { $null }
+        exists = $installerExists
+        fileVersion = $installerFileVersion
+        sha256 = $installerSha256
+        signatureStatus = $installerSignatureStatus
+        signerSubject = $installerSignerSubject
     }
     gpus = $gpus
     audioEndpoints = $audioEndpoints
