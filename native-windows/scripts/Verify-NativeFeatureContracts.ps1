@@ -46,6 +46,7 @@ $checks = @(
   @{ Name="Decoder settings explain codec source and shared libVLC hardware policy"; Pattern='(?s)codec is built into the video file or stream.*do not convert H\.264.*GT 710.*one shared hardware-decoding switch'; Text=$main },
   @{ Name="Windows 11 acceptance script inventories OS, GPU, audio endpoints and Bluetooth devices"; Pattern='(?s)Get-CimInstance Win32_OperatingSystem.*Win32_VideoController.*AudioEndpoint.*Bluetooth'; Text=$windows11Acceptance },
   @{ Name="Windows 11 acceptance script covers IPTV, EPG, YouTube, Bluetooth/USB, HEVC and profile backup"; Pattern='(?s)IPTV-01.*EPG-01.*YT-01.*AUDIO-02.*HEVC-01.*PROFILE-01'; Text=$windows11Acceptance },
+  @{ Name="Windows 11 acceptance report captures player and installer Authenticode metadata"; Pattern='(?s)InstallerPath.*Get-AuthenticodeSignature -FilePath \$InstallerPath.*installerSha256.*installerSignatureStatus.*installerSignerSubject.*SIGN-01'; Text=$windows11Acceptance },
   @{ Name="Windows 11 acceptance report redacts URLs and token-like failure notes before JSON export"; Pattern='(?s)redacted-url.*\[redacted\].*ConvertTo-Json'; Text=$windows11Acceptance },
   @{ Name="VLC plugin dependency audit reads PE imports using dumpbin"; Pattern='(?s)\$Dumpbin /nologo /dependents.*Image has the following dependencies'; Text=$vlcImportAudit },
   @{ Name="VLC plugin dependency audit captures PE delay-load imports separately"; Pattern='(?s)/nologo /imports.*delayLoadImports.*delay-load import tables.*LoadLibrary'; Text=$vlcImportAudit },
