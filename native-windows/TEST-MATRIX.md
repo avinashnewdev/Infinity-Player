@@ -67,7 +67,7 @@ This matrix separates automated build checks from real playback checks. A green 
 | VIDEO-FIT-01 | Test Fit, Fill and Stretch on 4:3 and 16:9 sources, resize/fullscreen and restart | Fit preserves source/manual aspect and crop; Fill crops to the viewport aspect; Stretch forces the viewport aspect without crop; mode persists and manual Aspect/Crop settings are restored when returning to Fit | Native control, resize reapply and normalized aspect helper implemented; Windows 11 playback acceptance pending |
 
 ## Manual Windows 11 playback matrix
-| WIN11-REPORT-01 | Generate Windows 11 acceptance report | Run `Invoke-Windows11Acceptance.ps1` on the target Windows 11 PC | Report captures OS/GPU/audio inventory, prompts through the manual test list, redacts URLs/token-like notes and marks skipped/failed checks accurately | Script and source contracts added; target-PC run pending |
+| WIN11-REPORT-01 | Generate Windows 11 acceptance report | Run `Invoke-Windows11Acceptance.ps1` on the target Windows 11 PC | Report captures OS/GPU/audio inventory and 33 named Pass/Fail/Skip checks across UI, artwork, search, playlists, audio/EQ, IPTV/HLS, EPG, YouTube/CC, lyrics, video controls, HEVC, Bluetooth/USB, profiles, privacy, diagnostics and packages; HEVC pass records actual GPU/driver/decoder notes; URLs/token-like notes are redacted | 33-check script and required-ID/PowerShell parser contracts added; target-PC run pending |
 
 
 Run `powershell -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Invoke-Windows11Acceptance.ps1` on the target PC to capture OS/GPU/audio inventory and a JSON pass/fail/skip report. The report is a manual acceptance aid; it does not replace actual listening or decoder-path verification.
