@@ -16,6 +16,7 @@
 #include <QShowEvent>
 #include <QPainter>
 #include <QLinearGradient>
+#include <QRadialGradient>
 #include <QPainterPath>
 #include <QStyleOptionSlider>
 #include <QPropertyAnimation>
@@ -275,6 +276,108 @@ protected:
 private:
  QTimer *m_timer=nullptr;QString m_mode=QStringLiteral("full");qreal m_phase=0.0;
 };
+
+class AuroraBackdrop final : public QWidget {
+public:
+ explicit AuroraBackdrop(QWidget *parent)
+     : QWidget(parent), m_timer(new QTimer(this)) {
+  setObjectName(QStringLiteral("homeAuroraBackdrop"));
+  setAttribute(Qt::WA_TransparentForMouseEvents, true);
+  setAttribute(Qt::WA_NoSystemBackground, true);
+  setAutoFillBackground(false);
+  if (parent) {
+   setGeometry(parent->rect());
+   parent->installEventFilter(this);
+  }
+  connect(m_timer, &QTimer::timeout, this, [this] {
+   m_phase += m_mode == QStringLiteral("full") ? 0.022 : 0.008;
+   if (m_phase >= 2.0 * M_PI) m_phase -= 2.0 * M_PI;
+   update();
+  });
+  setMotionMode(QSettings().value(QStringLiteral("appearance/motion"), QStringLiteral("full")).toString());
+  lower();
+ }
+
+ void setMotionMode(const QString &mode) {
+  m_mode = (mode == QStringLiteral("subtle") || mode == QStringLiteral("off"))
+      ? mode : QStringLiteral("full");
+  if (m_mode == QStringLiteral("off") || !isVisible()) {
+   m_timer->stop();
+  } else {
+   m_timer->setInterval(m_mode == QStringLiteral("subtle") ? 120 : 48);
+   if (!m_timer->isActive()) m_timer->start();
+  }
+  update();
+ }
+
+ void setAccentColours(const QColor &primary, const QColor &companion) {
+  if (primary.isValid()) m_primary = primary;
+  if (companion.isValid()) m_companion = companion;
+  update();
+ }
+
+protected:
+ bool eventFilter(QObject *watched, QEvent *event) override {
+  if (watched == parentWidget() && event->type() == QEvent::Resize && parentWidget())
+   setGeometry(parentWidget()->rect());
+  return QWidget::eventFilter(watched, event);
+ }
+
+ void showEvent(QShowEvent *event) override {
+  QWidget::showEvent(event);
+  if (m_mode != QStringLiteral("off") && !m_timer->isActive()) m_timer->start();
+ }
+
+ void hideEvent(QHideEvent *event) override {
+  m_timer->stop();
+  QWidget::hideEvent(event);
+ }
+
+ void paintEvent(QPaintEvent *) override {
+  if (m_mode == QStringLiteral("off") || width() <= 0 || height() <= 0) return;
+  QPainter painter(this);
+  painter.setRenderHint(QPainter::Antialiasing, true);
+  painter.setCompositionMode(QPainter::CompositionMode_Screen);
+  const qreal w = width();
+  const qreal h = height();
+  const qreal phase = m_phase;
+  const int alpha = m_mode == QStringLiteral("subtle") ? 9 : 17;
+  auto paintAurora = [&painter, alpha](const QPointF &center, qreal radius,
+                                      const QColor &base, qreal horizontal,
+                                      qreal vertical) {
+   QColor visible = base;
+   visible.setAlpha(alpha);
+   QColor transparent = base;
+   transparent.setAlpha(0);
+   QRadialGradient gradient(center, radius);
+   gradient.setColorAt(0.0, visible);
+   gradient.setColorAt(0.62, QColor(base.red(), base.green(), base.blue(), alpha / 2));
+   gradient.setColorAt(1.0, transparent);
+   painter.setPen(Qt::NoPen);
+   painter.setBrush(gradient);
+   painter.drawEllipse(QRectF(center.x() - horizontal, center.y() - vertical,
+                              horizontal * 2.0, vertical * 2.0));
+  };
+  const qreal scale = qBound<qreal>(0.7, w / 1200.0, 1.4);
+  paintAurora(QPointF(w * (0.20 + 0.055 * qSin(phase)),
+                      h * (0.18 + 0.035 * qCos(phase * 0.8))),
+              360.0 * scale, m_primary, 460.0 * scale, 250.0 * scale);
+  paintAurora(QPointF(w * (0.78 + 0.065 * qCos(phase * 0.72 + 1.2)),
+                      h * (0.66 + 0.05 * qSin(phase * 0.9 + 0.5))),
+              420.0 * scale, m_companion, 520.0 * scale, 300.0 * scale);
+  paintAurora(QPointF(w * (0.52 + 0.04 * qSin(phase * 0.55 + 2.1)),
+                      h * (0.42 + 0.06 * qCos(phase * 0.63))),
+              280.0 * scale, m_primary, 340.0 * scale, 210.0 * scale);
+ }
+
+private:
+ QTimer *m_timer = nullptr;
+ QString m_mode = QStringLiteral("full");
+ qreal m_phase = 0.0;
+ QColor m_primary = QColor(QStringLiteral("#A78BFA"));
+ QColor m_companion = QColor(QStringLiteral("#65E6C4"));
+};
+
 MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetworkAccessManager(this)),m_media(new MediaController(this)){
  setWindowTitle(tr("Infinity Player"));resize(1280,800);setMinimumSize(900,600);m_currentVolume=qBound(0,QSettings().value(QStringLiteral("audio/volume"),80).toInt(),100);m_lastNonZeroVolume=m_currentVolume>0?m_currentVolume:80;m_videoBrightness=qBound(20,QSettings().value(QStringLiteral("video/brightness"),100).toInt(),180);m_currentMediaProfile=m_library.activeProfile();QSettings resumeMigration;ProfileStateStore::migrateLegacyResume(resumeMigration);m_youtubeMaxHeight=QSettings().value(QStringLiteral("online/youtubeMaxHeight"),0).toInt();m_youtubeCaptionsEnabled=QSettings().value(QStringLiteral("online/youtubeCaptions"),false).toBool();QSettings windowSettings;const QByteArray geometry=windowSettings.value("window/geometry").toByteArray();if(!geometry.isEmpty())restoreGeometry(geometry);
  auto *openShortcut=new QShortcut(QKeySequence::Open,this);connect(openShortcut,&QShortcut::activated,this,&MainWindow::chooseFile);
@@ -619,7 +722,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
   connect(refreshButton,&QPushButton::clicked,this,refresh);
   m_pages->addWidget(page);return page;
  };
- auto *homePage=new QScrollArea(m_pages);homePage->setWidgetResizable(true);homePage->setFrameShape(QFrame::NoFrame);homePage->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);auto *homeContent=new QWidget(homePage);auto *homeLayout=new QVBoxLayout(homeContent);homeLayout->setContentsMargins(18,16,18,18);homeLayout->setSpacing(14);auto *homeTitle=new QLabel(tr("Good day"),homeContent);homeTitle->setObjectName(QStringLiteral("homeTitle"));homeLayout->addWidget(homeTitle);auto *homeSub=new QLabel(tr("Your music, videos and playlists — in a native Windows player."),homeContent);homeSub->setObjectName(QStringLiteral("homeSubtitle"));homeLayout->addWidget(homeSub);
+ auto *homePage=new QScrollArea(m_pages);homePage->setWidgetResizable(true);homePage->setFrameShape(QFrame::NoFrame);homePage->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);auto *homeContent=new QWidget(homePage);new AuroraBackdrop(homeContent);auto *homeLayout=new QVBoxLayout(homeContent);homeLayout->setContentsMargins(18,16,18,18);homeLayout->setSpacing(14);auto *homeTitle=new QLabel(tr("Good day"),homeContent);homeTitle->setObjectName(QStringLiteral("homeTitle"));homeLayout->addWidget(homeTitle);auto *homeSub=new QLabel(tr("Your music, videos and playlists — in a native Windows player."),homeContent);homeSub->setObjectName(QStringLiteral("homeSubtitle"));homeLayout->addWidget(homeSub);
   auto *homePlaylistHeader=new QHBoxLayout;auto *homePlaylistsHeading=new QLabel(tr("Your Saved Playlists"),homeContent);homePlaylistsHeading->setObjectName(QStringLiteral("homeSectionTitle"));homePlaylistHeader->addWidget(homePlaylistsHeading);homePlaylistHeader->addStretch();auto *homeNewPlaylist=new QPushButton(tr("New playlist"),homeContent);homeNewPlaylist->setObjectName(QStringLiteral("homeActionSecondary"));homePlaylistHeader->addWidget(homeNewPlaylist);homeLayout->addLayout(homePlaylistHeader);connect(homeNewPlaylist,&QPushButton::clicked,this,&MainWindow::createNamedPlaylist);
   auto *homeSavedPlaylists=new QListWidget(homeContent);homeSavedPlaylists->setObjectName(QStringLiteral("homeSavedPlaylists"));homeSavedPlaylists->setViewMode(QListView::ListMode);homeSavedPlaylists->setFlow(QListView::LeftToRight);homeSavedPlaylists->setWrapping(false);homeSavedPlaylists->setMovement(QListView::Static);homeSavedPlaylists->setSpacing(6);homeSavedPlaylists->setIconSize(QSize(30,30));homeSavedPlaylists->setMinimumHeight(68);homeSavedPlaylists->setMaximumHeight(76);homeSavedPlaylists->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);homeSavedPlaylists->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);homeSavedPlaylists->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);homeLayout->addWidget(homeSavedPlaylists);const QVector<QPair<QString,QString>> homeMoods{{QStringLiteral("Energize"),QStringLiteral("Rock")},{QStringLiteral("Feel good"),QStringLiteral("Pop")},{QStringLiteral("Relax"),QStringLiteral("Classical")},{QStringLiteral("Workout"),QStringLiteral("Bass Boost")},{QStringLiteral("Sad"),QStringLiteral("Night Mode")},{QStringLiteral("Party"),QStringLiteral("Bass Boost")},{QStringLiteral("Focus"),QStringLiteral("Flat")},{QStringLiteral("Romance"),QStringLiteral("Vocal")},{QStringLiteral("Sleep"),QStringLiteral("Night Mode")}};
  auto *homeDailyMix=new QPushButton(tr("Daily Mix · Play"),homeContent);homeDailyMix->setObjectName(QStringLiteral("homeDailyMix"));homeDailyMix->setText(tr("Play Daily Mix"));homeDailyMix->setMinimumHeight(42);homeDailyMix->setStyleSheet(QStringLiteral("QPushButton{font-weight:800;padding:8px 18px;border-radius:14px;background:palette(highlight);color:palette(highlighted-text);}QPushButton:hover{border:1px solid palette(highlighted-text);}"));connect(homeDailyMix,&QPushButton::clicked,this,&MainWindow::playDailyMix);
@@ -699,7 +802,7 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
   settingsLayout->addWidget(new QLabel(tr("Quick Hue Harmony · Accent Pair"),generalSettingsPage));auto *accentHue=new QSlider(Qt::Horizontal,generalSettingsPage);accentHue->setRange(0,359);const QColor initialAccent(QSettings().value(QStringLiteral("appearance/customAccent"),QStringLiteral("#A78BFA")).toString());accentHue->setValue(initialAccent.isValid()?qMax(0,initialAccent.hsvHue()):265);accentHue->setToolTip(tr("Generate a matching primary and companion accent pair from one hue."));settingsLayout->addWidget(accentHue);connect(accentHue,&QSlider::valueChanged,this,[this](int hue){const QColor primary=QColor::fromHsv(hue,185,235);const QColor companion=QColor::fromHsv((hue+48)%360,165,230);QSettings settings;settings.setValue(QStringLiteral("appearance/customAccent"),primary.name(QColor::HexRgb));settings.setValue(QStringLiteral("appearance/customAccentCompanion"),companion.name(QColor::HexRgb));settings.setValue(QStringLiteral("appearance/accent"),QStringLiteral("purple"));applyNativeTheme();});auto *backgroundColourButton=new QPushButton(tr("Choose custom background colour…"),generalSettingsPage);settingsLayout->addWidget(backgroundColourButton);connect(backgroundColourButton,&QPushButton::clicked,this,[this]{const QColor initial(QSettings().value(QStringLiteral("appearance/customBackground"),QStringLiteral("#0b0d16")).toString());const QColor picked=QColorDialog::getColor(initial,this,tr("Custom background colour"));if(!picked.isValid())return;QSettings().setValue(QStringLiteral("appearance/customBackground"),picked.name(QColor::HexRgb));applyNativeTheme();});auto *backgroundSurfaceButton=new QPushButton(tr("Choose background surface colour…"),generalSettingsPage);settingsLayout->addWidget(backgroundSurfaceButton);connect(backgroundSurfaceButton,&QPushButton::clicked,this,[this]{const QColor initial(QSettings().value(QStringLiteral("appearance/customBackgroundSurface"),QStringLiteral("#161A26")).toString());const QColor picked=QColorDialog::getColor(initial,this,tr("Background surface colour"));if(!picked.isValid())return;QSettings().setValue(QStringLiteral("appearance/customBackgroundSurface"),picked.name(QColor::HexRgb));applyNativeTheme();});
   settingsLayout->addWidget(new QLabel(tr("Quick Hue Harmony · Background Gradient"),generalSettingsPage));auto *backgroundHue=new QSlider(Qt::Horizontal,generalSettingsPage);backgroundHue->setRange(0,359);backgroundHue->setValue(QSettings().value(QStringLiteral("appearance/backgroundHue"),230).toInt());backgroundHue->setToolTip(tr("Generate a coordinated dark background and lighter surface colour."));settingsLayout->addWidget(backgroundHue);connect(backgroundHue,&QSlider::valueChanged,this,[this](int hue){const QColor primary=QColor::fromHsv(hue,155,72);const QColor surface=QColor::fromHsv((hue+38)%360,135,105);QSettings settings;settings.setValue(QStringLiteral("appearance/backgroundHue"),hue);settings.setValue(QStringLiteral("appearance/customBackground"),primary.name(QColor::HexRgb));settings.setValue(QStringLiteral("appearance/customBackgroundSurface"),surface.name(QColor::HexRgb));applyNativeTheme();});auto *wallpaperButton=new QPushButton(tr("Choose wallpaper image…"),generalSettingsPage);settingsLayout->addWidget(wallpaperButton);connect(wallpaperButton,&QPushButton::clicked,this,[this]{const QString path=QFileDialog::getOpenFileName(this,tr("Choose app wallpaper"),QString(),tr("Images (*.png *.jpg *.jpeg *.webp *.bmp)"));if(path.isEmpty())return;const QFileInfo info(path);if(!info.isFile()||info.size()<=0||info.size()>20*1024*1024){QMessageBox::warning(this,tr("Wallpaper"),tr("Choose an image file no larger than 20 MB."));return;}QImageReader reader(path);const QSize size=reader.size();if(!size.isValid()||size.width()<=0||size.height()<=0||size.width()>8192||size.height()>8192||static_cast<qint64>(size.width())*size.height()>20000000){QMessageBox::warning(this,tr("Wallpaper"),tr("This image has unsupported or oversized dimensions. Maximum: 8192 × 8192 and 20 megapixels."));return;}QSettings().setValue(QStringLiteral("appearance/backgroundImage"),info.absoluteFilePath());applyNativeTheme();});auto *resetBackgroundButton=new QPushButton(tr("Reset background"),generalSettingsPage);settingsLayout->addWidget(resetBackgroundButton);connect(resetBackgroundButton,&QPushButton::clicked,this,[this]{QSettings settings;settings.remove(QStringLiteral("appearance/customBackground"));settings.remove(QStringLiteral("appearance/customBackgroundSurface"));settings.remove(QStringLiteral("appearance/backgroundImage"));settings.remove(QStringLiteral("appearance/backgroundHue"));applyNativeTheme();});settingsLayout->addWidget(new QLabel(tr("Visual effects"),settingsPage));auto *visualizerBox=new QCheckBox(tr("Audio spectrum visualizer"),settingsPage);visualizerBox->setToolTip(tr("Enable spectrum visualization for the next audio track"));visualizerBox->setChecked(QSettings().value("audio/visualizerEnabled",false).toBool());m_media->setVisualizerEnabled(visualizerBox->isChecked());connect(visualizerBox,&QCheckBox::toggled,this,[this](bool on){m_media->setVisualizerEnabled(on);QSettings().setValue("audio/visualizerEnabled",on);});settingsLayout->addWidget(visualizerBox);
   settingsLayout->addWidget(new QLabel(tr("Motion & Wave Animation"),generalSettingsPage));
-  auto *motionBox=new QComboBox(generalSettingsPage);motionBox->addItem(tr("Full"),QStringLiteral("full"));motionBox->addItem(tr("Subtle"),QStringLiteral("subtle"));motionBox->addItem(tr("Off"),QStringLiteral("off"));motionBox->setCurrentIndex(qMax(0,motionBox->findData(QSettings().value(QStringLiteral("appearance/motion"),QStringLiteral("full")).toString())));settingsLayout->addWidget(motionBox);connect(motionBox,qOverload<int>(&QComboBox::activated),this,[this,motionBox](int index){const QString mode=motionBox->itemData(index).toString();QSettings().setValue(QStringLiteral("appearance/motion"),mode);if(m_seek)m_seek->setMotionMode(mode);if(m_bottomSeek)m_bottomSeek->setMotionMode(mode);});
+  auto *motionBox=new QComboBox(generalSettingsPage);motionBox->addItem(tr("Full"),QStringLiteral("full"));motionBox->addItem(tr("Subtle"),QStringLiteral("subtle"));motionBox->addItem(tr("Off"),QStringLiteral("off"));motionBox->setCurrentIndex(qMax(0,motionBox->findData(QSettings().value(QStringLiteral("appearance/motion"),QStringLiteral("full")).toString())));settingsLayout->addWidget(motionBox);connect(motionBox,qOverload<int>(&QComboBox::activated),this,[this,motionBox](int index){const QString mode=motionBox->itemData(index).toString();QSettings().setValue(QStringLiteral("appearance/motion"),mode);if(m_seek)m_seek->setMotionMode(mode);if(m_bottomSeek)m_bottomSeek->setMotionMode(mode);if(auto *aurora=findChild<AuroraBackdrop*>(QStringLiteral("homeAuroraBackdrop")))aurora->setMotionMode(mode);});
   settingsLayout->addWidget(new QLabel(tr("UI Click Sound"),generalSettingsPage));auto *clickSoundBox=new QComboBox(generalSettingsPage);clickSoundBox->addItem(tr("On"),true);clickSoundBox->addItem(tr("Off"),false);clickSoundBox->setCurrentIndex(QSettings().value(QStringLiteral("appearance/uiClickSound"),true).toBool()?0:1);settingsLayout->addWidget(clickSoundBox);connect(clickSoundBox,qOverload<int>(&QComboBox::activated),this,[clickSoundBox](int index){QSettings().setValue(QStringLiteral("appearance/uiClickSound"),clickSoundBox->itemData(index).toBool());});
   auto *decoderTitle=new QLabel(tr("Codec-specific decode preferences"),decoderSettingsPage);decoderTitle->setStyleSheet(QStringLiteral("font-size:20px;font-weight:800;"));decoderLayout->addWidget(decoderTitle);
  decoderLayout->addWidget(new QLabel(tr("Choose how Infinity Player should decode media encoded with each video codec."),decoderSettingsPage));
@@ -829,6 +932,7 @@ void MainWindow::applyNativeTheme(){
   const QColor customCompanion(QSettings().value(QStringLiteral("appearance/customAccentCompanion")).toString());
   const QString defaultCompanion=accentName==QStringLiteral("mint")||accentName==QStringLiteral("pink")?QStringLiteral("#A78BFA"):QStringLiteral("#65E6C4");
  const QString companionAccent=customCompanion.isValid()?customCompanion.name(QColor::HexRgb):defaultCompanion;
+ if(auto *aurora=findChild<AuroraBackdrop*>(QStringLiteral("homeAuroraBackdrop")))aurora->setAccentColours(QColor(accent),QColor(companionAccent));
  const QString wallpaperPath=QSettings().value(QStringLiteral("appearance/backgroundImage")).toString();
  if(!wallpaperPath.isEmpty()&&QFileInfo::exists(wallpaperPath)){
   const QString wallpaperUrl=QUrl::fromLocalFile(wallpaperPath).toString(QUrl::FullyEncoded);
