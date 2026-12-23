@@ -48,6 +48,7 @@ $checks = @(
   @{ Name="Windows 11 acceptance script covers IPTV, EPG, YouTube, Bluetooth/USB, HEVC and profile backup"; Pattern='(?s)IPTV-01.*EPG-01.*YT-01.*AUDIO-02.*HEVC-01.*PROFILE-01'; Text=$windows11Acceptance },
   @{ Name="Windows 11 acceptance report redacts URLs and token-like failure notes before JSON export"; Pattern='(?s)redacted-url.*\[redacted\].*ConvertTo-Json'; Text=$windows11Acceptance },
   @{ Name="VLC plugin dependency audit reads PE imports using dumpbin"; Pattern='(?s)\$Dumpbin /nologo /dependents.*Image has the following dependencies'; Text=$vlcImportAudit },
+  @{ Name="VLC plugin dependency audit captures PE delay-load imports separately"; Pattern='(?s)/nologo /imports.*delayLoadImports.*delay-load import tables.*LoadLibrary'; Text=$vlcImportAudit },
   @{ Name="VLC plugin dependency audit classifies staged, API-set, Windows system and unresolved imports"; Pattern='(?s)windows-api-set.*windows-system.*unresolved'; Text=$vlcImportAudit },
   @{ Name="Native CI runs the VLC plugin PE import audit"; Pattern='Audit-VlcPluginImports\.ps1.*VLC-PLUGIN-PE-DEPENDENCIES\.json'; Text=$workflow },
   @{ Name="Native CI generates an ffprobe-verified HEVC Main10 10-bit sample"; Pattern='(?s)hevc-main10-test\.mkv.*-profile:v main10.*-pix_fmt yuv420p10le.*ffprobe\.exe.*profile=Main 10.*pix_fmt=yuv420p10le'; Text=$workflow },
