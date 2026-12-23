@@ -258,8 +258,21 @@ static QString savedPlaylistArtworkSettingsKey(const QString &profile, const QSt
 
 static QString savedPlaylistArtworkPath(const QString &profile, const QString &name, bool video) {
     const QString path = QSettings().value(savedPlaylistArtworkSettingsKey(profile, name, video)).toString();
-    const QFileInfo info(path);
-    return info.exists() && info.isFile() ? info.canonicalFilePath() : QString();
+    const QString rootPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        + QStringLiteral("/saved-playlist-covers");
+    const QString canonicalRoot = QDir(rootPath).canonicalPath();
+    const QString canonicalFile = QFileInfo(path).canonicalFilePath();
+    if (canonicalRoot.isEmpty() || canonicalFile.isEmpty())
+        return {};
+#ifdef Q_OS_WIN
+    const Qt::CaseSensitivity pathCase = Qt::CaseInsensitive;
+#else
+    const Qt::CaseSensitivity pathCase = Qt::CaseSensitive;
+#endif
+    const QString ownedPrefix = QDir::fromNativeSeparators(QDir::cleanPath(canonicalRoot))
+        + QLatin1Char('/');
+    const QString candidate = QDir::fromNativeSeparators(QDir::cleanPath(canonicalFile));
+    return candidate.startsWith(ownedPrefix, pathCase) ? canonicalFile : QString();
 }
 
 static QIcon savedPlaylistArtworkIcon(const QString &profile, const QString &name, bool video) {
@@ -327,6 +340,18 @@ static void resetSavedPlaylistArtwork(const QString &profile, const QString &nam
             QFile::remove(QDir::toNativeSeparators(candidate));
     }
     settings.remove(key);
+    settings.sync();
+}
+
+static void renameSavedPlaylistArtwork(const QString &profile, const QString &oldName,
+                                       const QString &newName, bool video) {
+    QSettings settings;
+    const QString oldKey = savedPlaylistArtworkSettingsKey(profile, oldName, video);
+    const QString newKey = savedPlaylistArtworkSettingsKey(profile, newName, video);
+    const QString oldPath = savedPlaylistArtworkPath(profile, oldName, video);
+    if (!oldPath.isEmpty())
+        settings.setValue(newKey, oldPath);
+    settings.remove(oldKey);
     settings.sync();
 }
 
@@ -878,11 +903,11 @@ connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=
  connect(savedPlaylistExport,&QPushButton::clicked,this,[this,savedPlaylistList,savedPlaylistType]{if(!savedPlaylistList->currentItem())return;exportNamedPlaylist(savedPlaylistList->currentItem()->data(Qt::UserRole).toString(),savedPlaylistType->currentData().toBool());});
  connect(savedPlaylistRename,&QPushButton::clicked,this,[this,savedPlaylistList,savedPlaylistType,refreshSavedPlaylists]{
   if(!savedPlaylistList->currentItem())return;const QString oldName=savedPlaylistList->currentItem()->data(Qt::UserRole).toString();bool ok=false;const QString newName=QInputDialog::getText(this,tr("Rename playlist"),tr("New playlist name:"),QLineEdit::Normal,oldName,&ok).trimmed();if(!ok||newName.isEmpty())return;
-  if(!m_library.renameNamedPlaylist(oldName,newName,savedPlaylistType->currentData().toBool()))QMessageBox::warning(this,tr("Rename playlist"),tr("Could not rename this playlist. The new name may already exist or be invalid."));else{refreshSavedPlaylists();for(const auto &update:m_pageRefreshers)if(update)update();}
+  const bool video=savedPlaylistType->currentData().toBool();if(!m_library.renameNamedPlaylist(oldName,newName,video))QMessageBox::warning(this,tr("Rename playlist"),tr("Could not rename this playlist. The new name may already exist or be invalid."));else{renameSavedPlaylistArtwork(m_library.activeProfile(),oldName,newName,video);refreshSavedPlaylists();for(const auto &update:m_pageRefreshers)if(update)update();}
  });
  connect(savedPlaylistDelete,&QPushButton::clicked,this,[this,savedPlaylistList,savedPlaylistType,refreshSavedPlaylists]{
   if(!savedPlaylistList->currentItem())return;const QString name=savedPlaylistList->currentItem()->data(Qt::UserRole).toString();if(QMessageBox::question(this,tr("Delete saved playlist"),tr("Delete “%1”?").arg(name))!=QMessageBox::Yes)return;
-  if(!m_library.deleteNamedPlaylist(name,savedPlaylistType->currentData().toBool()))QMessageBox::warning(this,tr("Delete saved playlist"),tr("Could not delete this playlist."));else{refreshSavedPlaylists();for(const auto &update:m_pageRefreshers)if(update)update();}
+  const bool video=savedPlaylistType->currentData().toBool();if(!m_library.deleteNamedPlaylist(name,video))QMessageBox::warning(this,tr("Delete saved playlist"),tr("Could not delete this playlist."));else{resetSavedPlaylistArtwork(m_library.activeProfile(),name,video);refreshSavedPlaylists();for(const auto &update:m_pageRefreshers)if(update)update();}
  });
  connect(savedPlaylistManage,&QPushButton::clicked,this,&MainWindow::showSavedPlaylistManager);
  m_pages->addWidget(savedPlaylistsPage);
@@ -2155,7 +2180,7 @@ void MainWindow::showSavedPlaylistManager(){
  QDialog dialog(this);dialog.setObjectName(QStringLiteral("savedPlaylistManagerDialog"));dialog.setWindowTitle(tr("Saved Playlists"));dialog.resize(620,480);dialog.setMinimumSize(540,420);auto *layout=new QVBoxLayout(&dialog);layout->setContentsMargins(18,18,18,18);layout->setSpacing(12);
  auto *typeBox=new QComboBox(&dialog);typeBox->setObjectName(QStringLiteral("savedPlaylistManagerType"));typeBox->addItem(tr("Audio playlists"),false);typeBox->addItem(tr("Video playlists"),true);layout->addWidget(typeBox);
  auto *list=new QListWidget(&dialog);list->setObjectName(QStringLiteral("savedPlaylistManagerList"));list->setIconSize(QSize(36,36));list->setSpacing(3);list->setAlternatingRowColors(false);list->setSelectionMode(QAbstractItemView::SingleSelection);layout->addWidget(list,1);
- auto refresh=[this,list,typeBox](){list->clear();const bool video=typeBox->currentData().toBool();for(const QString &name:m_library.savedPlaylistNames(video)){const int count=m_library.savedPlaylistEntries(name,video).size();auto *item=new QListWidgetItem(QStringLiteral("%1  ·  %2 tracks").arg(name).arg(count),list);item->setData(Qt::UserRole,name);}};
+ auto refresh=[this,list,typeBox](){list->clear();const bool video=typeBox->currentData().toBool();for(const QString &name:m_library.savedPlaylistNames(video)){const int count=m_library.savedPlaylistEntries(name,video).size();const QIcon cover=savedPlaylistArtworkIcon(m_library.activeProfile(),name,video);auto *item=new QListWidgetItem(cover,QStringLiteral("%1  ·  %2 tracks").arg(name).arg(count),list);item->setData(Qt::UserRole,name);}};
  connect(typeBox,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[refresh](int){refresh();});refresh();
  auto *actions=new QHBoxLayout;actions->setSpacing(8);auto *load=new QPushButton(tr("Load"),&dialog);load->setObjectName(QStringLiteral("savedPlaylistLoadButton"));load->setDefault(true);auto *addFiles=new QPushButton(tr("Add files"),&dialog);addFiles->setObjectName(QStringLiteral("savedPlaylistAddFilesButton"));auto *rename=new QPushButton(tr("Rename"),&dialog);rename->setObjectName(QStringLiteral("savedPlaylistRenameButton"));auto *remove=new QPushButton(tr("Delete"),&dialog);remove->setObjectName(QStringLiteral("savedPlaylistDeleteButton"));auto *close=new QPushButton(tr("Close"),&dialog);close->setObjectName(QStringLiteral("savedPlaylistCloseButton"));actions->addWidget(load);actions->addWidget(addFiles);actions->addWidget(rename);actions->addWidget(remove);actions->addStretch();actions->addWidget(close);layout->addLayout(actions);
  connect(addFiles,&QPushButton::clicked,&dialog,[this,list,typeBox,&refresh]{if(!list->currentItem())return;addFilesToNamedPlaylist(list->currentItem()->data(Qt::UserRole).toString(),typeBox->currentData().toBool());refresh();});
