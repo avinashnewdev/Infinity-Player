@@ -286,6 +286,52 @@ static QIcon savedPlaylistArtworkIcon(const QString &profile, const QString &nam
     return path.isEmpty() ? QIcon() : QIcon(path);
 }
 
+static bool persistSavedPlaylistArtworkImage(const QImage &sourceImage, const QString &profile,
+                                              const QString &name, bool video) {
+    if (sourceImage.isNull())
+        return false;
+    const QImage image = sourceImage.scaled(512, 512, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    if (image.isNull())
+        return false;
+    const QString directory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        + QStringLiteral("/saved-playlist-covers");
+    if (!QDir().mkpath(directory))
+        return false;
+    const QString destination = directory + QLatin1Char('/')
+        + savedPlaylistArtworkDigest(profile, name, video) + QStringLiteral(".png");
+    const QString previousPath = savedPlaylistArtworkPath(profile, name, video);
+    QSaveFile output(destination);
+    if (!output.open(QIODevice::WriteOnly) || !image.save(&output, "PNG") || !output.commit()) {
+        output.cancelWriting();
+        return false;
+    }
+    if (!previousPath.isEmpty() && previousPath != destination) {
+        const QString root = QDir(directory).canonicalPath();
+        const QString previous = QFileInfo(previousPath).canonicalFilePath();
+        if (!root.isEmpty() && !previous.isEmpty()) {
+            const QString prefix = QDir::fromNativeSeparators(QDir::cleanPath(root)) + QLatin1Char('/');
+            const QString candidate = QDir::fromNativeSeparators(QDir::cleanPath(previous));
+            if (candidate.startsWith(prefix,
+#ifdef Q_OS_WIN
+                                     Qt::CaseInsensitive
+#else
+                                     Qt::CaseSensitive
+#endif
+                                     ))
+                QFile::remove(QDir::toNativeSeparators(candidate));
+        }
+    }
+    QSettings settings;
+    const QString key = savedPlaylistArtworkSettingsKey(profile, name, video);
+    settings.setValue(key, destination);
+    QStringList index = settings.value(savedPlaylistArtworkProfileIndexKey(profile)).toStringList();
+    if (!index.contains(key))
+        index.append(key);
+    settings.setValue(savedPlaylistArtworkProfileIndexKey(profile), index);
+    settings.sync();
+    return settings.status() == QSettings::NoError;
+}
+
 static bool saveSavedPlaylistArtwork(const QString &sourcePath, const QString &profile,
                                      const QString &name, bool video) {
     const QFileInfo sourceInfo(sourcePath);
@@ -305,29 +351,32 @@ static bool saveSavedPlaylistArtwork(const QString &sourcePath, const QString &p
         return false;
     reader.setScaledSize(scaled);
     const QImage image = reader.read();
-    if (image.isNull())
-        return false;
+    return persistSavedPlaylistArtworkImage(image, profile, name, video);
+}
 
-    const QString directory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
-        + QStringLiteral("/saved-playlist-covers");
-    if (!QDir().mkpath(directory))
+static bool saveSavedPlaylistArtworkBytes(const QByteArray &bytes, const QString &profile,
+                                          const QString &name, bool video) {
+    if (bytes.isEmpty() || bytes.size() > 2 * 1024 * 1024)
         return false;
-    const QString destination = directory + QLatin1Char('/')
-        + savedPlaylistArtworkDigest(profile, name, video) + QStringLiteral(".png");
-    QSaveFile output(destination);
-    if (!output.open(QIODevice::WriteOnly) || !image.save(&output, "PNG") || !output.commit()) {
-        output.cancelWriting();
+    QBuffer buffer;
+    buffer.setData(bytes);
+    if (!buffer.open(QIODevice::ReadOnly))
         return false;
-    }
-    QSettings settings;
-    const QString key = savedPlaylistArtworkSettingsKey(profile, name, video);
-    settings.setValue(key, destination);
-    QStringList index = settings.value(savedPlaylistArtworkProfileIndexKey(profile)).toStringList();
-    if (!index.contains(key))
-        index.append(key);
-    settings.setValue(savedPlaylistArtworkProfileIndexKey(profile), index);
-    settings.sync();
-    return settings.status() == QSettings::NoError;
+    QImageReader reader(&buffer);
+    reader.setAutoTransform(true);
+    reader.setDecideFormatFromContent(true);
+    const QSize dimensions = reader.size();
+    if (reader.format().toLower() != QByteArrayLiteral("png") || !dimensions.isValid()
+        || dimensions.width() <= 0 || dimensions.height() <= 0
+        || dimensions.width() > 8192 || dimensions.height() > 8192
+        || static_cast<qint64>(dimensions.width()) * dimensions.height() > 20000000)
+        return false;
+    const QSize scaled = dimensions.scaled(QSize(512, 512), Qt::KeepAspectRatio);
+    if (!scaled.isValid())
+        return false;
+    reader.setScaledSize(scaled);
+    const QImage image = reader.read();
+    return persistSavedPlaylistArtworkImage(image, profile, name, video);
 }
 
 static void resetSavedPlaylistArtwork(const QString &profile, const QString &name, bool video) {
