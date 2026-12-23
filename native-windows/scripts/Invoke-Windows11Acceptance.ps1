@@ -137,7 +137,16 @@ foreach ($check in $checks) {
         default { "skipped" }
     }
     $note = ""
-    if ($status -eq "failed") {
+    if ($status -eq "passed" -and $check.Id -eq "SIGN-01") {
+        if (-not $playerExists -or -not $installerExists) {
+            $status = "failed"
+            $note = "SIGN-01 Pass requires both -PlayerPath and -InstallerPath to reference existing files."
+        } elseif ($playerSignatureStatus -ne "Valid" -or $installerSignatureStatus -ne "Valid") {
+            $status = "failed"
+            $note = "Authenticode status is not Valid: player=$playerSignatureStatus; installer=$installerSignatureStatus."
+        }
+    }
+    if ($status -eq "failed" -and [string]::IsNullOrWhiteSpace($note)) {
         $note = Read-Host "Short failure note (do not include passwords, tokens or signed URLs)"
     } elseif ($status -eq "passed" -and $check.Id -eq "HEVC-01") {
         $note = Read-Host "Record GPU, driver, codec profile/bit depth and actual VLC decoder path (no URLs or secrets)"
