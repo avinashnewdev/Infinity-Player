@@ -335,8 +335,11 @@ protected:
  }
 
  void paintEvent(QPaintEvent *) override {
-  if (m_mode == QStringLiteral("off") || width() <= 0 || height() <= 0) return;
+  if (width() <= 0 || height() <= 0) return;
   QPainter painter(this);
+  painter.setCompositionMode(QPainter::CompositionMode_Source);
+  painter.fillRect(rect(), Qt::transparent);
+  if (m_mode == QStringLiteral("off")) return;
   painter.setRenderHint(QPainter::Antialiasing, true);
   painter.setCompositionMode(QPainter::CompositionMode_Screen);
   const qreal w = width();
