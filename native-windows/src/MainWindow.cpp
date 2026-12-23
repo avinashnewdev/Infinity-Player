@@ -305,19 +305,20 @@ static bool persistSavedPlaylistArtworkImage(const QImage &sourceImage, const QS
         output.cancelWriting();
         return false;
     }
-    if (!previousPath.isEmpty() && previousPath != destination) {
+    if (!previousPath.isEmpty()) {
         const QString root = QDir(directory).canonicalPath();
         const QString previous = QFileInfo(previousPath).canonicalFilePath();
-        if (!root.isEmpty() && !previous.isEmpty()) {
+        const QString current = QFileInfo(destination).canonicalFilePath();
+#ifdef Q_OS_WIN
+        const Qt::CaseSensitivity pathCase = Qt::CaseInsensitive;
+#else
+        const Qt::CaseSensitivity pathCase = Qt::CaseSensitive;
+#endif
+        if (!root.isEmpty() && !previous.isEmpty() && !current.isEmpty()
+            && QString::compare(previous, current, pathCase) != 0) {
             const QString prefix = QDir::fromNativeSeparators(QDir::cleanPath(root)) + QLatin1Char('/');
             const QString candidate = QDir::fromNativeSeparators(QDir::cleanPath(previous));
-            if (candidate.startsWith(prefix,
-#ifdef Q_OS_WIN
-                                     Qt::CaseInsensitive
-#else
-                                     Qt::CaseSensitive
-#endif
-                                     ))
+            if (candidate.startsWith(prefix, pathCase))
                 QFile::remove(QDir::toNativeSeparators(candidate));
         }
     }
