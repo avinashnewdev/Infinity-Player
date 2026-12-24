@@ -770,7 +770,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
    }
    typeChips->addStretch();
    auto *typeChipScroll=new QScrollArea(page);typeChipScroll->setObjectName(QStringLiteral("searchTypeChipScroll"));typeChipScroll->setWidgetResizable(false);typeChipScroll->setFrameShape(QFrame::NoFrame);
-   typeChipScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);typeChipScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);typeChipScroll->setFixedHeight(52);typeChipScroll->setWidget(typeChipHost);v->addWidget(typeChipScroll);
+   typeChipScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);typeChipScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);typeChipHost->adjustSize();typeChipScroll->setFixedHeight(52);typeChipScroll->setWidget(typeChipHost);v->addWidget(typeChipScroll);
    resultsLabel=new QLabel(page);resultsLabel->setObjectName(QStringLiteral("mediaResultsSummary"));resultsLabel->setStyleSheet(QStringLiteral("color:palette(mid);"));v->addWidget(resultsLabel);
   }else if(heading==tr("Audio Library")||heading==tr("Video Library")){
    auto *filters=new QHBoxLayout;
@@ -881,7 +881,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
       });
       list->clear();int groupArtworkChecks=0;
      for(const MediaTagReader::Group &group:rows){
-      auto *item=new QListWidgetItem(tr("%1\\n%2 · %3 tracks").arg(group.label,artistMode?tr("Artist"):tr("Album")).arg(group.paths.size()),list);
+      auto *item=new QListWidgetItem(tr("%1\n%2 · %3 tracks").arg(group.label,artistMode?tr("Artist"):tr("Album")).arg(group.paths.size()),list);
       item->setTextAlignment(Qt::AlignHCenter|Qt::AlignVCenter);item->setSizeHint(QSize(174,154));
       if(groupArtworkChecks<64&&!group.paths.isEmpty()){++groupArtworkChecks;const QIcon groupArtwork=localMediaArtworkIcon(group.paths.first(),QSize(112,96));if(!groupArtwork.isNull())item->setIcon(groupArtwork);}
       item->setToolTip(tr("Open this group to browse and queue its tagged tracks."));
@@ -927,7 +927,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
      list->clear();int artistGroups=0,albumGroups=0,searchGroupArtworkChecks=0;
     for(const MediaTagReader::Group &group:rows){
      const bool artistGroup=group.key.startsWith(QStringLiteral("artist|"));if(artistGroup)++artistGroups;else ++albumGroups;
-     auto *item=new QListWidgetItem(tr("%1\\n%2 · %3 tracks").arg(group.label,artistGroup?tr("Artist"):tr("Album")).arg(group.paths.size()),list);
+     auto *item=new QListWidgetItem(tr("%1\n%2 · %3 tracks").arg(group.label,artistGroup?tr("Artist"):tr("Album")).arg(group.paths.size()),list);
      item->setTextAlignment(Qt::AlignHCenter|Qt::AlignVCenter);item->setSizeHint(QSize(174,154));
      if(searchGroupArtworkChecks<64&&!group.paths.isEmpty()){++searchGroupArtworkChecks;const QIcon groupArtwork=localMediaArtworkIcon(group.paths.first(),QSize(112,96));if(!groupArtwork.isNull())item->setIcon(groupArtwork);}
      item->setToolTip(tr("Open the group to browse its tagged media tracks."));
