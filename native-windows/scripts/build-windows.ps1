@@ -29,6 +29,11 @@ if ($VlcRuntime) {
  foreach ($dll in $runtimeDlls) { Copy-Item $dll.FullName $outputDir -Force }
  $plugins = Join-Path $VlcRuntime "plugins"
  if (-not (Test-Path $plugins)) { throw "Missing VLC plugins: $plugins" }
- Copy-Item $plugins $outputDir -Recurse -Force
+ $allowlist = Join-Path $ProjectRoot "VLC-PLUGIN-ALLOWLIST.json"
+ $stager = Join-Path $PSScriptRoot "Stage-VlcPluginAllowlist.ps1"
+ $report = Join-Path $outputDir "VLC-PLUGIN-ALLOWLIST-REPORT.json"
+ if (-not (Test-Path $allowlist) -or -not (Test-Path $stager)) { throw "VLC plugin allowlist or staging script is missing." }
+ & pwsh -NoProfile -ExecutionPolicy Bypass -File $stager -SourcePluginDirectory $plugins -DestinationPluginDirectory (Join-Path $outputDir "plugins") -AllowlistFile $allowlist -ReportFile $report
+ if ($LASTEXITCODE -ne 0) { throw "VLC plugin allowlist staging failed." }
 } else { Write-Warning "VLC runtime not copied; set VLC_ROOT before packaging." }
 Write-Host "Build output: $Exe"
