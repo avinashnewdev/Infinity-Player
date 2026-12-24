@@ -108,6 +108,43 @@ function Get-ImportedDllNames {
     return @($dependencies | Sort-Object)
 }
 
+function Get-DelayLoadDllNames {
+    param([string]$Dumpbin, [string]$BinaryPath)
+
+    $output = @(& $Dumpbin /nologo /imports $BinaryPath 2>&1)
+    $exitCode = $LASTEXITCODE
+    if ($exitCode -ne 0) {
+        throw "dumpbin /IMPORTS failed for a runtime module (exit code $exitCode)."
+    }
+
+    $dependencies = [System.Collections.Generic.List[string]]::new()
+    $readingDelayImports = $false
+    foreach ($line in $output) {
+        $text = [string]$line
+        if ($text -match "Section contains the following delay load imports:") {
+            $readingDelayImports = $true
+            continue
+        }
+        if ($text -match "Section contains the following imports:") {
+            $readingDelayImports = $false
+            continue
+        }
+        if (-not $readingDelayImports) {
+            continue
+        }
+
+        $name = $text.Trim()
+        if ($name -match "^[A-Za-z0-9_.+-]+\.dll$") {
+            $normalized = $name.ToLowerInvariant()
+            if (-not $dependencies.Contains($normalized)) {
+                $dependencies.Add($normalized)
+            }
+        }
+    }
+
+    return @($dependencies | Sort-Object)
+}
+
 $dumpbin = Resolve-DumpbinPath -ExplicitPath $DumpbinPath
 $stagedDllLookup = @{}
 $stagedDlls = Get-ChildItem -LiteralPath $runtimeRoot -Recurse -File -Filter "*.dll"
@@ -162,6 +199,10 @@ foreach ($file in $pluginDlls) {
     foreach ($dependencyName in (Get-ImportedDllNames -Dumpbin $dumpbin -BinaryPath $file.FullName)) {
         $imports.Add((Resolve-Import -DependencyName $dependencyName))
     }
+    $delayLoadImports = [System.Collections.Generic.List[object]]::new()
+    foreach ($dependencyName in (Get-DelayLoadDllNames -Dumpbin $dumpbin -BinaryPath $file.FullName)) {
+        $delayLoadImports.Add((Resolve-Import -DependencyName $dependencyName))
+    }
 
     $modules.Add([pscustomobject]@{
         path = Get-RelativePath -Root $runtimeRoot -FullName $file.FullName
@@ -170,6 +211,7 @@ foreach ($file in $pluginDlls) {
         sha256 = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
         fileVersion = $file.VersionInfo.FileVersion
         imports = @($imports)
+        delayLoadImports = @($delayLoadImports)
     })
 }
 
@@ -181,6 +223,10 @@ foreach ($coreName in @("libvlc.dll", "libvlccore.dll")) {
         foreach ($dependencyName in (Get-ImportedDllNames -Dumpbin $dumpbin -BinaryPath $file.FullName)) {
             $imports.Add((Resolve-Import -DependencyName $dependencyName))
         }
+        $delayLoadImports = [System.Collections.Generic.List[object]]::new()
+        foreach ($dependencyName in (Get-DelayLoadDllNames -Dumpbin $dumpbin -BinaryPath $file.FullName)) {
+            $delayLoadImports.Add((Resolve-Import -DependencyName $dependencyName))
+        }
         $modules.Add([pscustomobject]@{
             path = Get-RelativePath -Root $runtimeRoot -FullName $file.FullName
             moduleType = "vlc-core"
@@ -188,6 +234,7 @@ foreach ($coreName in @("libvlc.dll", "libvlccore.dll")) {
             sha256 = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             fileVersion = $file.VersionInfo.FileVersion
             imports = @($imports)
+            delayLoadImports = @($delayLoadImports)
         })
     }
 }
@@ -197,6 +244,7 @@ if ($modules.Count -eq 0) {
 }
 
 $allImports = @($modules | ForEach-Object { $_.imports })
+$allDelayLoadImports = @($modules | ForEach-Object { $_.delayLoadImports })
 $summary = [pscustomobject]@{
     moduleCount = $modules.Count
     directImportCount = $allImports.Count
@@ -204,6 +252,11 @@ $summary = [pscustomobject]@{
     windowsSystemDependencyCount = @($allImports | Where-Object { $_.resolution -eq "windows-system" }).Count
     windowsApiSetDependencyCount = @($allImports | Where-Object { $_.resolution -eq "windows-api-set" }).Count
     unresolvedDependencyCount = @($allImports | Where-Object { $_.resolution -eq "unresolved" }).Count
+    delayLoadImportCount = $allDelayLoadImports.Count
+    delayLoadStagedDependencyCount = @($allDelayLoadImports | Where-Object { $_.resolution -eq "staged" }).Count
+    delayLoadWindowsSystemDependencyCount = @($allDelayLoadImports | Where-Object { $_.resolution -eq "windows-system" }).Count
+    delayLoadWindowsApiSetDependencyCount = @($allDelayLoadImports | Where-Object { $_.resolution -eq "windows-api-set" }).Count
+    delayLoadUnresolvedDependencyCount = @($allDelayLoadImports | Where-Object { $_.resolution -eq "unresolved" }).Count
 }
 
 $payload = [pscustomobject]@{
@@ -211,7 +264,7 @@ $payload = [pscustomobject]@{
     generatedUtc = [DateTime]::UtcNow.ToString("o")
     runtimeDirectory = "Release"
     analysisTool = "Microsoft dumpbin /DEPENDENTS"
-    scope = "PE direct import tables for VLC plugin DLLs and libVLC core DLLs; delay-loaded and runtime LoadLibrary dependencies are not fully represented."
+    scope = "PE direct and delay-load import tables for VLC plugin DLLs and libVLC core DLLs; runtime LoadLibrary dependencies are not fully represented."
     summary = $summary
     modules = @($modules)
 }
@@ -223,4 +276,4 @@ if (-not [string]::IsNullOrWhiteSpace($parent)) {
 $payload | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $OutputFile -Encoding utf8
 
 Write-Host "Wrote PE import dependency map for $($modules.Count) VLC modules to $OutputFile"
-Write-Host "Direct imports: $($summary.directImportCount); unresolved against the staged runtime/Windows system: $($summary.unresolvedDependencyCount)"
+Write-Host "Direct imports: $($summary.directImportCount); delay-load imports: $($summary.delayLoadImportCount); unresolved direct imports: $($summary.unresolvedDependencyCount); unresolved delay-load imports: $($summary.delayLoadUnresolvedDependencyCount)"

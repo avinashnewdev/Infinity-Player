@@ -45,9 +45,12 @@ $checks = @(
   @{ Name="Software-only request from either codec applies safe shared software decoding"; Pattern='(?s)h264==QStringLiteral\("software"\)\|\|hevc==QStringLiteral\("software"\).*setHardwareDecodingEnabled\(!softwareOnly\)'; Text=$main },
   @{ Name="Decoder settings explain codec source and shared libVLC hardware policy"; Pattern='(?s)codec is built into the video file or stream.*do not convert H\.264.*GT 710.*one shared hardware-decoding switch'; Text=$main },
   @{ Name="Windows 11 acceptance script inventories OS, GPU, audio endpoints and Bluetooth devices"; Pattern='(?s)Get-CimInstance Win32_OperatingSystem.*Win32_VideoController.*AudioEndpoint.*Bluetooth'; Text=$windows11Acceptance },
-  @{ Name="Windows 11 acceptance script covers IPTV, EPG, YouTube, Bluetooth/USB, HEVC and profile backup"; Pattern='(?s)IPTV-01.*EPG-01.*YT-01.*AUDIO-02.*HEVC-01.*PROFILE-01'; Text=$windows11Acceptance },
+  @{ Name="Windows 11 acceptance script covers IPTV, EPG, YouTube, Bluetooth/USB, HEVC and profile backup"; Pattern='(?s)IPTV-01.*EPG-01.*YT-01.*HEVC-01.*AUDIO-02.*PROFILE-01'; Text=$windows11Acceptance },
+  @{ Name="SIGN-01 cannot pass unless player and installer signatures are Valid"; Pattern='(?s)(?=.*SIGN-01)(?=.*status -eq "passed")(?=.*playerExists)(?=.*installerExists)(?=.*playerSignatureStatus -ne "Valid")(?=.*installerSignatureStatus -ne "Valid")'; Text=$windows11Acceptance },
+  @{ Name="Windows 11 acceptance report captures player and installer Authenticode metadata"; Pattern='(?s)^(?=.*InstallerPath)(?=.*Get-AuthenticodeSignature -FilePath \$InstallerPath)(?=.*installerSha256)(?=.*installerSignatureStatus)(?=.*installerSignerSubject)(?=.*SIGN-01)'; Text=$windows11Acceptance },
   @{ Name="Windows 11 acceptance report redacts URLs and token-like failure notes before JSON export"; Pattern='(?s)redacted-url.*\[redacted\].*ConvertTo-Json'; Text=$windows11Acceptance },
   @{ Name="VLC plugin dependency audit reads PE imports using dumpbin"; Pattern='(?s)\$Dumpbin /nologo /dependents.*Image has the following dependencies'; Text=$vlcImportAudit },
+  @{ Name="VLC plugin dependency audit captures PE delay-load imports separately"; Pattern='(?s)/nologo /imports.*delayLoadImports.*delay-load import tables.*LoadLibrary'; Text=$vlcImportAudit },
   @{ Name="VLC plugin dependency audit classifies staged, API-set, Windows system and unresolved imports"; Pattern='(?s)windows-api-set.*windows-system.*unresolved'; Text=$vlcImportAudit },
   @{ Name="Native CI runs the VLC plugin PE import audit"; Pattern='Audit-VlcPluginImports\.ps1.*VLC-PLUGIN-PE-DEPENDENCIES\.json'; Text=$workflow },
   @{ Name="Native CI generates an ffprobe-verified HEVC Main10 10-bit sample"; Pattern='(?s)hevc-main10-test\.mkv.*-profile:v main10.*-pix_fmt yuv420p10le.*ffprobe\.exe.*profile=Main 10.*pix_fmt=yuv420p10le'; Text=$workflow },
@@ -223,6 +226,12 @@ $checks = @(
   @{ Name="Home Continue card renders saved playback progress"; Pattern='(?s)homeResumeProgress.*setRange\(0,1000\).*resumePosition.*resumeDuration.*homeResumeProgress->setValue.*homeResumeProgress->setVisible\(true\)'; Text=$main },
   @{ Name="Home recent sections are vertically stacked in HTML order"; Pattern='(?s)auto \*homeLists=new QVBoxLayout.*homeLists->addLayout\(addedColumn\);homeLists->addLayout\(recentColumn\);homeLayout->addLayout\(homeLists'; Text=$main },
   @{ Name="Home Import section follows Recently Played and wires file folder and play-all actions"; Pattern='(?s)homeRecentlyPlayed.*homeImportTitle.*Add File.*Add Folder.*Play All Audio.*addFolderToLibrary.*playAllAudio'; Text=$main },
+  @{ Name="Profile backup embeds and restores bounded saved playlist cover PNGs"; Pattern='(?s)^(?=.*savedPlaylistCovers)(?=.*pngBase64)(?=.*8\*1024\*1024)(?=.*AbortOnBase64DecodingErrors)(?=.*saveSavedPlaylistArtworkBytes)(?=.*20\*1024\*1024)'; Text=$main },
+  @{ Name="Playlist artwork replacement compares canonical paths before removing previous files"; Pattern='(?s)^(?=.*QFileInfo\(destination\)\.canonicalFilePath\(\))(?=.*QString::compare\(previous,\s*current,\s*pathCase\))(?=.*Qt::CaseInsensitive)(?=.*QFile::remove)'; Text=$main },
+  @{ Name="Saved playlists support validated profile-scoped custom cover artwork and safe reset"; Pattern='(?s)^(?=.*savedPlaylistArtworkDigest)(?=.*savedPlaylistArtworkProfileIndexKey)(?=.*8 \* 1024 \* 1024)(?=.*8192)(?=.*20000000)(?=.*QSaveFile)(?=.*savedPlaylistSetCoverButton)(?=.*savedPlaylistResetCoverButton)(?=.*savedPlaylistArtworkIcon)(?=.*clearSavedPlaylistArtworkForProfile)'; Text=$main },
+  @{ Name="Saved playlist manager uses matching themed dialog and accessible actions"; Pattern='(?s)^(?=.*savedPlaylistManagerDialog)(?=.*savedPlaylistManagerList)(?=.*savedPlaylistLoadButton)(?=.*savedPlaylistAddFilesButton)(?=.*savedPlaylistRenameButton)(?=.*savedPlaylistDeleteButton)(?=.*QDialog#savedPlaylistManagerDialog)(?=.*QListWidget#savedPlaylistManagerList::item:selected)'; Text=$main },
+  @{ Name="Profile manager and editor use named themed dialogs and accessible profile rows"; Pattern='(?s)^(?=.*profileManagerDialog)(?=.*profileManagerList)(?=.*profileCreateButton)(?=.*profileUseButton)(?=.*profileDeleteButton)(?=.*QDialog#profileManagerDialog)(?=.*QListWidget#profileManagerList::item:selected)'; Text=$main },
+  @{ Name="Home has a transparent, animated Aurora backdrop that respects motion settings"; Pattern='(?s)^(?=.*class AuroraBackdrop)(?=.*WA_TransparentForMouseEvents)(?=.*QRadialGradient)(?=.*appearance/motion)(?=.*homeAuroraBackdrop)(?=.*setMotionMode\(mode\))(?=.*setAccentColours)'; Text=$main },
   @{ Name="Home playlist and imported-folder rails use valid shared themed list styles"; Pattern='(?s)QListWidget#homePlaylistCards,QListWidget#homeImportedFolders.*QListWidget#homeRecentlyAdded::item,QListWidget#homePlaylistCards::item,QListWidget#homeImportedFolders::item'; Text=$main },
   @{ Name="Home lists active-profile imported folders and refreshes after folder management"; Pattern='(?s)refreshHomeFolders.*library/folders.*importedFolders.*homeFoldersManager.*manageLibraryFolders.*QTimer::singleShot\(0,this,refreshHomeFolders\).*refreshHomeFolders\(\)'; Text=$main },
   @{ Name="Home has a separate horizontal saved-playlist chip rail with type icons and single-click loading"; Pattern='(?s)homePlaylistCards.*setViewMode\(QListView::ListMode\).*setFlow\(QListView::LeftToRight\).*savedPlaylistNames.*QStyle::SP_MediaPlay.*itemClicked.*loadNamedPlaylist'; Text=$main },
@@ -336,6 +345,32 @@ $acceptanceParseErrors = $null
 [void][System.Management.Automation.Language.Parser]::ParseFile($acceptancePath, [ref]$acceptanceTokens, [ref]$acceptanceParseErrors)
 if ($acceptanceParseErrors.Count -gt 0) { throw "Windows 11 acceptance script has PowerShell syntax errors: $($acceptanceParseErrors -join "; ")" }
 Write-Host "PASS: Windows 11 acceptance script parses with PowerShell."
+$acceptanceContent = Get-Content $acceptancePath -Raw
+$requiredAcceptanceIds = @(
+  "HOME-00", "ARTWORK-01", "HOME-02", "LIB-11", "SEARCH-10", "PLAYLIST-17",
+  "AUDIO-01", "EQ-01", "MUSIC-03", "MUSIC-04", "MUSIC-05", "IPTV-M3U-01",
+  "IPTV-01", "IPTV-02", "CC-01", "EPG-01", "YT-01", "LYRICS-01",
+  "VIDEO-01", "PLAYER-01", "PLAYER-02", "PLAYER-03", "VIDEO-EDGE-01",
+  "VIDEO-FIT-01", "HEVC-01", "AUDIO-02", "PROFILE-01", "PRIVACY-01",
+  "SETTINGS-UI-04", "PROFILE-UI-03", "DIAG-01", "WIN11-01", "PACKAGE-01", "SIGN-01"
+)
+foreach ($testId in $requiredAcceptanceIds) {
+  $escapedId = [regex]::Escape($testId)
+  $idPattern = 'Id\s*=\s*["' + "'" + ']' + $escapedId + '["' + "'" + ']'
+  if ($acceptanceContent -notmatch $idPattern) {
+    throw "Windows 11 acceptance checklist is missing required test ID: $testId"
+  }
+}
+if ($requiredAcceptanceIds.Count -ne 34 -or $acceptanceContent -notmatch 'total = \$results\.Count') {
+  throw "Windows 11 acceptance checklist/report does not contain all 34 required checks and total count."
+}
+Write-Host "PASS: Windows 11 acceptance checklist contains all 34 required test IDs."
+$vlcImportAuditPath = Join-Path $SourceRoot "scripts/Audit-VlcPluginImports.ps1"
+$vlcAuditTokens = $null
+$vlcAuditParseErrors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile($vlcImportAuditPath, [ref]$vlcAuditTokens, [ref]$vlcAuditParseErrors)
+if ($vlcAuditParseErrors.Count -gt 0) { throw "VLC dependency audit script has PowerShell syntax errors: $($vlcAuditParseErrors -join "; ")" }
+Write-Host "PASS: VLC dependency audit script parses with PowerShell."
 if ($main -match '\b(homeStats|libraryCount|historyCount|favouriteCount)\b') { throw "Home must not add a separate Library/History/Favourites stats row absent from the original HTML Home." }
 Write-Host "PASS: Home does not add an extra Library/History/Favourites stats row."
 Write-Host "All native feature contract checks passed."
