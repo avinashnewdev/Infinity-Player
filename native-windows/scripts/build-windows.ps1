@@ -35,5 +35,7 @@ if ($VlcRuntime) {
  if (-not (Test-Path $allowlist) -or -not (Test-Path $stager)) { throw "VLC plugin allowlist or staging script is missing." }
  & pwsh -NoProfile -ExecutionPolicy Bypass -File $stager -SourcePluginDirectory $plugins -DestinationPluginDirectory (Join-Path $outputDir "plugins") -AllowlistFile $allowlist -ReportFile $report
  if ($LASTEXITCODE -ne 0) { throw "VLC plugin allowlist staging failed." }
+ Copy-Item $allowlist $outputDir -Force
+ Copy-Item (Join-Path $ProjectRoot "VLC-PLUGIN-ALLOWLIST.md") $outputDir -Force
 } else { Write-Warning "VLC runtime not copied; set VLC_ROOT before packaging." }
 Write-Host "Build output: $Exe"
