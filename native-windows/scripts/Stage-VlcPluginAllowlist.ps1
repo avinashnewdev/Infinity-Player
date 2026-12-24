@@ -72,13 +72,14 @@ foreach ($entry in $selected) {
     $staged = Get-Item -LiteralPath $target
     $hash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
     $isTestOnly = $testOnly -contains $entry
+    $role = if ($isTestOnly) { "ci-test-only" } else { "production-candidate" }
     $totalBytes += [int64]$staged.Length
     $stagedRecords.Add([pscustomobject]@{
         path = "plugins/" + $entry
         bytes = [int64]$staged.Length
         sha256 = $hash
         fileVersion = $staged.VersionInfo.FileVersion
-        role = if ($isTestOnly) { "ci-test-only" } else { "production-candidate" }
+        role = $role
     })
 }
 $actualFiles = @(Get-ChildItem -LiteralPath $destinationRoot -Recurse -File -Filter "*.dll")
