@@ -23,7 +23,7 @@ MediaController::MediaController(QObject *parent) : QObject(parent) {
  const char *hardwareOption=m_hardwareDecodingEnabled?"--hw-dec":"--no-hw-dec";
  const bool preservePitch=decoderSettings.value(QStringLiteral("audio/preservePitch"),true).toBool();
  const char *pitchOption=preservePitch?"--audio-time-stretch":"--no-audio-time-stretch";
- const QString pluginDirectory=QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("plugins"));
+ const QString pluginDirectory=QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("vlc-plugins"));
  const QByteArray pluginPathOption=QStringLiteral("--plugin-path=%1").arg(QDir::toNativeSeparators(pluginDirectory)).toUtf8();
  const char * const args[]={"--no-video-title-show","--quiet",hardwareOption,pitchOption,pluginPathOption.constData()};
  m_instance=libvlc_new(5,args);
