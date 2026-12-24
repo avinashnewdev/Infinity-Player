@@ -16,7 +16,7 @@ For a consolidated review of upstream evidence, licence compatibility choices an
 
 ## Findings from the generated Windows runtime manifest
 
-The latest candidate snapshot is [Native Windows CI #716](https://github.com/avinashnewdev/Infinity-Player/actions/runs/51067717937), non-binary artifact **InfinityPlayer-Dependency-Licensing-Audit** (artifact ID `17552665751`, archive SHA-256 `fe11372507715cded335f45b1ab1fbfe3fe3fb55f17a92fb79dfc7db1a925d91`). It contains 385 runtime records (381 DLLs, 2 EXEs and 2 JARs), including 360 VLC plugin DLLs. The VLC PE import map covers 362 modules (360 plugin DLLs plus `libvlc.dll` and `libvlccore.dll`) and records 1,600 direct imports: 352 to staged DLLs, 1,248 to Windows system DLLs, zero API-set imports and zero unresolved direct imports.
+The pre-allowlist baseline snapshot is [Native Windows CI #762](https://github.com/avinashnewdev/Infinity-Player/actions/runs/51269076451), non-binary artifact **InfinityPlayer-Dependency-Licensing-Audit** (artifact ID `17637151316`, archive SHA-256 `a628308eadaddc6f86a27a3d3de742602c76e3836c2abfd15762c66a7676c327`). It contains the original full-runtime inventory of 385 runtime records, including 360 VLC plugin DLLs. The VLC PE import map covers 362 modules and 1,600 direct imports. PR #57 is producing a fresh report for the reduced 138-plugin and four-root-DLL engineering candidates; the baseline is not a manifest of the reduced package.
 
 The plugin inventory explicitly includes:
 
