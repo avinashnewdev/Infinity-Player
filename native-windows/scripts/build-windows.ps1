@@ -24,9 +24,14 @@ if (Test-Path $WindeployQt) {
 }
 if ($VlcRuntime) {
  $outputDir = Split-Path $Exe
- $runtimeDlls = Get-ChildItem -Path $VlcRuntime -Filter "*.dll" -File
- if (-not ($runtimeDlls | Where-Object Name -eq "libvlc.dll")) { throw "libvlc.dll missing in VLC runtime." }
- foreach ($dll in $runtimeDlls) { Copy-Item $dll.FullName $outputDir -Force }
+ $runtimeAllowlist = Join-Path $ProjectRoot "VLC-RUNTIME-DLL-ALLOWLIST.json"
+ $runtimeStager = Join-Path $PSScriptRoot "Stage-VlcRuntimeDlls.ps1"
+ $runtimeReport = Join-Path $outputDir "VLC-RUNTIME-DLL-ALLOWLIST-REPORT.json"
+ if (-not (Test-Path $runtimeAllowlist) -or -not (Test-Path $runtimeStager)) { throw "VLC root runtime allowlist or staging script is missing." }
+ & pwsh -NoProfile -ExecutionPolicy Bypass -File $runtimeStager -SourceRuntimeDirectory $VlcRuntime -DestinationRuntimeDirectory $outputDir -AllowlistFile $runtimeAllowlist -ReportFile $runtimeReport
+ if ($LASTEXITCODE -ne 0) { throw "VLC root runtime DLL staging failed." }
+ Copy-Item $runtimeAllowlist $outputDir -Force
+ Copy-Item (Join-Path $ProjectRoot "VLC-RUNTIME-DLL-ALLOWLIST.md") $outputDir -Force
  $plugins = Join-Path $VlcRuntime "plugins"
  if (-not (Test-Path $plugins)) { throw "Missing VLC plugins: $plugins" }
  $allowlist = Join-Path $ProjectRoot "VLC-PLUGIN-ALLOWLIST.json"
