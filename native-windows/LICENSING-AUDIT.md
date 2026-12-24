@@ -38,7 +38,7 @@ The CI candidate snapshot recorded 385 runtime files and 360 VLC plugin DLLs, in
 
 ## 2A. Exact Windows package inventory snapshot
 
-The pre-allowlist baseline inventory is available from [Native Windows CI run #762](https://github.com/avinashnewdev/Infinity-Player/actions/runs/51269076451), artifact **InfinityPlayer-Dependency-Licensing-Audit** (artifact ID `17637151316`, generated 2026-12-24; ZIP SHA-256 `a628308eadaddc6f86a27a3d3de742602c76e3836c2abfd15762c66a7676c327`). It audits the original full plugin runtime before the new candidate staging change. The 138-entry candidate and staging report require a fresh follow-up CI artifact before they can be treated as an observed package result.
+The pre-allowlist baseline inventory is available from [Native Windows CI run #762](https://github.com/avinashnewdev/Infinity-Player/actions/runs/51269076451), artifact **InfinityPlayer-Dependency-Licensing-Audit** (artifact ID `17637151316`, generated 2026-12-24; ZIP SHA-256 `a628308eadaddc6f86a27a3d3de742602c76e3836c2abfd15762c66a7676c327`). It audits the original full plugin runtime before the new candidate staging change. The 138-entry plugin candidate, four-DLL root runtime candidate, and their staging reports require a fresh follow-up CI artifact before they can be treated as an observed package result.
 
 `sha256:fe11372507715cded335f45b1ab1fbfe3fe3fb55f17a92fb79dfc7db1a925d91`
 
@@ -85,3 +85,5 @@ The JSON manifest records path, byte size, Windows file version/product (where a
 - Microsoft Visual C++ redistribution: https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
 - AVC/H.264 patent portfolio: https://www.via-la.com/licensing-programs/avc-h-264/
 - HEVC Advance licensing scope: https://accessadvance.com/topic-what-do-we-license/
+
+The root-runtime candidate also removes the legacy `axvlc.dll` ActiveX/COM wrapper and keeps only `libvlc.dll`, `libvlccore.dll`, `D3Dcompiler_47.dll` and `opengl32sw.dll`. This is not legal approval; dynamic LoadLibrary/COM dependencies and the exact retained runtime DLL obligations still need review.
