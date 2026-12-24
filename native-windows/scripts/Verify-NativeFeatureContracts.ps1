@@ -407,12 +407,12 @@ foreach ($testPluginGroup in $pluginAllowlist.testOnlyPlugins.PSObject.Propertie
 if ($testOnlyPluginCount -ne 2) { throw "Expected exactly two CI-only VLC dummy output plugins; found $testOnlyPluginCount." }
 $mediaControllerPath = Join-Path $SourceRoot "src/MediaController.cpp"
 $mediaControllerContent = Get-Content $mediaControllerPath -Raw
-if ($mediaControllerContent -notmatch '--plugin-path=%1' -or $mediaControllerContent -notmatch 'libvlc_new\(5,args\)') {
+if ($mediaControllerContent -notmatch '--plugin-path=%1' -or $mediaControllerContent -notmatch 'vlc-plugins' -or $mediaControllerContent -notmatch 'libvlc_new\(5,args\)') {
   throw "Native libVLC startup must bind to the application-local plugins directory."
 }
 $workflowPath = Join-Path (Split-Path $SourceRoot -Parent) ".github/workflows/native-windows.yml"
 $workflowContent = Get-Content $workflowPath -Raw
-if ($workflowContent -notmatch 'Stage-VlcPluginAllowlist\.ps1' -or
+if ($workflowContent -notmatch 'Stage-VlcPluginAllowlist\.ps1' -or $workflowContent -notmatch 'build/Release/vlc-plugins' -or
     $workflowContent -notmatch 'Stage-VlcRuntimeDlls\.ps1' -or
     $workflowContent.IndexOf('Remove CI-only VLC output plugins before packaging') -lt 0 -or
     $workflowContent.IndexOf('Remove CI-only VLC output plugins before packaging') -gt $workflowContent.IndexOf('Generate dependency inventory and package notices')) {
