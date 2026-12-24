@@ -126,7 +126,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "VLC root runtime DLL staging failed." }
           Copy-Item "native-windows/VLC-RUNTIME-DLL-ALLOWLIST.json" "native-windows/build/Release/VLC-RUNTIME-DLL-ALLOWLIST.json"
           Copy-Item "native-windows/VLC-RUNTIME-DLL-ALLOWLIST.md" "native-windows/build/Release/VLC-RUNTIME-DLL-ALLOWLIST.md"
-          pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Stage-VlcPluginAllowlist.ps1 -SourcePluginDirectory "$env:VLC_ROOT/plugins" -DestinationPluginDirectory "native-windows/build/Release/plugins" -AllowlistFile "native-windows/VLC-PLUGIN-ALLOWLIST.json" -ReportFile "native-windows/build/Release/VLC-PLUGIN-ALLOWLIST-REPORT.json" -IncludeTestOnly
+          pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Stage-VlcPluginAllowlist.ps1 -SourcePluginDirectory "$env:VLC_ROOT/plugins" -DestinationPluginDirectory "native-windows/build/Release/vlc-plugins" -AllowlistFile "native-windows/VLC-PLUGIN-ALLOWLIST.json" -ReportFile "native-windows/build/Release/VLC-PLUGIN-ALLOWLIST-REPORT.json" -IncludeTestOnly
           if ($LASTEXITCODE -ne 0) { throw "VLC plugin candidate staging for CI smoke tests failed." }
 
       - name: Verify native IPTV, EPG, YouTube and lyrics feature contracts
@@ -201,7 +201,7 @@ jobs:
         shell: pwsh
         run: |
           $vlc = Join-Path $env:VLC_ROOT "vlc.exe"
-          $plugins = (Resolve-Path "native-windows/build/Release/plugins").Path
+          $plugins = (Resolve-Path "native-windows/build/Release/vlc-plugins").Path
           if (!(Test-Path $vlc)) { throw "VLC command-line test executable is missing." }
           $env:VLC_PLUGIN_PATH = $plugins
 
@@ -236,7 +236,7 @@ jobs:
       - name: Remove CI-only VLC output plugins before packaging
         shell: pwsh
         run: |
-          pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Stage-VlcPluginAllowlist.ps1 -SourcePluginDirectory "$env:VLC_ROOT/plugins" -DestinationPluginDirectory "native-windows/build/Release/plugins" -AllowlistFile "native-windows/VLC-PLUGIN-ALLOWLIST.json" -ReportFile "native-windows/build/Release/VLC-PLUGIN-ALLOWLIST-REPORT.json"
+          pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Stage-VlcPluginAllowlist.ps1 -SourcePluginDirectory "$env:VLC_ROOT/plugins" -DestinationPluginDirectory "native-windows/build/Release/vlc-plugins" -AllowlistFile "native-windows/VLC-PLUGIN-ALLOWLIST.json" -ReportFile "native-windows/build/Release/VLC-PLUGIN-ALLOWLIST-REPORT.json"
           if ($LASTEXITCODE -ne 0) { throw "Production-only VLC plugin restaging failed." }
 
       - name: Download and verify Microsoft Visual C++ Redistributable
@@ -440,7 +440,7 @@ jobs:
           $install = Start-Process -FilePath $installer -ArgumentList @("/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$installDir") -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "Silent installer failed with exit code $($install.ExitCode)." }
           $app = Join-Path $installDir "InfinityPlayer.exe"
-          foreach ($required in @("libvlc.dll","yt-dlp.exe","deno.exe","MICROSOFT-VISUAL-CPP-RUNTIME-NOTICE.txt","plugins")) {
+          foreach ($required in @("libvlc.dll","yt-dlp.exe","deno.exe","MICROSOFT-VISUAL-CPP-RUNTIME-NOTICE.txt","plugins","vlc-plugins")) {
             if (!(Test-Path (Join-Path $installDir $required))) { throw "Installed runtime component missing: $required" }
           }
           if (Test-Path (Join-Path $installDir "vc_redist.x64.exe")) { throw "VC++ bootstrapper should be extracted to the temporary installer directory, not left in the application folder." }
@@ -467,7 +467,7 @@ jobs:
           $portable = Join-Path $env:RUNNER_TEMP "InfinityPlayer-Portable-Test"
           if (!(Test-Path $zip)) { throw "Portable ZIP missing." }
           Expand-Archive -Path $zip -DestinationPath $portable -Force
-          foreach ($required in @("InfinityPlayer.exe","Launch-InfinityPlayer.cmd","vc_redist.x64.exe","libvlc.dll","yt-dlp.exe","deno.exe","plugins")) {
+          foreach ($required in @("InfinityPlayer.exe","Launch-InfinityPlayer.cmd","vc_redist.x64.exe","libvlc.dll","yt-dlp.exe","deno.exe","plugins","vlc-plugins")) {
             if (!(Test-Path (Join-Path $portable $required))) { throw "Portable package missing: $required" }
           }
           Start-Process -FilePath $env:ComSpec -ArgumentList @("/c","Launch-InfinityPlayer.cmd") -WorkingDirectory $portable
