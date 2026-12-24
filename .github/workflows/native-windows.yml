@@ -122,7 +122,10 @@ jobs:
           $exe = "native-windows/build/Release/InfinityPlayer.exe"
           & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations --compiler-runtime $exe
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
-          Get-ChildItem $env:VLC_ROOT -Filter "*.dll" -File | Copy-Item -Destination "native-windows/build/Release" -Force
+          pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Stage-VlcRuntimeDlls.ps1 -SourceRuntimeDirectory "$env:VLC_ROOT" -DestinationRuntimeDirectory "native-windows/build/Release" -AllowlistFile "native-windows/VLC-RUNTIME-DLL-ALLOWLIST.json" -ReportFile "native-windows/build/Release/VLC-RUNTIME-DLL-ALLOWLIST-REPORT.json"
+          if ($LASTEXITCODE -ne 0) { throw "VLC root runtime DLL staging failed." }
+          Copy-Item "native-windows/VLC-RUNTIME-DLL-ALLOWLIST.json" "native-windows/build/Release/VLC-RUNTIME-DLL-ALLOWLIST.json"
+          Copy-Item "native-windows/VLC-RUNTIME-DLL-ALLOWLIST.md" "native-windows/build/Release/VLC-RUNTIME-DLL-ALLOWLIST.md"
           pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Stage-VlcPluginAllowlist.ps1 -SourcePluginDirectory "$env:VLC_ROOT/plugins" -DestinationPluginDirectory "native-windows/build/Release/plugins" -AllowlistFile "native-windows/VLC-PLUGIN-ALLOWLIST.json" -ReportFile "native-windows/build/Release/VLC-PLUGIN-ALLOWLIST-REPORT.json" -IncludeTestOnly
           if ($LASTEXITCODE -ne 0) { throw "VLC plugin candidate staging for CI smoke tests failed." }
 
@@ -331,6 +334,8 @@ jobs:
           Copy-Item "native-windows/LICENSING-AUDIT.md" "native-windows/build/Release/LICENSING-AUDIT.md"
           Copy-Item "native-windows/VLC-PLUGIN-ALLOWLIST.json" "native-windows/build/Release/VLC-PLUGIN-ALLOWLIST.json"
           Copy-Item "native-windows/VLC-PLUGIN-ALLOWLIST.md" "native-windows/build/Release/VLC-PLUGIN-ALLOWLIST.md"
+          Copy-Item "native-windows/VLC-RUNTIME-DLL-ALLOWLIST.json" "native-windows/build/Release/VLC-RUNTIME-DLL-ALLOWLIST.json"
+          Copy-Item "native-windows/VLC-RUNTIME-DLL-ALLOWLIST.md" "native-windows/build/Release/VLC-RUNTIME-DLL-ALLOWLIST.md"
 
       - name: Upload non-binary dependency licensing audit
         uses: actions/upload-artifact@v4
@@ -340,6 +345,7 @@ jobs:
             native-windows/build/Release/DEPENDENCY-MANIFEST.json
             native-windows/build/Release/VLC-PLUGIN-PE-DEPENDENCIES.json
             native-windows/build/Release/VLC-PLUGIN-ALLOWLIST-REPORT.json
+            native-windows/build/Release/VLC-RUNTIME-DLL-ALLOWLIST-REPORT.json
             native-windows/build/Release/THIRD-PARTY-NOTICES.md
             native-windows/build/Release/RELEASE-CLEARANCE.md
             native-windows/build/Release/LICENSING-AUDIT.md
