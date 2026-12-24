@@ -760,14 +760,17 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
    typeFilter=new QComboBox(page);typeFilter->addItem(tr("All media"),"all");typeFilter->addItem(tr("Audio"),"audio");typeFilter->addItem(tr("Video"),"video");typeFilter->addItem(tr("Other"),"other");typeFilter->addItem(tr("Playlists"),"playlists");typeFilter->addItem(tr("Artists & Albums"),"artists");typeFilter->hide();
    sortFilter=new QComboBox(page);sortFilter->addItem(tr("Default order"),"default");sortFilter->addItem(tr("Name A–Z"),"name-asc");sortFilter->addItem(tr("Name Z–A"),"name-desc");
    filters->addWidget(new QLabel(tr("Source"),page));filters->addWidget(scopeFilter,1);filters->addWidget(new QLabel(tr("Sort"),page));filters->addWidget(sortFilter,1);v->addLayout(filters);
-   typeChipGroup=new QButtonGroup(page);typeChipGroup->setExclusive(true);auto *typeChips=new QHBoxLayout;typeChips->setSpacing(8);
+   typeChipGroup=new QButtonGroup(page);typeChipGroup->setExclusive(true);
+   auto *typeChipHost=new QWidget(page);auto *typeChips=new QHBoxLayout(typeChipHost);typeChips->setContentsMargins(4,2,4,2);typeChips->setSpacing(8);
    const QVector<QPair<QString,QString>> chipOptions{{QStringLiteral("All"),QStringLiteral("all")},{QStringLiteral("Audio"),QStringLiteral("audio")},{QStringLiteral("Video"),QStringLiteral("video")},{QStringLiteral("Other"),QStringLiteral("other")},{QStringLiteral("Playlists"),QStringLiteral("playlists")},{QStringLiteral("Artists & Albums"),QStringLiteral("artists")}};
    for(int index=0;index<chipOptions.size();++index){
-    auto *chip=new QPushButton(chipOptions.at(index).first,page);chip->setCheckable(true);chip->setMinimumHeight(34);
+    auto *chip=new QPushButton(chipOptions.at(index).first,typeChipHost);chip->setCheckable(true);chip->setMinimumHeight(34);
     chip->setStyleSheet(QStringLiteral("QPushButton{border:1px solid palette(mid);border-radius:16px;padding:6px 16px;background:palette(base);color:palette(text);font-weight:600;}QPushButton:hover{border:1px solid palette(highlight);}QPushButton:checked{background:palette(highlight);color:palette(highlighted-text);border-color:palette(highlight);font-weight:800;}"));
     typeChipGroup->addButton(chip,index);typeChips->addWidget(chip);if(index==0)chip->setChecked(true);
    }
-   typeChips->addStretch();v->addLayout(typeChips);
+   typeChips->addStretch();
+   auto *typeChipScroll=new QScrollArea(page);typeChipScroll->setObjectName(QStringLiteral("searchTypeChipScroll"));typeChipScroll->setWidgetResizable(false);typeChipScroll->setFrameShape(QFrame::NoFrame);
+   typeChipScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);typeChipScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);typeChipScroll->setFixedHeight(52);typeChipScroll->setWidget(typeChipHost);v->addWidget(typeChipScroll);
    resultsLabel=new QLabel(page);resultsLabel->setObjectName(QStringLiteral("mediaResultsSummary"));resultsLabel->setStyleSheet(QStringLiteral("color:palette(mid);"));v->addWidget(resultsLabel);
   }else if(heading==tr("Audio Library")||heading==tr("Video Library")){
    auto *filters=new QHBoxLayout;
@@ -793,7 +796,9 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
   }
   v->addWidget(list,1);
   auto *emptyState=new QLabel(tr("No matching media found. Try a different search or clear the filters."),page);emptyState->setAlignment(Qt::AlignCenter);emptyState->setStyleSheet(QStringLiteral("color:palette(mid);padding:18px;"));emptyState->setWordWrap(true);emptyState->setVisible(false);v->addWidget(emptyState);
-  auto refresh=[this,source,accept,list,search,scopeFilter,typeFilter,sortFilter,folderFilter,audioBrowseFilter,resultsLabel,emptyState,artworkGrid,audioGrid](){
+  auto refresh=[this,heading,source,accept,list,search,scopeFilter,typeFilter,sortFilter,folderFilter,audioBrowseFilter,resultsLabel,emptyState,artworkGrid,audioGrid](){
+    if(heading==tr("Master Search")){list->setObjectName(QStringLiteral("masterSearchResults"));list->setViewMode(QListView::ListMode);list->setIconSize(QSize(44,44));}
+    else if(audioGrid){list->setObjectName(QStringLiteral("audioLibraryResults"));list->setViewMode(QListView::IconMode);list->setGridSize(QSize(184,178));list->setIconSize(QSize(132,112));}
    if(typeFilter&&typeFilter->currentData().toString()==QStringLiteral("playlists")){
     const QString query=search->text().trimmed();
     QVector<QPair<QString,bool>> matches;
@@ -845,7 +850,10 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
     if(audioGrid&&audioBrowse!=QStringLiteral("tracks")){
      const QStringList audioCandidates=MediaLibraryQuery::filterItems(accepted,QString(),QStringLiteral("audio"),QStringLiteral("default"),folder);
      ensureMediaTagIndex(audioCandidates);
-     list->setViewMode(QListView::ListMode);
+     list->setObjectName(QStringLiteral("artistsAlbumGroups"));list->setViewMode(QListView::IconMode);list->setFlow(QListView::LeftToRight);list->setWrapping(true);
+     list->setResizeMode(QListView::Adjust);list->setMovement(QListView::Static);list->setSpacing(12);list->setGridSize(QSize(184,166));
+     list->setIconSize(QSize(112,96));list->setWordWrap(true);list->setTextElideMode(Qt::ElideRight);list->setUniformItemSizes(true);
+     list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
      if(m_mediaTagIndexBusy){
       list->clear();list->setVisible(true);emptyState->setVisible(false);
       if(resultsLabel)resultsLabel->setText(tr("Reading local artist and album tags in the background…"));
@@ -871,10 +879,11 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
        const int order=QString::compare(left.label,right.label,Qt::CaseInsensitive);
        return descending?order>0:order<0;
       });
-      list->clear();list->setIconSize(QSize(64,64));int groupArtworkChecks=0;
+      list->clear();int groupArtworkChecks=0;
      for(const MediaTagReader::Group &group:rows){
-      auto *item=new QListWidgetItem(tr("%1 (%2 tracks)").arg(group.label).arg(group.paths.size()),list);
-      if(groupArtworkChecks<64&&!group.paths.isEmpty()){++groupArtworkChecks;const QIcon groupArtwork=localMediaArtworkIcon(group.paths.first(),QSize(64,64));if(!groupArtwork.isNull())item->setIcon(groupArtwork);}
+      auto *item=new QListWidgetItem(tr("%1\\n%2 · %3 tracks").arg(group.label,artistMode?tr("Artist"):tr("Album")).arg(group.paths.size()),list);
+      item->setTextAlignment(Qt::AlignHCenter|Qt::AlignVCenter);item->setSizeHint(QSize(174,154));
+      if(groupArtworkChecks<64&&!group.paths.isEmpty()){++groupArtworkChecks;const QIcon groupArtwork=localMediaArtworkIcon(group.paths.first(),QSize(112,96));if(!groupArtwork.isNull())item->setIcon(groupArtwork);}
       item->setToolTip(tr("Open this group to browse and queue its tagged tracks."));
       item->setData(Qt::UserRole,group.label);
       item->setData(Qt::UserRole+1,QStringLiteral("tag-group"));
@@ -885,8 +894,13 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
      return;
     }
     if(artworkGrid)list->setViewMode(QListView::IconMode);
+    else{list->setObjectName(QStringLiteral("masterSearchResults"));list->setViewMode(QListView::ListMode);list->setIconSize(QSize(44,44));}
 
    if(kind==QStringLiteral("artists")){
+     list->setObjectName(QStringLiteral("searchArtistAlbumGroups"));list->setViewMode(QListView::IconMode);list->setFlow(QListView::LeftToRight);list->setWrapping(true);
+     list->setResizeMode(QListView::Adjust);list->setMovement(QListView::Static);list->setSpacing(12);list->setGridSize(QSize(184,166));
+     list->setIconSize(QSize(112,96));list->setWordWrap(true);list->setTextElideMode(Qt::ElideRight);list->setUniformItemSizes(true);
+     list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     ensureMediaTagIndex(accepted);
     if(m_mediaTagIndexBusy){
      list->clear();list->setVisible(true);emptyState->setVisible(false);
@@ -910,12 +924,12 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
       const int order=QString::compare(left.label,right.label,Qt::CaseInsensitive);
       return descending?order>0:order<0;
      });
-     list->clear();list->setIconSize(QSize(64,64));
-    int artistGroups=0,albumGroups=0,searchGroupArtworkChecks=0;
+     list->clear();int artistGroups=0,albumGroups=0,searchGroupArtworkChecks=0;
     for(const MediaTagReader::Group &group:rows){
-     if(group.key.startsWith(QStringLiteral("artist|")))++artistGroups;else ++albumGroups;
-     auto *item=new QListWidgetItem(tr("%1 (%2 tracks)").arg(group.label).arg(group.paths.size()),list);
-     if(searchGroupArtworkChecks<64&&!group.paths.isEmpty()){++searchGroupArtworkChecks;const QIcon groupArtwork=localMediaArtworkIcon(group.paths.first(),QSize(64,64));if(!groupArtwork.isNull())item->setIcon(groupArtwork);}
+     const bool artistGroup=group.key.startsWith(QStringLiteral("artist|"));if(artistGroup)++artistGroups;else ++albumGroups;
+     auto *item=new QListWidgetItem(tr("%1\\n%2 · %3 tracks").arg(group.label,artistGroup?tr("Artist"):tr("Album")).arg(group.paths.size()),list);
+     item->setTextAlignment(Qt::AlignHCenter|Qt::AlignVCenter);item->setSizeHint(QSize(174,154));
+     if(searchGroupArtworkChecks<64&&!group.paths.isEmpty()){++searchGroupArtworkChecks;const QIcon groupArtwork=localMediaArtworkIcon(group.paths.first(),QSize(112,96));if(!groupArtwork.isNull())item->setIcon(groupArtwork);}
      item->setToolTip(tr("Open the group to browse its tagged media tracks."));
      item->setData(Qt::UserRole,group.label);
      item->setData(Qt::UserRole+1,QStringLiteral("tag-group"));
@@ -1215,6 +1229,9 @@ void MainWindow::applyNativeTheme(){
   "QLabel#mediaResultsSummary{color:palette(mid);font-size:12px;font-weight:700;padding:2px 4px;}"
   "QListWidget#masterSearchResults,QListWidget#audioLibraryResults,QListWidget#videoLibraryResults,QListWidget#recentlyPlayedResults,QListWidget#favouritesResults,QListWidget#libraryResults{background:%5;border:1px solid %4;border-radius:18px;padding:8px;}"
   "QListWidget#audioLibraryResults::item,QListWidget#videoLibraryResults::item{padding:9px;border-radius:14px;}"
+  "QListWidget#artistsAlbumGroups,QListWidget#searchArtistAlbumGroups{background:%5;border:1px solid %4;border-radius:18px;padding:8px;}"
+  "QListWidget#artistsAlbumGroups::item,QListWidget#searchArtistAlbumGroups::item{padding:9px;border:1px solid %4;border-radius:16px;background:%3;font-weight:750;}"
+  "QListWidget#artistsAlbumGroups::item:hover,QListWidget#searchArtistAlbumGroups::item:hover{background:%6;border-color:%7;}"
   "QFrame#homeFeatureDailyMix{background:%3;border:1px solid %7;border-radius:22px;}" 
   "QFrame#homeFeatureResume{background:%5;border:1px solid %4;border-radius:22px;}"
   "QLabel#homeResumeArtwork{background:rgba(127,127,127,0.14);border:1px solid %4;border-radius:18px;color:palette(mid);font-size:30px;font-weight:900;}"
