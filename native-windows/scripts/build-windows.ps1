@@ -24,11 +24,23 @@ if (Test-Path $WindeployQt) {
 }
 if ($VlcRuntime) {
  $outputDir = Split-Path $Exe
- $runtimeDlls = Get-ChildItem -Path $VlcRuntime -Filter "*.dll" -File
- if (-not ($runtimeDlls | Where-Object Name -eq "libvlc.dll")) { throw "libvlc.dll missing in VLC runtime." }
- foreach ($dll in $runtimeDlls) { Copy-Item $dll.FullName $outputDir -Force }
+ $runtimeAllowlist = Join-Path $ProjectRoot "VLC-RUNTIME-DLL-ALLOWLIST.json"
+ $runtimeStager = Join-Path $PSScriptRoot "Stage-VlcRuntimeDlls.ps1"
+ $runtimeReport = Join-Path $outputDir "VLC-RUNTIME-DLL-ALLOWLIST-REPORT.json"
+ if (-not (Test-Path $runtimeAllowlist) -or -not (Test-Path $runtimeStager)) { throw "VLC root runtime allowlist or staging script is missing." }
+ & pwsh -NoProfile -ExecutionPolicy Bypass -File $runtimeStager -SourceRuntimeDirectory $VlcRuntime -DestinationRuntimeDirectory $outputDir -AllowlistFile $runtimeAllowlist -ReportFile $runtimeReport
+ if ($LASTEXITCODE -ne 0) { throw "VLC root runtime DLL staging failed." }
+ Copy-Item $runtimeAllowlist $outputDir -Force
+ Copy-Item (Join-Path $ProjectRoot "VLC-RUNTIME-DLL-ALLOWLIST.md") $outputDir -Force
  $plugins = Join-Path $VlcRuntime "plugins"
  if (-not (Test-Path $plugins)) { throw "Missing VLC plugins: $plugins" }
- Copy-Item $plugins $outputDir -Recurse -Force
+ $allowlist = Join-Path $ProjectRoot "VLC-PLUGIN-ALLOWLIST.json"
+ $stager = Join-Path $PSScriptRoot "Stage-VlcPluginAllowlist.ps1"
+ $report = Join-Path $outputDir "VLC-PLUGIN-ALLOWLIST-REPORT.json"
+ if (-not (Test-Path $allowlist) -or -not (Test-Path $stager)) { throw "VLC plugin allowlist or staging script is missing." }
+ & pwsh -NoProfile -ExecutionPolicy Bypass -File $stager -SourcePluginDirectory $plugins -DestinationPluginDirectory (Join-Path $outputDir "vlc-plugins") -AllowlistFile $allowlist -ReportFile $report
+ if ($LASTEXITCODE -ne 0) { throw "VLC plugin allowlist staging failed." }
+ Copy-Item $allowlist $outputDir -Force
+ Copy-Item (Join-Path $ProjectRoot "VLC-PLUGIN-ALLOWLIST.md") $outputDir -Force
 } else { Write-Warning "VLC runtime not copied; set VLC_ROOT before packaging." }
 Write-Host "Build output: $Exe"

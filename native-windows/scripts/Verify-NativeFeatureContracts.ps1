@@ -30,10 +30,15 @@ $workflow = Get-Content (Join-Path $repoRoot ".github/workflows/native-windows.y
 $windows11Acceptance = Get-Content (Join-Path $SourceRoot "scripts/Invoke-Windows11Acceptance.ps1") -Raw
 $checks = @(
   @{ Name="Software-only decode is passed to each new VLC media with no-hw-dec"; Pattern='(?s)if\(!m_hardwareDecodingEnabled\).*libvlc_media_add_option\(media,":no-hw-dec"\)'; Text=$media },
-  @{ Name="LibVLC instance starts with persisted H.264 and HEVC hardware policy"; Pattern='(?s)QSettings decoderSettings.*video/h264DecodeMode.*video/hevcDecodeMode.*m_hardwareDecodingEnabled=!softwareOnly.*hw-dec.*no-hw-dec.*libvlc_new\(4,args\)'; Text=$media },
+  @{ Name="LibVLC instance starts with persisted H.264 and HEVC hardware policy"; Pattern='(?s)QSettings decoderSettings.*video/h264DecodeMode.*video/hevcDecodeMode.*m_hardwareDecodingEnabled=!softwareOnly.*hw-dec.*no-hw-dec.*plugin-path=.*libvlc_new\(5,args\)'; Text=$media },
   @{ Name="Decoder setting tells user restart is needed for LibVLC instance policy"; Pattern='(?s)Restart Infinity Player after changing these preferences.*shared libVLC instance policy'; Text=$main },
   @{ Name="Settings has separate General and Video Decoder tabs"; Pattern='(?s)settingsTabs.*addTab\(generalSettingsPage,tr\("General"\)\).*addTab\(decoderSettingsPage,tr\("Video Decoder"\)\)'; Text=$main },
   @{ Name="Settings mirrors original General, Music and Profile tabs and retains Video Decoder"; Pattern='(?s)addTab\(generalSettingsPage,tr\("General"\)\).*addTab\(decoderSettingsPage,tr\("Video Decoder"\)\).*insertTab\(1,musicSettingsPage.*insertTab\(2,profileSettingsPage'; Text=$main },
+  @{ Name="All native settings sections use dedicated vertical scroll containers"; Pattern='(?s)wrapSettingsPage\(generalSettingsPage.*settingsGeneralScroll.*wrapSettingsPage\(musicSettingsPage.*settingsMusicScroll.*wrapSettingsPage\(profileSettingsPage.*settingsProfileScroll.*wrapSettingsPage\(decoderSettingsPage.*settingsDecoderScroll'; Text=$main },
+  @{ Name="IPTV and Online Video action rows remain horizontally reachable"; Pattern='(?s)iptvActionScroll.*onlineActionScroll.*onlineMediaUrl'; Text=$main },
+  @{ Name="Qt and VLC plugin directories stay separate"; Pattern='(?s)pluginDirectory.*vlc-plugins.*libvlc_new\(5,args\)'; Text=$media },
+  @{ Name="VLC plugin audit scans the isolated VLC plugin directory"; Pattern='Join-Path \$runtimeRoot "vlc-plugins"'; Text=$vlcImportAudit },
+  @{ Name="Installer and portable packages require both Qt and VLC plugin folders"; Pattern='(?s)"plugins","vlc-plugins".*"plugins","vlc-plugins"'; Text=$workflow },
   @{ Name="Music Settings navigation opens the matching Settings tab and preserves shifted page routing"; Pattern='(?s)pageMap\[\].*10,10,11,12.*settingsTabs->setCurrentIndex\(row==11\?1:0\)'; Text=$main },
   @{ Name="Custom accent picker validates, persists and applies the selected colour"; Pattern='(?s)QColorDialog::getColor.*appearance/customAccent.*applyNativeTheme\(\)'; Text=$main },
   @{ Name="Profile and folder Settings tab opens existing manager and safe folder workflows"; Pattern='(?s)Manage profiles & backups.*Manage Library folders.*Add folder & scan.*newProfile->click.*manageLibraryFolders.*addFolderToLibrary'; Text=$main },
@@ -54,7 +59,7 @@ $checks = @(
   @{ Name="VLC plugin dependency audit classifies staged, API-set, Windows system and unresolved imports"; Pattern='(?s)windows-api-set.*windows-system.*unresolved'; Text=$vlcImportAudit },
   @{ Name="Native CI runs the VLC plugin PE import audit"; Pattern='Audit-VlcPluginImports\.ps1.*VLC-PLUGIN-PE-DEPENDENCIES\.json'; Text=$workflow },
   @{ Name="Native CI generates an ffprobe-verified HEVC Main10 10-bit sample"; Pattern='(?s)hevc-main10-test\.mkv.*-profile:v main10.*-pix_fmt yuv420p10le.*ffprobe\.exe.*profile=Main 10.*pix_fmt=yuv420p10le'; Text=$workflow },
-  @{ Name="Native CI software-decodes HEVC Main and Main10 samples"; Pattern='(?s)Verify VLC HLS and HEVC software decoding.*avcodec-hw=none.*INFINITY_HEVC_TEST.*avcodec-hw=none.*INFINITY_HEVC_MAIN10_TEST.*HEVC Main10 10-bit'; Text=$workflow },
+  @{ Name="Native CI software-decodes HEVC Main and Main10 samples"; Pattern='(?s)Verify VLC playback with staged plugin candidate.*avcodec-hw=none.*INFINITY_HLS_ALT_TEST.*INFINITY_HEVC_TEST.*INFINITY_HEVC_MAIN10_TEST.*INFINITY_MP3_TEST.*INFINITY_FLAC_TEST.*INFINITY_WAV_TEST.*INFINITY_MP4_TEST.*HLS-AAC'; Text=$workflow },
   @{ Name="Native CI uploads the PE dependency map with the licensing audit"; Pattern='VLC-PLUGIN-PE-DEPENDENCIES\.json'; Text=$workflow },
   @{ Name="Installer only allows x64-compatible Windows"; Pattern='ArchitecturesAllowed=x64compatible'; Text=$installer },
   @{ Name="Installer enables 64-bit mode on x64-compatible Windows"; Pattern='ArchitecturesInstallIn64BitMode=x64compatible'; Text=$installer },
@@ -347,7 +352,7 @@ if ($acceptanceParseErrors.Count -gt 0) { throw "Windows 11 acceptance script ha
 Write-Host "PASS: Windows 11 acceptance script parses with PowerShell."
 $acceptanceContent = Get-Content $acceptancePath -Raw
 $requiredAcceptanceIds = @(
-  "HOME-00", "ARTWORK-01", "HOME-02", "LIB-11", "SEARCH-10", "PLAYLIST-17",
+  "HOME-00", "ARTWORK-01", "HOME-02", "LIB-11", "SEARCH-10", "SEARCH-11", "SETTINGS-RESPONSIVE-01", "NETWORK-UI-RESPONSIVE-01", "PLAYLIST-17",
   "AUDIO-01", "EQ-01", "MUSIC-03", "MUSIC-04", "MUSIC-05", "IPTV-M3U-01",
   "IPTV-01", "IPTV-02", "CC-01", "EPG-01", "YT-01", "LYRICS-01",
   "VIDEO-01", "PLAYER-01", "PLAYER-02", "PLAYER-03", "VIDEO-EDGE-01",
@@ -361,10 +366,62 @@ foreach ($testId in $requiredAcceptanceIds) {
     throw "Windows 11 acceptance checklist is missing required test ID: $testId"
   }
 }
-if ($requiredAcceptanceIds.Count -ne 34 -or $acceptanceContent -notmatch 'total = \$results\.Count') {
-  throw "Windows 11 acceptance checklist/report does not contain all 34 required checks and total count."
+if ($requiredAcceptanceIds.Count -ne 38 -or $acceptanceContent -notmatch 'total = \$results\.Count') {
+  throw "Windows 11 acceptance checklist/report does not contain all 38 required checks and total count."
 }
-Write-Host "PASS: Windows 11 acceptance checklist contains all 34 required test IDs."
+Write-Host "PASS: Windows 11 acceptance checklist contains all 38 required test IDs."
+$pluginStagePath = Join-Path $SourceRoot "scripts/Stage-VlcPluginAllowlist.ps1"
+$pluginStageTokens = $null
+$pluginStageParseErrors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile($pluginStagePath, [ref]$pluginStageTokens, [ref]$pluginStageParseErrors)
+if ($pluginStageParseErrors.Count -gt 0) { throw "VLC plugin staging script has PowerShell syntax errors: $($pluginStageParseErrors -join "; ")" }
+Write-Host "PASS: VLC plugin staging script parses with PowerShell."
+$runtimeStagePath = Join-Path $SourceRoot "scripts/Stage-VlcRuntimeDlls.ps1"
+$runtimeStageTokens = $null
+$runtimeStageParseErrors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile($runtimeStagePath, [ref]$runtimeStageTokens, [ref]$runtimeStageParseErrors)
+if ($runtimeStageParseErrors.Count -gt 0) { throw "VLC root runtime staging script has PowerShell syntax errors: $($runtimeStageParseErrors -join "; ")" }
+$runtimeAllowlist = Get-Content (Join-Path $SourceRoot "VLC-RUNTIME-DLL-ALLOWLIST.json") -Raw | ConvertFrom-Json
+$runtimeFiles = @($runtimeAllowlist.productionFiles)
+$runtimeExpected = @("libvlc.dll","libvlccore.dll","D3Dcompiler_47.dll","opengl32sw.dll")
+if ($runtimeFiles.Count -ne 4 -or (Compare-Object -ReferenceObject $runtimeExpected -DifferenceObject $runtimeFiles)) {
+  throw "VLC root runtime allowlist must contain only libVLC core, D3D compiler and software OpenGL fallback DLLs."
+}
+if (@($runtimeAllowlist.excludedFiles) -notcontains "axvlc.dll") { throw "Legacy VLC ActiveX wrapper must remain excluded from native Qt packaging." }
+Write-Host "PASS: VLC root runtime staging script parses and has an exact four-DLL allowlist."
+$pluginAllowlistPath = Join-Path $SourceRoot "VLC-PLUGIN-ALLOWLIST.json"
+$pluginAllowlist = Get-Content $pluginAllowlistPath -Raw | ConvertFrom-Json
+$productionPluginCount = 0
+$productionPluginNames = @()
+foreach ($pluginGroup in $pluginAllowlist.productionPlugins.PSObject.Properties) {
+  $groupPlugins = @($pluginGroup.Value)
+  $productionPluginCount += $groupPlugins.Count
+  $productionPluginNames += $groupPlugins
+}
+if ($productionPluginCount -ne 138) { throw "Expected 138 production-candidate VLC plugins; found $productionPluginCount." }
+if ($productionPluginNames -match '(?i)libx264(?:10b)?_plugin\.dll|libx265_plugin\.dll|libfaad_plugin\.dll') {
+  throw "Encoder/FAAD plugins marked as excluded are present in the production candidate allowlist."
+}
+Write-Host "PASS: VLC plugin candidate contains 138 production plugins and excludes x264/x265/FAAD modules."
+$testOnlyPluginCount = 0
+foreach ($testPluginGroup in $pluginAllowlist.testOnlyPlugins.PSObject.Properties) {
+  $testOnlyPluginCount += @($testPluginGroup.Value).Count
+}
+if ($testOnlyPluginCount -ne 2) { throw "Expected exactly two CI-only VLC dummy output plugins; found $testOnlyPluginCount." }
+$mediaControllerPath = Join-Path $SourceRoot "src/MediaController.cpp"
+$mediaControllerContent = Get-Content $mediaControllerPath -Raw
+if ($mediaControllerContent -notmatch '--plugin-path=%1' -or $mediaControllerContent -notmatch 'vlc-plugins' -or $mediaControllerContent -notmatch 'libvlc_new\(5,args\)') {
+  throw "Native libVLC startup must bind to the application-local plugins directory."
+}
+$workflowPath = Join-Path (Split-Path $SourceRoot -Parent) ".github/workflows/native-windows.yml"
+$workflowContent = Get-Content $workflowPath -Raw
+if ($workflowContent -notmatch 'Stage-VlcPluginAllowlist\.ps1' -or $workflowContent -notmatch 'build/Release/vlc-plugins' -or
+    $workflowContent -notmatch 'Stage-VlcRuntimeDlls\.ps1' -or
+    $workflowContent.IndexOf('Remove CI-only VLC output plugins before packaging') -lt 0 -or
+    $workflowContent.IndexOf('Remove CI-only VLC output plugins before packaging') -gt $workflowContent.IndexOf('Generate dependency inventory and package notices')) {
+  throw "Native Windows workflow must stage the candidate, then remove CI-only output plugins before dependency inventory and packaging."
+}
+Write-Host "PASS: Native VLC plugin path, CI-only outputs and production restaging are wired."
 $vlcImportAuditPath = Join-Path $SourceRoot "scripts/Audit-VlcPluginImports.ps1"
 $vlcAuditTokens = $null
 $vlcAuditParseErrors = $null

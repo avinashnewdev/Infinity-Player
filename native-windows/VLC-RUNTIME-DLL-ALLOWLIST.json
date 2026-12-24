@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "vlcRuntimeVersion": "3.0.24",
+  "status": "engineering-candidate-not-legal-clearance",
+  "purpose": "Minimal top-level VLC runtime DLL staging candidate. Qt and other application dependencies are deployed separately.",
+  "productionFiles": [
+    "libvlc.dll",
+    "libvlccore.dll",
+    "D3Dcompiler_47.dll",
+    "opengl32sw.dll"
+  ],
+  "excludedFiles": [
+    "axvlc.dll"
+  ],
+  "notes": [
+    "axvlc.dll is the legacy ActiveX/COM control and is not used by the native Qt application.",
+    "libvlc.dll and libvlccore.dll are the dynamically linked VLC runtime core.",
+    "D3Dcompiler_47.dll is retained for the supported Direct3D hardware decode path.",
+    "opengl32sw.dll is retained as the software OpenGL fallback used by the VLC/Qt visual output stack.",
+    "This engineering candidate does not clear redistribution rights or transitive dynamic dependencies."
+  ]
+}

@@ -116,14 +116,18 @@ jobs:
           if ($subsystem -ne 2) { throw "Expected Windows GUI subsystem (2), found $subsystem." }
           Write-Host "Verified Windows GUI subsystem: no console window."
  
-      - name: Deploy Qt and VLC runtime
+      - name: Deploy Qt and stage VLC playback plugins for CI smoke tests
         shell: pwsh
         run: |
           $exe = "native-windows/build/Release/InfinityPlayer.exe"
           & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations --compiler-runtime $exe
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
-          Get-ChildItem $env:VLC_ROOT -Filter "*.dll" -File | Copy-Item -Destination "native-windows/build/Release" -Force
-          Copy-Item "$env:VLC_ROOT/plugins" "native-windows/build/Release/plugins" -Recurse -Force
+          pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Stage-VlcRuntimeDlls.ps1 -SourceRuntimeDirectory "$env:VLC_ROOT" -DestinationRuntimeDirectory "native-windows/build/Release" -AllowlistFile "native-windows/VLC-RUNTIME-DLL-ALLOWLIST.json" -ReportFile "native-windows/build/Release/VLC-RUNTIME-DLL-ALLOWLIST-REPORT.json"
+          if ($LASTEXITCODE -ne 0) { throw "VLC root runtime DLL staging failed." }
+          Copy-Item "native-windows/VLC-RUNTIME-DLL-ALLOWLIST.json" "native-windows/build/Release/VLC-RUNTIME-DLL-ALLOWLIST.json"
+          Copy-Item "native-windows/VLC-RUNTIME-DLL-ALLOWLIST.md" "native-windows/build/Release/VLC-RUNTIME-DLL-ALLOWLIST.md"
+          pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Stage-VlcPluginAllowlist.ps1 -SourcePluginDirectory "$env:VLC_ROOT/plugins" -DestinationPluginDirectory "native-windows/build/Release/vlc-plugins" -AllowlistFile "native-windows/VLC-PLUGIN-ALLOWLIST.json" -ReportFile "native-windows/build/Release/VLC-PLUGIN-ALLOWLIST-REPORT.json" -IncludeTestOnly
+          if ($LASTEXITCODE -ne 0) { throw "VLC plugin candidate staging for CI smoke tests failed." }
 
       - name: Verify native IPTV, EPG, YouTube and lyrics feature contracts
         shell: pwsh
@@ -171,34 +175,69 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or $main10Description -notmatch "profile=Main 10" -or $main10Description -notmatch "pix_fmt=yuv420p10le") {
             throw "Synthetic HEVC sample is not Main10 10-bit: $main10Description"
           }
+          $mp3 = Join-Path $testDir "audio-test.mp3"
+          & $ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=440:sample_rate=44100" -t 4 -c:a libmp3lame -q:a 5 $mp3
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $mp3)) { throw "Could not generate MP3 decoder smoke media." }
+          $flac = Join-Path $testDir "audio-test.flac"
+          & $ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=660:sample_rate=44100" -t 4 -c:a flac $flac
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $flac)) { throw "Could not generate FLAC decoder smoke media." }
+          $wav = Join-Path $testDir "audio-test.wav"
+          & $ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=880:sample_rate=44100" -t 4 -c:a pcm_s16le $wav
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $wav)) { throw "Could not generate WAV decoder smoke media." }
+          $mp4 = Join-Path $testDir "video-test.mp4"
+          & $ffmpeg -hide_banner -loglevel error -f lavfi -i "testsrc2=size=320x180:rate=24" -f lavfi -i "sine=frequency=550:sample_rate=48000" -t 4 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -movflags +faststart $mp4
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $mp4)) { throw "Could not generate MP4/H.264/AAC decoder smoke media." }
+
           "INFINITY_HLS_TEST=$hls" | Out-File -FilePath $env:GITHUB_ENV -Append
           "INFINITY_HLS_ALT_TEST=$altMaster" | Out-File -FilePath $env:GITHUB_ENV -Append
           "INFINITY_HEVC_TEST=$hevc" | Out-File -FilePath $env:GITHUB_ENV -Append
           "INFINITY_HEVC_MAIN10_TEST=$hevcMain10" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "INFINITY_MP3_TEST=$mp3" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "INFINITY_FLAC_TEST=$flac" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "INFINITY_WAV_TEST=$wav" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "INFINITY_MP4_TEST=$mp4" | Out-File -FilePath $env:GITHUB_ENV -Append
 
-      - name: Verify VLC HLS and HEVC software decoding
+      - name: Verify VLC playback with staged plugin candidate
         shell: pwsh
         run: |
           $vlc = Join-Path $env:VLC_ROOT "vlc.exe"
-          $plugins = (Resolve-Path "native-windows/build/Release/plugins").Path
+          $plugins = (Resolve-Path "native-windows/build/Release/vlc-plugins").Path
           if (!(Test-Path $vlc)) { throw "VLC command-line test executable is missing." }
           $env:VLC_PLUGIN_PATH = $plugins
-          $hlsLog = Join-Path $env:RUNNER_TEMP "vlc-hls-smoke.log"
-          & $vlc --intf dummy --no-one-instance --play-and-exit --vout dummy --aout dummy --avcodec-hw=none --verbose=2 $env:INFINITY_HLS_TEST 2>&1 | Tee-Object -FilePath $hlsLog
-          if ($LASTEXITCODE -ne 0) { throw "VLC failed to play generated HLS/AAC test stream. See $hlsLog" }
 
-          $altHlsLog = Join-Path $env:RUNNER_TEMP "vlc-hls-alt-audio-smoke.log"
-          & $vlc --intf dummy --no-one-instance --play-and-exit --vout dummy --aout dummy --avcodec-hw=none --verbose=2 $env:INFINITY_HLS_ALT_TEST 2>&1 | Tee-Object -FilePath $altHlsLog
-          if ($LASTEXITCODE -ne 0) { throw "VLC failed to play generated HLS alternate-audio master playlist. See $altHlsLog" }
+          function Invoke-VlcMediaSmoke {
+            param([string]$Name, [string]$MediaPath)
+            if ([string]::IsNullOrWhiteSpace($MediaPath) -or !(Test-Path -LiteralPath $MediaPath -PathType Leaf)) {
+              throw "Smoke-test media is missing for $Name."
+            }
+            $safeName = $Name -replace '[^A-Za-z0-9_-]', '-'
+            $log = Join-Path $env:RUNNER_TEMP ("vlc-" + $safeName + "-smoke.log")
+            $output = & $vlc --intf dummy --no-one-instance --play-and-exit --run-time=12 --vout dummy --aout dummy --avcodec-hw=none --verbose=2 $MediaPath 2>&1
+            $exitCode = $LASTEXITCODE
+            $output | Set-Content -LiteralPath $log -Encoding UTF8
+            if ($exitCode -ne 0) { throw "VLC failed $Name smoke playback (exit $exitCode). See $log" }
+            $logText = $output -join [Environment]::NewLine
+            if ($logText -match '(?i)(no suitable decoder module|main decoder error|no suitable demux module|no demux module|cannot open decoder)') {
+              throw "VLC reported a decoder/demux failure during $Name smoke playback. See $log"
+            }
+            Write-Host "PASS: VLC playback smoke — $Name"
+          }
 
-          $hevcLog = Join-Path $env:RUNNER_TEMP "vlc-hevc-main-smoke.log"
-          & $vlc --intf dummy --no-one-instance --play-and-exit --vout dummy --aout dummy --avcodec-hw=none --verbose=2 $env:INFINITY_HEVC_TEST 2>&1 | Tee-Object -FilePath $hevcLog
-          if ($LASTEXITCODE -ne 0) { throw "VLC failed to software-decode generated HEVC Main test media. See $hevcLog" }
+          Invoke-VlcMediaSmoke -Name "HLS-AAC" -MediaPath $env:INFINITY_HLS_TEST
+          Invoke-VlcMediaSmoke -Name "HLS-Alternate-Audio" -MediaPath $env:INFINITY_HLS_ALT_TEST
+          Invoke-VlcMediaSmoke -Name "HEVC-Main" -MediaPath $env:INFINITY_HEVC_TEST
+          Invoke-VlcMediaSmoke -Name "HEVC-Main10" -MediaPath $env:INFINITY_HEVC_MAIN10_TEST
+          Invoke-VlcMediaSmoke -Name "MP3" -MediaPath $env:INFINITY_MP3_TEST
+          Invoke-VlcMediaSmoke -Name "FLAC" -MediaPath $env:INFINITY_FLAC_TEST
+          Invoke-VlcMediaSmoke -Name "WAV" -MediaPath $env:INFINITY_WAV_TEST
+          Invoke-VlcMediaSmoke -Name "MP4-H264-AAC" -MediaPath $env:INFINITY_MP4_TEST
+          Write-Host "Synthetic HLS, alternate audio, HEVC Main/Main10, MP3, FLAC, WAV and MP4 playback checks passed. Audible output-device routing and real provider track switching still require a physical Windows 11 test."
 
-          $hevcMain10Log = Join-Path $env:RUNNER_TEMP "vlc-hevc-main10-smoke.log"
-          & $vlc --intf dummy --no-one-instance --play-and-exit --vout dummy --aout dummy --avcodec-hw=none --verbose=2 $env:INFINITY_HEVC_MAIN10_TEST 2>&1 | Tee-Object -FilePath $hevcMain10Log
-          if ($LASTEXITCODE -ne 0) { throw "VLC failed to software-decode generated HEVC Main10 10-bit test media. See $hevcMain10Log" }
-          Write-Host "Synthetic single-audio HLS, two-rendition alternate-audio HLS master, HEVC Main 8-bit and HEVC Main10 10-bit software-decoding smoke tests passed. Audible track switching and GPU hardware decoding require a physical Windows 11 device test."
+      - name: Remove CI-only VLC output plugins before packaging
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Stage-VlcPluginAllowlist.ps1 -SourcePluginDirectory "$env:VLC_ROOT/plugins" -DestinationPluginDirectory "native-windows/build/Release/vlc-plugins" -AllowlistFile "native-windows/VLC-PLUGIN-ALLOWLIST.json" -ReportFile "native-windows/build/Release/VLC-PLUGIN-ALLOWLIST-REPORT.json"
+          if ($LASTEXITCODE -ne 0) { throw "Production-only VLC plugin restaging failed." }
 
       - name: Download and verify Microsoft Visual C++ Redistributable
         shell: pwsh
@@ -293,6 +332,10 @@ jobs:
           Copy-Item "native-windows/TEST-MATRIX.md" "native-windows/build/Release/TEST-MATRIX.md"
           Copy-Item "native-windows/DENO-NOTICE.md" "native-windows/build/Release/DENO-NOTICE.md"
           Copy-Item "native-windows/LICENSING-AUDIT.md" "native-windows/build/Release/LICENSING-AUDIT.md"
+          Copy-Item "native-windows/VLC-PLUGIN-ALLOWLIST.json" "native-windows/build/Release/VLC-PLUGIN-ALLOWLIST.json"
+          Copy-Item "native-windows/VLC-PLUGIN-ALLOWLIST.md" "native-windows/build/Release/VLC-PLUGIN-ALLOWLIST.md"
+          Copy-Item "native-windows/VLC-RUNTIME-DLL-ALLOWLIST.json" "native-windows/build/Release/VLC-RUNTIME-DLL-ALLOWLIST.json"
+          Copy-Item "native-windows/VLC-RUNTIME-DLL-ALLOWLIST.md" "native-windows/build/Release/VLC-RUNTIME-DLL-ALLOWLIST.md"
 
       - name: Upload non-binary dependency licensing audit
         uses: actions/upload-artifact@v4
@@ -301,6 +344,8 @@ jobs:
           path: |
             native-windows/build/Release/DEPENDENCY-MANIFEST.json
             native-windows/build/Release/VLC-PLUGIN-PE-DEPENDENCIES.json
+            native-windows/build/Release/VLC-PLUGIN-ALLOWLIST-REPORT.json
+            native-windows/build/Release/VLC-RUNTIME-DLL-ALLOWLIST-REPORT.json
             native-windows/build/Release/THIRD-PARTY-NOTICES.md
             native-windows/build/Release/RELEASE-CLEARANCE.md
             native-windows/build/Release/LICENSING-AUDIT.md
@@ -395,7 +440,7 @@ jobs:
           $install = Start-Process -FilePath $installer -ArgumentList @("/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$installDir") -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "Silent installer failed with exit code $($install.ExitCode)." }
           $app = Join-Path $installDir "InfinityPlayer.exe"
-          foreach ($required in @("libvlc.dll","yt-dlp.exe","deno.exe","MICROSOFT-VISUAL-CPP-RUNTIME-NOTICE.txt","plugins")) {
+          foreach ($required in @("libvlc.dll","yt-dlp.exe","deno.exe","MICROSOFT-VISUAL-CPP-RUNTIME-NOTICE.txt","plugins","vlc-plugins")) {
             if (!(Test-Path (Join-Path $installDir $required))) { throw "Installed runtime component missing: $required" }
           }
           if (Test-Path (Join-Path $installDir "vc_redist.x64.exe")) { throw "VC++ bootstrapper should be extracted to the temporary installer directory, not left in the application folder." }
@@ -422,7 +467,7 @@ jobs:
           $portable = Join-Path $env:RUNNER_TEMP "InfinityPlayer-Portable-Test"
           if (!(Test-Path $zip)) { throw "Portable ZIP missing." }
           Expand-Archive -Path $zip -DestinationPath $portable -Force
-          foreach ($required in @("InfinityPlayer.exe","Launch-InfinityPlayer.cmd","vc_redist.x64.exe","libvlc.dll","yt-dlp.exe","deno.exe","plugins")) {
+          foreach ($required in @("InfinityPlayer.exe","Launch-InfinityPlayer.cmd","vc_redist.x64.exe","libvlc.dll","yt-dlp.exe","deno.exe","plugins","vlc-plugins")) {
             if (!(Test-Path (Join-Path $portable $required))) { throw "Portable package missing: $required" }
           }
           Start-Process -FilePath $env:ComSpec -ArgumentList @("/c","Launch-InfinityPlayer.cmd") -WorkingDirectory $portable
