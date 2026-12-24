@@ -36,6 +36,9 @@ $checks = @(
   @{ Name="Settings mirrors original General, Music and Profile tabs and retains Video Decoder"; Pattern='(?s)addTab\(generalSettingsPage,tr\("General"\)\).*addTab\(decoderSettingsPage,tr\("Video Decoder"\)\).*insertTab\(1,musicSettingsPage.*insertTab\(2,profileSettingsPage'; Text=$main },
   @{ Name="All native settings sections use dedicated vertical scroll containers"; Pattern='(?s)wrapSettingsPage\(generalSettingsPage.*settingsGeneralScroll.*wrapSettingsPage\(musicSettingsPage.*settingsMusicScroll.*wrapSettingsPage\(profileSettingsPage.*settingsProfileScroll.*wrapSettingsPage\(decoderSettingsPage.*settingsDecoderScroll'; Text=$main },
   @{ Name="IPTV and Online Video action rows remain horizontally reachable"; Pattern='(?s)iptvActionScroll.*onlineActionScroll.*onlineMediaUrl'; Text=$main },
+  @{ Name="Qt and VLC plugin directories stay separate"; Pattern='(?s)pluginDirectory.*vlc-plugins.*libvlc_new\(5,args\)'; Text=$media },
+  @{ Name="VLC plugin audit scans the isolated VLC plugin directory"; Pattern='Join-Path \$runtimeRoot "vlc-plugins"'; Text=$vlcImportAudit },
+  @{ Name="Installer and portable packages require both Qt and VLC plugin folders"; Pattern='(?s)"plugins","vlc-plugins".*"plugins","vlc-plugins"'; Text=$workflow },
   @{ Name="Music Settings navigation opens the matching Settings tab and preserves shifted page routing"; Pattern='(?s)pageMap\[\].*10,10,11,12.*settingsTabs->setCurrentIndex\(row==11\?1:0\)'; Text=$main },
   @{ Name="Custom accent picker validates, persists and applies the selected colour"; Pattern='(?s)QColorDialog::getColor.*appearance/customAccent.*applyNativeTheme\(\)'; Text=$main },
   @{ Name="Profile and folder Settings tab opens existing manager and safe folder workflows"; Pattern='(?s)Manage profiles & backups.*Manage Library folders.*Add folder & scan.*newProfile->click.*manageLibraryFolders.*addFolderToLibrary'; Text=$main },
@@ -363,10 +366,10 @@ foreach ($testId in $requiredAcceptanceIds) {
     throw "Windows 11 acceptance checklist is missing required test ID: $testId"
   }
 }
-if ($requiredAcceptanceIds.Count -ne 37 -or $acceptanceContent -notmatch 'total = \$results\.Count') {
-  throw "Windows 11 acceptance checklist/report does not contain all 37 required checks and total count."
+if ($requiredAcceptanceIds.Count -ne 38 -or $acceptanceContent -notmatch 'total = \$results\.Count') {
+  throw "Windows 11 acceptance checklist/report does not contain all 38 required checks and total count."
 }
-Write-Host "PASS: Windows 11 acceptance checklist contains all 37 required test IDs."
+Write-Host "PASS: Windows 11 acceptance checklist contains all 38 required test IDs."
 $pluginStagePath = Join-Path $SourceRoot "scripts/Stage-VlcPluginAllowlist.ps1"
 $pluginStageTokens = $null
 $pluginStageParseErrors = $null
