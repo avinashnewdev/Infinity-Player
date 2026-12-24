@@ -38,7 +38,7 @@ if ($VlcRuntime) {
  $stager = Join-Path $PSScriptRoot "Stage-VlcPluginAllowlist.ps1"
  $report = Join-Path $outputDir "VLC-PLUGIN-ALLOWLIST-REPORT.json"
  if (-not (Test-Path $allowlist) -or -not (Test-Path $stager)) { throw "VLC plugin allowlist or staging script is missing." }
- & pwsh -NoProfile -ExecutionPolicy Bypass -File $stager -SourcePluginDirectory $plugins -DestinationPluginDirectory (Join-Path $outputDir "plugins") -AllowlistFile $allowlist -ReportFile $report
+ & pwsh -NoProfile -ExecutionPolicy Bypass -File $stager -SourcePluginDirectory $plugins -DestinationPluginDirectory (Join-Path $outputDir "vlc-plugins") -AllowlistFile $allowlist -ReportFile $report
  if ($LASTEXITCODE -ne 0) { throw "VLC plugin allowlist staging failed." }
  Copy-Item $allowlist $outputDir -Force
  Copy-Item (Join-Path $ProjectRoot "VLC-PLUGIN-ALLOWLIST.md") $outputDir -Force
