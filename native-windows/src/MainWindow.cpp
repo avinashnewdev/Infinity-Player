@@ -1259,7 +1259,7 @@ void MainWindow::applyNativeTheme(){
   "QTabWidget#settingsTabs QTabBar::tab{background:%3;color:%2;border:1px solid %4;border-bottom:0;border-top-left-radius:11px;border-top-right-radius:11px;padding:9px 15px;margin-right:4px;font-weight:700;}"
   "QTabWidget#settingsTabs QTabBar::tab:selected{background:%5;color:%7;border-color:%7;}"
   "QScrollArea#settingsGeneralScroll,QScrollArea#settingsMusicScroll,QScrollArea#settingsProfileScroll,QScrollArea#settingsDecoderScroll{background:transparent;border:0;}"
-  "QScrollArea#settingsGeneralScroll QWidget,QScrollArea#settingsMusicScroll QWidget,QScrollArea#settingsProfileScroll QWidget,QScrollArea#settingsDecoderScroll QWidget{background:transparent;}"
+
   "QDialog#profileManagerDialog,QDialog#profileEditorDialog{background:%3;border:1px solid %4;border-radius:20px;}"
   "QListWidget#profileManagerList{background:%5;border:1px solid %4;border-radius:16px;padding:8px;}"
   "QListWidget#profileManagerList::item{padding:10px;margin:3px;min-height:40px;border-radius:12px;font-weight:700;}"
