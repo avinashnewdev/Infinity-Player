@@ -385,6 +385,21 @@ if ($productionPluginNames -match '(?i)libx264(?:10b)?_plugin\.dll|libx265_plugi
   throw "Encoder/FAAD plugins marked as excluded are present in the production candidate allowlist."
 }
 Write-Host "PASS: VLC plugin candidate contains 138 production plugins and excludes x264/x265/FAAD modules."
+$testOnlyPluginCount = @($pluginAllowlist.testOnlyPlugins.PSObject.Properties | ForEach-Object { @($_.Value).Count } | Measure-Object -Sum).Sum
+if ($testOnlyPluginCount -ne 2) { throw "Expected exactly two CI-only VLC dummy output plugins; found $testOnlyPluginCount." }
+$mediaControllerPath = Join-Path $SourceRoot "src/MediaController.cpp"
+$mediaControllerContent = Get-Content $mediaControllerPath -Raw
+if ($mediaControllerContent -notmatch '--plugin-path=%1' -or $mediaControllerContent -notmatch 'libvlc_new\(5,args\)') {
+  throw "Native libVLC startup must bind to the application-local plugins directory."
+}
+$workflowPath = Join-Path (Split-Path $SourceRoot -Parent) ".github/workflows/native-windows.yml"
+$workflowContent = Get-Content $workflowPath -Raw
+if ($workflowContent -notmatch 'Stage-VlcPluginAllowlist\.ps1' -or
+    $workflowContent.IndexOf('Remove CI-only VLC output plugins before packaging') -lt 0 -or
+    $workflowContent.IndexOf('Remove CI-only VLC output plugins before packaging') -gt $workflowContent.IndexOf('Generate dependency inventory and package notices')) {
+  throw "Native Windows workflow must stage the candidate, then remove CI-only output plugins before dependency inventory and packaging."
+}
+Write-Host "PASS: Native VLC plugin path, CI-only outputs and production restaging are wired."
 $vlcImportAuditPath = Join-Path $SourceRoot "scripts/Audit-VlcPluginImports.ps1"
 $vlcAuditTokens = $null
 $vlcAuditParseErrors = $null
