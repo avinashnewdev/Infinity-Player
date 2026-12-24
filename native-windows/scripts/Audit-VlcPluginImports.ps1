@@ -11,7 +11,7 @@ if (-not (Test-Path -LiteralPath $RuntimeDirectory -PathType Container)) {
     throw "Runtime directory not found: $RuntimeDirectory"
 }
 $runtimeRoot = (Resolve-Path -LiteralPath $RuntimeDirectory).Path
-$pluginRoot = Join-Path $runtimeRoot "plugins"
+$pluginRoot = Join-Path $runtimeRoot "vlc-plugins"
 if (-not (Test-Path -LiteralPath $pluginRoot -PathType Container)) {
     throw "VLC plugin directory not found: $pluginRoot"
 }
