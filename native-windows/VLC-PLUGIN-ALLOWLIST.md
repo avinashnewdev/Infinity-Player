@@ -25,3 +25,5 @@ The JSON allowlist and generated staging report are not a legal opinion, a licen
 - Public installer/portable publication remains blocked until the release clearance checklist is signed off.
 
 Do not interpret allowlist here as approved for release; it is a technical candidate used to reduce and test the runtime footprint.
+
+The VLC libraries are staged under the separate application directory `vlc-plugins/` (not Qt's `plugins/` directory). This prevents VLC allowlist cleanup from deleting Qt platform/image-format plugins required to launch the Widgets application.
