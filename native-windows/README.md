@@ -12,7 +12,7 @@ Native target: Qt 6 Widgets + C++ + libVLC. No WebView, Electron, Chromium or br
 
 Set `QT_ROOT` to the Qt MSVC installation, `VLC_SDK` to the SDK root containing `include\\vlc\\vlc.h` and `lib\\libvlc.lib`, and `VLC_ROOT` to the runtime root containing `libvlc.dll`, `libvlccore.dll` and `plugins\\`.
 
-Run from the repository root in PowerShell:
+Run from the repository root in PowerShell 7 (pwsh):
 
 ```powershell
 .\\native-windows\\scripts\\build-windows.ps1
@@ -60,7 +60,7 @@ Run from the repository root in PowerShell:
 
 GitHub Actions [Native Windows CI #716](https://github.com/avinashnewdev/Infinity-Player/actions/runs/51067717937), run on 2026-12-22 for merged native base commit `0ff18c1ba2874164048ecc90a4e0d3254f77bc13`, completed successfully. It passed the Qt/MSVC Release build and all 12 registered CTest targets (12/12), CodeQL C++ analysis and findings review, native feature-contract checks, the Windows GUI-subsystem check, Qt/VLC runtime deployment, synthetic HLS/AAC playback including two alternate audio renditions, HEVC Main and Main10 software-decoding smoke tests, yt-dlp/Deno and Microsoft Visual C++ verification, dependency inventory/PE import audit, portable ZIP creation/extraction/launch, and installer build/install/launch/uninstall.
 
-The non-binary dependency audit is artifact **InfinityPlayer-Dependency-Licensing-Audit** (artifact ID `17552665751`, generated 2026-12-22 13:36 UTC; ZIP SHA-256 `fe11372507715cded335f45b1ab1fbfe3fe3fb55f17a92fb79dfc7db1a925d91`). The inventory still includes all 360 VLC plugin DLLs; the exact package is not approved for redistribution.
+The non-binary dependency audit baseline is artifact **InfinityPlayer-Dependency-Licensing-Audit** from Native Windows CI #762 (artifact ID `17637151316`; ZIP SHA-256 `a628308eadaddc6f86a27a3d3de742602c76e3836c2abfd15762c66a7676c327`). It audits the pre-allowlist runtime with 360 VLC plugin DLLs. The follow-up branch adds a 138-production-plugin engineering candidate and will publish a fresh staging report after CI validation; neither inventory constitutes legal approval.
 
 Authenticode signing was skipped because no certificate was configured. Installer and portable binary artifact uploads were skipped by the release gate, so #716 did not publish downloadable packages. This run used GitHub-hosted Windows Server 2022, not the target Windows 11 PC. It does not prove audible physical-device routing, real provider IPTV/EPG playback, live YouTube DASH/caption synchronization, GPU HEVC hardware decoding, clean Windows 11 acceptance, or licensing/patent clearance.
 
@@ -78,7 +78,7 @@ Authenticode signing was skipped because no certificate was configured. Installe
 
 The workflow runs CodeQL with security-extended queries and blocks high/critical findings. The CI job creates installer and portable test packages, but public artifact uploads are gated by the repository variable `ALLOW_NATIVE_TEST_ARTIFACTS=true`.
 
-**Release status: BLOCKED. Do not publish or distribute the installer or portable ZIP.** The current workflow copies the complete VLC plugins directory; the exact plugin/codec licensing and redistribution obligations have not been cleared. See [LICENSING-AUDIT.md](LICENSING-AUDIT.md), [RELEASE-CLEARANCE.md](RELEASE-CLEARANCE.md) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). CI may expose a separate non-binary dependency manifest, a VLC PE direct-import dependency map and licensing notices as a 14-day workflow artifact; this artifact is publicly readable with the repository and contains no app binaries. Do not enable native installer/portable uploads until the approved minimal plugin allowlist, source/notices, relinking rights, redistribution permissions and patent review are complete.
+**Release status: BLOCKED. Do not publish or distribute the installer or portable ZIP.** The follow-up packaging path stages 138 production plugin candidates through VLC-PLUGIN-ALLOWLIST.json; two dummy output plugins are temporarily included for CI smoke tests and removed before packaging. The candidate is not legally approved: exact plugin/codec licensing and redistribution obligations remain open. See [LICENSING-AUDIT.md](LICENSING-AUDIT.md), [RELEASE-CLEARANCE.md](RELEASE-CLEARANCE.md) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). CI may expose a separate non-binary dependency manifest, a VLC PE direct/delay-load import dependency map and licensing notices as a 14-day workflow artifact; this artifact is publicly readable with the repository and contains no app binaries. Do not enable native installer/portable uploads until the approved minimal plugin allowlist, source/notices, relinking rights, redistribution permissions and patent review are complete.
 
 For playback troubleshooting, open Settings → Open playback diagnostics log. Redact signed URLs, tokens and provider credentials before sharing logs.
 
@@ -117,3 +117,7 @@ See [UI-PARITY-MATRIX.md](UI-PARITY-MATRIX.md) for the screen-by-screen comparis
 ## License
 
 The original Infinity Player project code remains proprietary. See [../LICENSE](../LICENSE). Third-party components retain their own licences; this notice does not clear native binary redistribution.
+
+## VLC plugin staging candidate
+
+The local build script and CI use Stage-VlcPluginAllowlist.ps1 with VLC-PLUGIN-ALLOWLIST.json. The staging report records exact DLL paths, file versions, byte sizes and SHA-256 values. CI-only dummy output plugins are used only during smoke tests and removed before the final installer/portable build. This is an engineering candidate, not a licence grant or approval to redistribute. Read VLC-PLUGIN-ALLOWLIST.md, LICENSING-AUDIT.md and RELEASE-CLEARANCE.md before changing the runtime set or publishing binaries.
