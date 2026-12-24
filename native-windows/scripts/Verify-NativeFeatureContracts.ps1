@@ -347,7 +347,7 @@ if ($acceptanceParseErrors.Count -gt 0) { throw "Windows 11 acceptance script ha
 Write-Host "PASS: Windows 11 acceptance script parses with PowerShell."
 $acceptanceContent = Get-Content $acceptancePath -Raw
 $requiredAcceptanceIds = @(
-  "HOME-00", "ARTWORK-01", "HOME-02", "LIB-11", "SEARCH-10", "PLAYLIST-17",
+  "HOME-00", "ARTWORK-01", "HOME-02", "LIB-11", "SEARCH-10", "SEARCH-11", "PLAYLIST-17",
   "AUDIO-01", "EQ-01", "MUSIC-03", "MUSIC-04", "MUSIC-05", "IPTV-M3U-01",
   "IPTV-01", "IPTV-02", "CC-01", "EPG-01", "YT-01", "LYRICS-01",
   "VIDEO-01", "PLAYER-01", "PLAYER-02", "PLAYER-03", "VIDEO-EDGE-01",
@@ -361,10 +361,25 @@ foreach ($testId in $requiredAcceptanceIds) {
     throw "Windows 11 acceptance checklist is missing required test ID: $testId"
   }
 }
-if ($requiredAcceptanceIds.Count -ne 34 -or $acceptanceContent -notmatch 'total = \$results\.Count') {
-  throw "Windows 11 acceptance checklist/report does not contain all 34 required checks and total count."
+if ($requiredAcceptanceIds.Count -ne 35 -or $acceptanceContent -notmatch 'total = \$results\.Count') {
+  throw "Windows 11 acceptance checklist/report does not contain all 35 required checks and total count."
 }
-Write-Host "PASS: Windows 11 acceptance checklist contains all 34 required test IDs."
+Write-Host "PASS: Windows 11 acceptance checklist contains all 35 required test IDs."
+$pluginStagePath = Join-Path $SourceRoot "scripts/Stage-VlcPluginAllowlist.ps1"
+$pluginStageTokens = $null
+$pluginStageParseErrors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile($pluginStagePath, [ref]$pluginStageTokens, [ref]$pluginStageParseErrors)
+if ($pluginStageParseErrors.Count -gt 0) { throw "VLC plugin staging script has PowerShell syntax errors: $($pluginStageParseErrors -join "; ")" }
+Write-Host "PASS: VLC plugin staging script parses with PowerShell."
+$pluginAllowlistPath = Join-Path $SourceRoot "VLC-PLUGIN-ALLOWLIST.json"
+$pluginAllowlist = Get-Content $pluginAllowlistPath -Raw | ConvertFrom-Json
+$productionPluginCount = @($pluginAllowlist.productionPlugins.PSObject.Properties | ForEach-Object { $_.Value }).ForEach({ $_.Count } | Measure-Object -Sum).Sum
+if ($productionPluginCount -ne 138) { throw "Expected 138 production-candidate VLC plugins; found $productionPluginCount." }
+$productionPluginNames = @($pluginAllowlist.productionPlugins.PSObject.Properties | ForEach-Object { $_.Value }) | ForEach-Object { $_ }
+if ($productionPluginNames -match '(?i)libx26410b?_plugin\.dll|libx265_plugin\.dll|libfaad_plugin\.dll') {
+  throw "Encoder/FAAD plugins marked as excluded are present in the production candidate allowlist."
+}
+Write-Host "PASS: VLC plugin candidate contains 138 production plugins and excludes x264/x265/FAAD modules."
 $vlcImportAuditPath = Join-Path $SourceRoot "scripts/Audit-VlcPluginImports.ps1"
 $vlcAuditTokens = $null
 $vlcAuditParseErrors = $null
