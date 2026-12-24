@@ -373,10 +373,15 @@ if ($pluginStageParseErrors.Count -gt 0) { throw "VLC plugin staging script has 
 Write-Host "PASS: VLC plugin staging script parses with PowerShell."
 $pluginAllowlistPath = Join-Path $SourceRoot "VLC-PLUGIN-ALLOWLIST.json"
 $pluginAllowlist = Get-Content $pluginAllowlistPath -Raw | ConvertFrom-Json
-$productionPluginCount = @($pluginAllowlist.productionPlugins.PSObject.Properties | ForEach-Object { $_.Value }).ForEach({ $_.Count } | Measure-Object -Sum).Sum
+$productionPluginCount = 0
+$productionPluginNames = @()
+foreach ($pluginGroup in $pluginAllowlist.productionPlugins.PSObject.Properties) {
+  $groupPlugins = @($pluginGroup.Value)
+  $productionPluginCount += $groupPlugins.Count
+  $productionPluginNames += $groupPlugins
+}
 if ($productionPluginCount -ne 138) { throw "Expected 138 production-candidate VLC plugins; found $productionPluginCount." }
-$productionPluginNames = @($pluginAllowlist.productionPlugins.PSObject.Properties | ForEach-Object { $_.Value }) | ForEach-Object { $_ }
-if ($productionPluginNames -match '(?i)libx26410b?_plugin\.dll|libx265_plugin\.dll|libfaad_plugin\.dll') {
+if ($productionPluginNames -match '(?i)libx264(?:10b)?_plugin\.dll|libx265_plugin\.dll|libfaad_plugin\.dll') {
   throw "Encoder/FAAD plugins marked as excluded are present in the production candidate allowlist."
 }
 Write-Host "PASS: VLC plugin candidate contains 138 production plugins and excludes x264/x265/FAAD modules."
