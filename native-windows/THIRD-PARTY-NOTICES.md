@@ -28,6 +28,10 @@ The plugin inventory explicitly includes:
 
 The Run #716 import map is limited to PE direct imports. A later CI snapshot will also include delay-load imports from `dumpbin /IMPORTS`; neither map reveals runtime `LoadLibrary` calls or each plugin's exact licence, and zero unresolved imports do not imply licence compatibility. The source audit of the full runtime identified 360 VLC plugin DLLs. The follow-up candidate allowlist selects 138 production DLLs, excludes x264/x265 encoder modules, FAAD pending separate review, and unused stream-output/mux/GUI/discovery groups; the two dummy output plugins are test-only and removed before packaging. This is a technical scope reduction only, not an approved licence allowlist. The fresh CI artifact must confirm exactly which DLLs are staged, and each retained module still needs upstream source/version/licence mapping. The package remains test-only and must not be redistributed under the current configuration. See LICENSING-AUDIT.md for individual file hashes, scope and remaining clearance requirements.
 
+## VLC runtime root DLL candidate
+
+The native package now stages only `libvlc.dll`, `libvlccore.dll`, `D3Dcompiler_47.dll` and `opengl32sw.dll` through `VLC-RUNTIME-DLL-ALLOWLIST.json`. The unused legacy `axvlc.dll` ActiveX/COM wrapper is excluded from the native Qt package. This is an engineering candidate and does not establish that the four retained files or their transitive dependencies are legally cleared for redistribution. The final runtime manifest must record and review all four files and their source/licence obligations.
+
 ## Required actions before release
 
 1. Freeze the exact binary set. Record SHA-256 hashes and versions of every DLL, Qt plugin, VLC plugin and codec library included in the installer and portable ZIP.
