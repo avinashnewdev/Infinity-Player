@@ -74,3 +74,5 @@ The Windows workflow invokes `windeployqt --compiler-runtime` to deploy the MSVC
 The installer includes the official Microsoft-signed x64 Visual C++ Redistributable bootstrapper and installs it silently only when the x64 runtime registry key is not already present. The build verifies the Authenticode signature and Microsoft signer before packaging. The portable package also includes the bootstrapper; users of the portable build must install it if their Windows system does not already have the supported Visual C++ runtime.
 
 Redistribution is subject to the applicable Visual Studio license terms and Microsoft REDIST list. Review the exact terms for the build toolchain before public distribution. Official guidance: https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
+
+VLC plugin modules are kept under `vlc-plugins/`, separate from Qt's `plugins/` directory. The staging script must never remove or overwrite Qt platform/image-format plugins.
