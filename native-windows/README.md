@@ -121,4 +121,4 @@ The original Infinity Player project code remains proprietary. See [../LICENSE](
 
 ## VLC plugin package candidate
 
-The Windows CI now uses `VLC-PLUGIN-ALLOWLIST.json` and `scripts/Install-VlcPluginAllowlist.ps1` to stage a 131-plugin player-only candidate rather than copying the full upstream plugin directory. Each staged file is hashed into `VLC-PLUGIN-ALLOWLIST-MANIFEST.json`. This is a technical test candidate only: it is explicitly not approved for redistribution. The smaller package must still pass CI smoke tests and requires per-file licence/dependency review before any release.
+The Windows CI now uses `VLC-PLUGIN-ALLOWLIST.json` and `scripts/Install-VlcPluginAllowlist.ps1` to stage a 132-plugin player-only candidate rather than copying the full upstream plugin directory. Each staged file is hashed into `VLC-PLUGIN-ALLOWLIST-MANIFEST.json`. This is a technical test candidate only: it is explicitly not approved for redistribution. The smaller package must still pass CI smoke tests and requires per-file licence/dependency review before any release.

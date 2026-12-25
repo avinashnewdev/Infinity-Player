@@ -33,7 +33,7 @@ $windows11Acceptance = Get-Content (Join-Path $SourceRoot "scripts/Invoke-Window
 $checks = @(
   @{ Name="VLC deployment uses the explicit player-only candidate allowlist"; Pattern='Install-VlcPluginAllowlist\.ps1.*VLC-PLUGIN-ALLOWLIST\.json'; Text=$workflow },
   @{ Name="VLC candidate allowlist is explicitly marked unapproved"; Pattern='(?s)"status":\s*"CANDIDATE_NOT_APPROVED".*"releaseApproval":\s*false'; Text=$vlcPluginAllowlist },
-  @{ Name="VLC plugin candidate installer validates copied DLL hashes and clean destination"; Pattern='CANDIDATE_NOT_APPROVED.*refusing to leave unapproved/stale DLLs.*Get-FileHash.*SHA256'; Text=$vlcPluginInstaller },
+  @{ Name="VLC plugin candidate installer validates copied DLL hashes and clean destination"; Pattern='(?s)CANDIDATE_NOT_APPROVED.*refusing to leave unapproved/stale DLLs.*Get-FileHash.*SHA256'; Text=$vlcPluginInstaller },
   @{ Name="Software-only decode is passed to each new VLC media with no-hw-dec"; Pattern='(?s)if\(!m_hardwareDecodingEnabled\).*libvlc_media_add_option\(media,":no-hw-dec"\)'; Text=$media },
   @{ Name="LibVLC instance starts with persisted H.264 and HEVC hardware policy"; Pattern='(?s)QSettings decoderSettings.*video/h264DecodeMode.*video/hevcDecodeMode.*m_hardwareDecodingEnabled=!softwareOnly.*hw-dec.*no-hw-dec.*libvlc_new\(4,args\)'; Text=$media },
   @{ Name="Decoder setting tells user restart is needed for LibVLC instance policy"; Pattern='(?s)Restart Infinity Player after changing these preferences.*shared libVLC instance policy'; Text=$main },

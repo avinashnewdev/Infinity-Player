@@ -46,6 +46,6 @@ Never commit the PFX, its password, or a Base64 PFX value to Git. The workflow w
 
 ## Candidate plugin-set engineering change (2026-12-25)
 
-The workflow now stages the 131 entries in `VLC-PLUGIN-ALLOWLIST.json` through `scripts/Install-VlcPluginAllowlist.ps1` instead of copying the complete upstream VLC plugin directory. The script emits `VLC-PLUGIN-ALLOWLIST-MANIFEST.json` with hashes and file versions, and refuses to reuse a non-empty plugin destination. This candidate intentionally excludes standalone x264/x265 encoders, muxers and stream-output modules to reduce player runtime scope.
+The workflow now stages the 132 entries in `VLC-PLUGIN-ALLOWLIST.json` through `scripts/Install-VlcPluginAllowlist.ps1` instead of copying the complete upstream VLC plugin directory. The script emits `VLC-PLUGIN-ALLOWLIST-MANIFEST.json` with hashes and file versions, and refuses to reuse a non-empty plugin destination. This candidate intentionally excludes standalone x264/x265 encoders, muxers and stream-output modules to reduce player runtime scope.
 
 **This does not close any legal checkbox above.** The candidate remains unapproved, still needs HLS/HEVC and broad codec playback validation, a per-file licence/source/dependency map, Qt/libVLC/FFmpeg/yt-dlp/MSVC compliance review and territory-specific codec patent advice. Public package upload and signing remain disabled.

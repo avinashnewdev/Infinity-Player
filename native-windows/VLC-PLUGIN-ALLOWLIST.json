@@ -267,6 +267,11 @@
     },
     {
       "category": "control",
+      "file": "libdummy_plugin.dll",
+      "purpose": "Dummy control interface required by headless VLC command-line playback smoke tests."
+    },
+    {
+      "category": "control",
       "file": "libwin_hotkeys_plugin.dll",
       "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
     },
