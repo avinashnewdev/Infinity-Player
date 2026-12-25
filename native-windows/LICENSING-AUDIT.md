@@ -85,3 +85,12 @@ The JSON manifest records path, byte size, Windows file version/product (where a
 - Microsoft Visual C++ redistribution: https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
 - AVC/H.264 patent portfolio: https://www.via-la.com/licensing-programs/avc-h-264/
 - HEVC Advance licensing scope: https://accessadvance.com/topic-what-do-we-license/
+
+
+## Post-merge audit snapshot and player-only candidate — 2026-12-25
+
+The latest pre-allowlist post-merge CI was [Native Windows CI #763](https://github.com/avinashnewdev/Infinity-Player/actions/runs/51519900883). Its non-binary artifact is `InfinityPlayer-Dependency-Licensing-Audit` (artifact ID `17741953019`, archive SHA-256 `7a3a7229190184efe948359fe6945cbafcab4c5579aab20da3a72f57ff91cad1`). That snapshot contains 385 runtime records, including 360 VLC plugin DLLs; the PE audit covers 362 modules (360 plugins plus libVLC core), records 1,600 direct imports, zero unresolved direct imports and zero PE delay-load entries in that particular package. The audit still does not capture runtime `LoadLibrary` or COM activation, and zero unresolved imports is not legal or functional clearance.
+
+A new explicit candidate file, `VLC-PLUGIN-ALLOWLIST.json`, selects 132 player-oriented VLC plugin DLLs and omits the standalone x264/x265 encoder plugins, muxers and stream-output plugins. The new `Install-VlcPluginAllowlist.ps1` validates every listed source file, refuses a non-empty destination (to prevent stale/unapproved DLLs), copies only the listed category/file pairs and emits `VLC-PLUGIN-ALLOWLIST-MANIFEST.json` with each copied file's version and SHA-256. The manifest is explicitly marked `CANDIDATE_NOT_APPROVED` and `releaseApproval=false`.
+
+This is a technical packaging candidate, not an approved minimal redistribution set: the selected `libavcodec` and other plugin DLLs still require exact upstream component/build-flag/source/licence review and transitive dependency checks. The next CI result must prove HLS/HEVC smoke tests and installer/portable launch still work with this smaller set. Do not publish or distribute any binary until all release-clearance items are signed off.

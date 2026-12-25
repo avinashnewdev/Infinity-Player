@@ -26,9 +26,14 @@ $installer = Get-Content (Join-Path $SourceRoot "installer/InfinityPlayer.iss") 
 $resolvedSourceRoot = (Resolve-Path -LiteralPath $SourceRoot).Path
 $repoRoot = Split-Path -Parent $resolvedSourceRoot
 $vlcImportAudit = Get-Content (Join-Path $SourceRoot "scripts/Audit-VlcPluginImports.ps1") -Raw
+$vlcPluginInstaller = Get-Content (Join-Path $SourceRoot "scripts/Install-VlcPluginAllowlist.ps1") -Raw
+$vlcPluginAllowlist = Get-Content (Join-Path $SourceRoot "VLC-PLUGIN-ALLOWLIST.json") -Raw
 $workflow = Get-Content (Join-Path $repoRoot ".github/workflows/native-windows.yml") -Raw
 $windows11Acceptance = Get-Content (Join-Path $SourceRoot "scripts/Invoke-Windows11Acceptance.ps1") -Raw
 $checks = @(
+  @{ Name="VLC deployment uses the explicit player-only candidate allowlist"; Pattern='Install-VlcPluginAllowlist\.ps1.*VLC-PLUGIN-ALLOWLIST\.json'; Text=$workflow },
+  @{ Name="VLC candidate allowlist is explicitly marked unapproved"; Pattern='(?s)"status":\s*"CANDIDATE_NOT_APPROVED".*"releaseApproval":\s*false'; Text=$vlcPluginAllowlist },
+  @{ Name="VLC plugin candidate installer validates copied DLL hashes and clean destination"; Pattern='(?s)CANDIDATE_NOT_APPROVED.*refusing to leave unapproved/stale DLLs.*Get-FileHash.*SHA256'; Text=$vlcPluginInstaller },
   @{ Name="Software-only decode is passed to each new VLC media with no-hw-dec"; Pattern='(?s)if\(!m_hardwareDecodingEnabled\).*libvlc_media_add_option\(media,":no-hw-dec"\)'; Text=$media },
   @{ Name="LibVLC instance starts with persisted H.264 and HEVC hardware policy"; Pattern='(?s)QSettings decoderSettings.*video/h264DecodeMode.*video/hevcDecodeMode.*m_hardwareDecodingEnabled=!softwareOnly.*hw-dec.*no-hw-dec.*libvlc_new\(4,args\)'; Text=$media },
   @{ Name="Decoder setting tells user restart is needed for LibVLC instance policy"; Pattern='(?s)Restart Infinity Player after changing these preferences.*shared libVLC instance policy'; Text=$main },
@@ -75,7 +80,7 @@ $checks = @(
   @{ Name="Local XMLTV file and remote URL use the shared feed parser"; Pattern='(?s)importXmltvEpg\(\).*showXmltvEpgData\(data.*importXmltvEpgUrl.*showXmltvEpgData\(data.*XmltvFeedParser::parse'; Text=$main },
   @{ Name="Remote XMLTV feed accepts HTTP(S) only and rejects credentials/fragments"; Pattern='(?s)importXmltvEpgUrl.*scheme.*http.*https.*userInfo\(\).*fragment\(\)'; Text=$main },
   @{ Name="Remote XMLTV feed uses a hard deadline, redirect cap, response limit and safe redirect policy"; Pattern='(?s)importXmltvEpgUrl.*setTransferTimeout\(20000\).*setMaximumRedirectsAllowed\(5\).*NoLessSafeRedirectPolicy.*QTimer::singleShot\(20000.*xmltvTimedOut.*25\*1024\*1024.*finalScheme.*userInfo\(\)'; Text=$main },
-  @{ Name="IPTV page exposes a separate remote XMLTV import and refresh control"; Pattern='(?s)XMLTV feed URL.*Import / Refresh EPG URL.*importXmltvEpgUrl'; Text=$main },
+  @{ Name="IPTV page exposes a separate remote XMLTV import and refresh control"; Pattern='(?s)XMLTV feed URL.*Import / Refresh URL.*importXmltvEpgUrl'; Text=$main },
   @{ Name="XMLTV feed parser regression tests are registered with CTest"; Pattern='add_test\(NAME XmltvFeedParserTests COMMAND XmltvFeedParserTests\)'; Text=$cmake },
   @{ Name="XMLTV feed parser tests cover UTC, entity expansion, DTD, malformed XML and size limits"; Pattern='(?s)XMLTV programme offset should be normalized to UTC.*Malformed XMLTV.*External DTD declarations should be accepted.*Internal entity expansion above.*25 MB'; Text=$xmltvFeedTests },
   @{ Name="EPG matcher regression test registered with CTest"; Pattern='add_test\(NAME EpgChannelMatcherTests'; Text=$cmake },
@@ -371,6 +376,18 @@ $vlcAuditParseErrors = $null
 [void][System.Management.Automation.Language.Parser]::ParseFile($vlcImportAuditPath, [ref]$vlcAuditTokens, [ref]$vlcAuditParseErrors)
 if ($vlcAuditParseErrors.Count -gt 0) { throw "VLC dependency audit script has PowerShell syntax errors: $($vlcAuditParseErrors -join "; ")" }
 Write-Host "PASS: VLC dependency audit script parses with PowerShell."
+$pluginInstallerPath = Join-Path $SourceRoot "scripts/Install-VlcPluginAllowlist.ps1"
+$pluginInstallerTokens = $null
+$pluginInstallerParseErrors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile($pluginInstallerPath, [ref]$pluginInstallerTokens, [ref]$pluginInstallerParseErrors)
+if ($pluginInstallerParseErrors.Count -gt 0) { throw "VLC plugin allowlist installer has PowerShell syntax errors: $($pluginInstallerParseErrors -join "; ")" }
+Write-Host "PASS: VLC plugin allowlist installer parses with PowerShell."
+$pluginAllowlist = Get-Content (Join-Path $SourceRoot "VLC-PLUGIN-ALLOWLIST.json") -Raw | ConvertFrom-Json
+$pluginPaths = @($pluginAllowlist.plugins | ForEach-Object { "plugins/$($_.category)/$($_.file)" })
+if ($pluginAllowlist.status -ne "CANDIDATE_NOT_APPROVED" -or $pluginAllowlist.releaseApproval -ne $false -or $pluginPaths.Count -eq 0) { throw "VLC plugin candidate allowlist must remain non-empty and explicitly unapproved." }
+if ($pluginPaths -contains "plugins/codec/libx264_plugin.dll" -or $pluginPaths -contains "plugins/codec/libx26410b_plugin.dll" -or $pluginPaths -contains "plugins/codec/libx265_plugin.dll") { throw "Standalone x264/x265 encoder plugins must not enter this player-only candidate package." }
+if (($pluginPaths | Select-Object -Unique).Count -ne $pluginPaths.Count) { throw "VLC plugin candidate allowlist contains duplicate paths." }
+Write-Host "PASS: VLC plugin candidate allowlist contains $($pluginPaths.Count) unique entries, excludes standalone x264/x265 encoders and stays unapproved."
 if ($main -match '\b(homeStats|libraryCount|historyCount|favouriteCount)\b') { throw "Home must not add a separate Library/History/Favourites stats row absent from the original HTML Home." }
 Write-Host "PASS: Home does not add an extra Library/History/Favourites stats row."
 Write-Host "All native feature contract checks passed."
