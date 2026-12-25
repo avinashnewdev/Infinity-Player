@@ -12,6 +12,8 @@
 #include "XmltvTimeParser.h"
 #include "XmltvFeedParser.h"
 #include <QMenu>
+#include <QBoxLayout>
+#include <QSortFilterProxyModel>
 #include <QHideEvent>
 #include <QShowEvent>
 #include <QPainter>
@@ -675,7 +677,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
   m_gestureHud=new QLabel(m_videoViewport);m_gestureHud->setObjectName(QStringLiteral("gestureHud"));m_gestureHud->setAlignment(Qt::AlignCenter);m_gestureHud->setAttribute(Qt::WA_NativeWindow,true);m_gestureHud->setAttribute(Qt::WA_TransparentForMouseEvents,true);m_gestureHud->setStyleSheet(QStringLiteral("QLabel#gestureHud{background:rgba(8,10,18,0.82);color:white;border:1px solid rgba(255,255,255,0.32);border-radius:16px;padding:12px 18px;font-size:15px;font-weight:800;}"));m_gestureHud->hide();
   m_gestureHudTimer=new QTimer(this);m_gestureHudTimer->setSingleShot(true);connect(m_gestureHudTimer,&QTimer::timeout,m_gestureHud,&QWidget::hide);
  auto *nowPlayingExtras=new QHBoxLayout; m_artworkLabel=new QLabel(root);m_artworkLabel->setFixedSize(88,88);m_artworkLabel->setAlignment(Qt::AlignCenter);m_artworkLabel->setText(tr("Artwork"));m_artworkLabel->setStyleSheet(QStringLiteral("background:rgba(127,127,127,0.12);border-radius:8px;"));nowPlayingExtras->addWidget(m_artworkLabel);
- m_lyricsLabel=new QLabel(tr("Lyrics will appear here when a matching .lrc file is found."),root);m_lyricsLabel->setWordWrap(true);m_lyricsLabel->setAlignment(Qt::AlignVCenter|Qt::AlignLeft);m_lyricsLabel->setMinimumHeight(64);m_lyricsLabel->setStyleSheet(QStringLiteral("font-size:16px;font-weight:600;padding:8px;"));nowPlayingExtras->addWidget(m_lyricsLabel,1);auto *loadLyrics=new QPushButton(tr("Load lyrics…"),root);loadLyrics->setToolTip(tr("Choose synchronized .lrc/.srt/.vtt or plain-text lyrics for local or online playback"));connect(loadLyrics,&QPushButton::clicked,this,&MainWindow::chooseLyricsFile);nowPlayingExtras->addWidget(loadLyrics);auto *onlineLyrics=new QPushButton(tr("Find online…"),root);onlineLyrics->setToolTip(tr("Search LRCLIB and load synchronized or plain-text lyrics"));connect(onlineLyrics,&QPushButton::clicked,this,&MainWindow::findOnlineLyrics);nowPlayingExtras->addWidget(onlineLyrics);layout->addLayout(nowPlayingExtras);
+ m_lyricsLabel=new QLabel(tr("Lyrics will appear here when a matching .lrc file is found."),root);m_lyricsLabel->setObjectName(QStringLiteral("lyricsCuePanel"));m_lyricsLabel->setTextFormat(Qt::RichText);m_lyricsLabel->setWordWrap(true);m_lyricsLabel->setAlignment(Qt::AlignCenter);m_lyricsLabel->setMinimumHeight(112);m_lyricsLabel->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred);nowPlayingExtras->addWidget(m_lyricsLabel,1);auto *loadLyrics=new QPushButton(tr("Load lyrics…"),root);loadLyrics->setToolTip(tr("Choose synchronized .lrc/.srt/.vtt or plain-text lyrics for local or online playback"));connect(loadLyrics,&QPushButton::clicked,this,&MainWindow::chooseLyricsFile);nowPlayingExtras->addWidget(loadLyrics);auto *onlineLyrics=new QPushButton(tr("Find online…"),root);onlineLyrics->setToolTip(tr("Search LRCLIB and load synchronized or plain-text lyrics"));connect(onlineLyrics,&QPushButton::clicked,this,&MainWindow::findOnlineLyrics);nowPlayingExtras->addWidget(onlineLyrics);layout->addLayout(nowPlayingExtras);
  m_lyricsTimer=new QTimer(this);m_lyricsTimer->setInterval(250);connect(m_lyricsTimer,&QTimer::timeout,this,&MainWindow::refreshSynchronizedLyrics);m_lyricsTimer->start();
  m_seek=new WaveSeekSlider(Qt::Horizontal,root);m_seek->setMotionMode(QSettings().value(QStringLiteral("appearance/motion"),QStringLiteral("full")).toString());m_seek->setRange(0,1000);connect(m_seek,&QSlider::sliderPressed,this,[this]{m_userSeeking=true;});
  connect(m_seek,&QSlider::sliderReleased,this,[this]{if(m_media->duration()>0)m_media->seek(m_media->duration()*m_seek->value()/1000);m_userSeeking=false;});layout->addWidget(m_seek);
@@ -755,12 +757,12 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
   auto *search=new QLineEdit(page);search->setObjectName(QStringLiteral("pageSearch"));search->setClearButtonEnabled(true);search->setPlaceholderText(heading==tr("Master Search")?tr("Search library, recently played and favourites…"):tr("Filter media…"));v->addWidget(search);
   QComboBox *scopeFilter=nullptr,*typeFilter=nullptr,*sortFilter=nullptr,*folderFilter=nullptr,*audioBrowseFilter=nullptr;QButtonGroup *typeChipGroup=nullptr;QLabel *resultsLabel=nullptr;
   if(heading==tr("Master Search")){
-   auto *filters=new QHBoxLayout;
+   auto *filters=new QHBoxLayout;filters->setObjectName(QStringLiteral("mediaFilterLayout"));
    scopeFilter=new QComboBox(page);scopeFilter->addItem(tr("All sources"),"all");scopeFilter->addItem(tr("Library"),"library");scopeFilter->addItem(tr("Recently played"),"recent");scopeFilter->addItem(tr("Favourites"),"favourites");
    typeFilter=new QComboBox(page);typeFilter->addItem(tr("All media"),"all");typeFilter->addItem(tr("Audio"),"audio");typeFilter->addItem(tr("Video"),"video");typeFilter->addItem(tr("Other"),"other");typeFilter->addItem(tr("Playlists"),"playlists");typeFilter->addItem(tr("Artists & Albums"),"artists");typeFilter->hide();
    sortFilter=new QComboBox(page);sortFilter->addItem(tr("Default order"),"default");sortFilter->addItem(tr("Name A–Z"),"name-asc");sortFilter->addItem(tr("Name Z–A"),"name-desc");
    filters->addWidget(new QLabel(tr("Source"),page));filters->addWidget(scopeFilter,1);filters->addWidget(new QLabel(tr("Sort"),page));filters->addWidget(sortFilter,1);v->addLayout(filters);
-   typeChipGroup=new QButtonGroup(page);typeChipGroup->setExclusive(true);auto *typeChips=new QHBoxLayout;typeChips->setSpacing(8);
+   typeChipGroup=new QButtonGroup(page);typeChipGroup->setExclusive(true);auto *typeChips=new QHBoxLayout;typeChips->setObjectName(QStringLiteral("searchTypeChipLayout"));typeChips->setSpacing(8);
    const QVector<QPair<QString,QString>> chipOptions{{QStringLiteral("All"),QStringLiteral("all")},{QStringLiteral("Audio"),QStringLiteral("audio")},{QStringLiteral("Video"),QStringLiteral("video")},{QStringLiteral("Other"),QStringLiteral("other")},{QStringLiteral("Playlists"),QStringLiteral("playlists")},{QStringLiteral("Artists & Albums"),QStringLiteral("artists")}};
    for(int index=0;index<chipOptions.size();++index){
     auto *chip=new QPushButton(chipOptions.at(index).first,page);chip->setCheckable(true);chip->setMinimumHeight(34);
@@ -770,7 +772,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
    typeChips->addStretch();v->addLayout(typeChips);
    resultsLabel=new QLabel(page);resultsLabel->setObjectName(QStringLiteral("mediaResultsSummary"));resultsLabel->setStyleSheet(QStringLiteral("color:palette(mid);"));v->addWidget(resultsLabel);
   }else if(heading==tr("Audio Library")||heading==tr("Video Library")){
-   auto *filters=new QHBoxLayout;
+   auto *filters=new QHBoxLayout;filters->setObjectName(QStringLiteral("mediaFilterLayout"));
    folderFilter=new QComboBox(page);folderFilter->addItem(tr("All folders"),QString());
     if(heading==tr("Audio Library")){
      audioBrowseFilter=new QComboBox(page);audioBrowseFilter->addItem(tr("Tracks"),"tracks");audioBrowseFilter->addItem(tr("Artists"),"artists");audioBrowseFilter->addItem(tr("Albums"),"albums");
@@ -978,7 +980,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  auto *homeDailyMix=new QPushButton(tr("Daily Mix · Play"),homeContent);homeDailyMix->setObjectName(QStringLiteral("homeDailyMix"));homeDailyMix->setText(tr("Play Daily Mix"));homeDailyMix->setMinimumHeight(42);homeDailyMix->setStyleSheet(QStringLiteral("QPushButton{font-weight:800;padding:8px 18px;border-radius:14px;background:palette(highlight);color:palette(highlighted-text);}QPushButton:hover{border:1px solid palette(highlighted-text);}"));connect(homeDailyMix,&QPushButton::clicked,this,&MainWindow::playDailyMix);
  
  auto *continueButton=new QPushButton(tr("Continue Listening / Watching"),homeContent);continueButton->setObjectName(QStringLiteral("homeContinue"));m_continueButton=continueButton;continueButton->setVisible(false);continueButton->setMinimumHeight(58);connect(continueButton,&QPushButton::clicked,this,&MainWindow::continueLastPlayback);
- auto *homeFeatures=new QHBoxLayout;homeFeatures->setSpacing(12);
+ auto *homeFeatures=new QHBoxLayout;homeFeatures->setObjectName(QStringLiteral("homeFeatureLayout"));homeFeatures->setSpacing(12);
  auto *homeDailyCard=new QFrame(homeContent);homeDailyCard->setObjectName(QStringLiteral("homeFeatureDailyMix"));homeDailyCard->setMinimumHeight(190);
  auto *homeDailyLayout=new QHBoxLayout(homeDailyCard);homeDailyLayout->setContentsMargins(18,16,18,16);homeDailyLayout->setSpacing(12);
  auto *homeDailyText=new QWidget(homeDailyCard);auto *homeDailyTextLayout=new QVBoxLayout(homeDailyText);homeDailyTextLayout->setContentsMargins(0,0,0,0);homeDailyTextLayout->setSpacing(6);
@@ -1091,8 +1093,46 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
   auto *clearActivityButton=new QPushButton(tr("Clear history, play counts & favourites…"),profileSettingsPage);profileLayout->addWidget(clearActivityButton);connect(clearActivityButton,&QPushButton::clicked,this,[this]{if(QMessageBox::question(this,tr("Clear personal activity"),tr("Clear recent history, play counts and favourites for the active profile? Your Library files and original media will not be deleted."))!=QMessageBox::Yes)return;m_library.clearPersonalActivity();for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();if(m_status)m_status->setText(tr("History, play counts and favourites cleared for this profile."));});
   auto *storageSummary=new QLabel(profileSettingsPage);storageSummary->setWordWrap(true);auto updateStorageSummary=[storageSummary]{const QString root=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);qint64 bytes=0;QDirIterator iterator(root,QDir::Files,QDirIterator::Subdirectories);while(iterator.hasNext()){const QFileInfo info(iterator.next());if(info.isFile())bytes+=info.size();}storageSummary->setText(QObject::tr("Infinity Player app data: %1 MB. Media files remain in their original folders; the native app indexes locations and does not copy or delete the source media.").arg(static_cast<double>(bytes)/(1024.0*1024.0),0,'f',2));};updateStorageSummary();profileLayout->addWidget(storageSummary);auto *refreshStorage=new QPushButton(tr("Refresh storage usage"),profileSettingsPage);profileLayout->addWidget(refreshStorage);connect(refreshStorage,&QPushButton::clicked,this,updateStorageSummary);
   profileLayout->addStretch();settingsTabs->insertTab(2,profileSettingsPage,tr("Profile & Folders"));
- auto *iptvPage=new QWidget(m_pages);auto *iptvLayout=new QVBoxLayout(iptvPage);auto *iptvTitle=new QLabel(tr("IPTV / M3U / HLS"),iptvPage);iptvTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));iptvLayout->addWidget(iptvTitle);iptvLayout->addWidget(new QLabel(tr("Import an M3U/M3U8 file into the playlist, or open an HLS stream URL. HLS playback and audio depend on the stream's codecs and server configuration."),iptvPage));auto *iptvActions=new QHBoxLayout;auto *iptvImport=new QPushButton(tr("Import M3U file"),iptvPage);auto *iptvUrl=new QLineEdit(iptvPage);iptvUrl->setPlaceholderText(tr("https://server.example/live/index.m3u8"));auto *iptvFetch=new QPushButton(tr("Import URL"),iptvPage);auto *iptvOpen=new QPushButton(tr("Play URL"),iptvPage);auto *iptvShow=new QPushButton(tr("Show channels"),iptvPage);auto *epgImport=new QPushButton(tr("Import EPG (XMLTV)"),iptvPage);iptvActions->addWidget(iptvImport);iptvActions->addWidget(iptvUrl,1);iptvActions->addWidget(iptvFetch);iptvActions->addWidget(iptvOpen);iptvActions->addWidget(iptvShow);iptvLayout->addLayout(iptvActions);iptvLayout->addWidget(epgImport,0,Qt::AlignLeft);auto *epgUrlRow=new QHBoxLayout;auto *epgUrl=new QLineEdit(iptvPage);epgUrl->setClearButtonEnabled(true);epgUrl->setPlaceholderText(tr("XMLTV feed URL · https://server.example/guide.xml"));auto *epgRefresh=new QPushButton(tr("Import / Refresh EPG URL"),iptvPage);epgUrlRow->addWidget(epgUrl,1);epgUrlRow->addWidget(epgRefresh);iptvLayout->addLayout(epgUrlRow);connect(epgImport,&QPushButton::clicked,this,&MainWindow::importXmltvEpg);connect(epgRefresh,&QPushButton::clicked,this,[this,epgUrl]{importXmltvEpgUrl(epgUrl->text());});connect(iptvImport,&QPushButton::clicked,this,&MainWindow::addPlaylistFiles);connect(iptvFetch,&QPushButton::clicked,this,[this,iptvUrl]{importM3uUrl(iptvUrl->text());});connect(iptvOpen,&QPushButton::clicked,this,[this,iptvUrl]{if(!iptvUrl->text().trimmed().isEmpty())openFile(iptvUrl->text().trimmed());});connect(iptvShow,&QPushButton::clicked,this,[this]{showNowPlaying();m_playlistDock->show();});iptvLayout->addStretch();m_pages->addWidget(iptvPage);
- auto *onlinePage=new QWidget(m_pages);auto *onlineLayout=new QVBoxLayout(onlinePage);auto *onlineTitle=new QLabel(tr("Online Video"),onlinePage);onlineTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));onlineLayout->addWidget(onlineTitle);onlineLayout->addWidget(new QLabel(tr("Paste a direct media URL, HLS stream, or YouTube video link. YouTube streams are resolved natively; no browser or WebView is embedded."),onlinePage));auto *onlineRow=new QHBoxLayout;auto *onlineUrl=new QLineEdit(onlinePage);onlineUrl->setPlaceholderText(tr("Direct HTTP(S), HLS or RTSP media URL"));auto *quality=new QComboBox(onlinePage);quality->addItem(tr("Best"),0);quality->addItem(QStringLiteral("360p"),360);quality->addItem(QStringLiteral("480p"),480);quality->addItem(QStringLiteral("720p"),720);quality->addItem(QStringLiteral("1080p"),1080);quality->addItem(QStringLiteral("1440p"),1440);quality->addItem(QStringLiteral("2160p / 4K"),2160);quality->setCurrentIndex(qMax(0,quality->findData(m_youtubeMaxHeight)));quality->setToolTip(tr("Maximum YouTube video resolution; changes apply to the next video."));connect(quality,qOverload<int>(&QComboBox::currentIndexChanged),this,[this,quality](int){m_youtubeMaxHeight=quality->currentData().toInt();QSettings().setValue(QStringLiteral("online/youtubeMaxHeight"),m_youtubeMaxHeight);});auto *onlinePlay=new QPushButton(tr("Play"),onlinePage);auto *onlineShow=new QPushButton(tr("Show playlist"),onlinePage);onlineRow->addWidget(onlineUrl,1);onlineRow->addWidget(quality);onlineRow->addWidget(onlinePlay);onlineRow->addWidget(onlineShow);auto *captionsBox=new QCheckBox(tr("Auto captions · English / Hindi"),onlinePage);captionsBox->setChecked(m_youtubeCaptionsEnabled);captionsBox->setToolTip(tr("Download matching subtitles only; no video file is downloaded."));connect(captionsBox,&QCheckBox::toggled,this,[this](bool enabled){m_youtubeCaptionsEnabled=enabled;QSettings().setValue(QStringLiteral("online/youtubeCaptions"),enabled);});onlineLayout->addWidget(captionsBox);onlineLayout->addLayout(onlineRow);connect(onlinePlay,&QPushButton::clicked,this,[this,onlineUrl]{if(!onlineUrl->text().trimmed().isEmpty())openFile(onlineUrl->text().trimmed());});connect(onlineShow,&QPushButton::clicked,this,[this]{showNowPlaying();m_playlistDock->show();});onlineLayout->addStretch();m_pages->addWidget(onlinePage);
+ auto *iptvPage=new QWidget(m_pages);iptvPage->setObjectName(QStringLiteral("iptvManagementPage"));
+ auto *iptvLayout=new QVBoxLayout(iptvPage);iptvLayout->setContentsMargins(20,18,20,20);iptvLayout->setSpacing(12);
+ auto *iptvHeader=new QHBoxLayout;auto *iptvTitle=new QLabel(tr("IPTV"),iptvPage);iptvTitle->setObjectName(QStringLiteral("pageHeading"));iptvHeader->addWidget(iptvTitle);iptvHeader->addStretch();
+ auto *iptvShow=new QPushButton(tr("Open player queue"),iptvPage);iptvShow->setObjectName(QStringLiteral("homeActionSecondary"));iptvHeader->addWidget(iptvShow);iptvLayout->addLayout(iptvHeader);
+ auto *iptvDescription=new QLabel(tr("Import and manage M3U / M3U8 channel lists. Select a channel to play it in the native player; XMLTV guide data can be loaded separately."),iptvPage);iptvDescription->setObjectName(QStringLiteral("pageDescription"));iptvDescription->setWordWrap(true);iptvLayout->addWidget(iptvDescription);
+ auto *iptvCard=new QFrame(iptvPage);iptvCard->setObjectName(QStringLiteral("iptvManagementCard"));auto *iptvCardLayout=new QVBoxLayout(iptvCard);iptvCardLayout->setContentsMargins(16,14,16,14);iptvCardLayout->setSpacing(10);
+ auto *iptvActions=new QHBoxLayout;iptvActions->setObjectName(QStringLiteral("iptvActionLayout"));
+ auto *iptvImport=new QPushButton(tr("Import M3U file"),iptvPage);auto *iptvUrl=new QLineEdit(iptvPage);iptvUrl->setObjectName(QStringLiteral("iptvPlaylistUrl"));iptvUrl->setClearButtonEnabled(true);iptvUrl->setPlaceholderText(tr("https://server.example/live/playlist.m3u8"));auto *iptvFetch=new QPushButton(tr("Import URL"),iptvPage);auto *iptvOpen=new QPushButton(tr("Play URL"),iptvPage);
+ iptvActions->addWidget(iptvImport);iptvActions->addWidget(iptvUrl,1);iptvActions->addWidget(iptvFetch);iptvActions->addWidget(iptvOpen);iptvCardLayout->addLayout(iptvActions);
+ auto *iptvChannelHeader=new QHBoxLayout;auto *iptvChannelTitle=new QLabel(tr("Channels in current queue"),iptvPage);iptvChannelTitle->setObjectName(QStringLiteral("homeSectionTitle"));auto *iptvChannelCount=new QLabel(iptvPage);iptvChannelCount->setObjectName(QStringLiteral("mediaResultsSummary"));iptvChannelHeader->addWidget(iptvChannelTitle);iptvChannelHeader->addStretch();iptvChannelHeader->addWidget(iptvChannelCount);iptvCardLayout->addLayout(iptvChannelHeader);
+ auto *iptvChannelSearch=new QLineEdit(iptvPage);iptvChannelSearch->setObjectName(QStringLiteral("iptvChannelSearch"));iptvChannelSearch->setClearButtonEnabled(true);iptvChannelSearch->setPlaceholderText(tr("Search channels and playlist entries…"));iptvCardLayout->addWidget(iptvChannelSearch);
+ auto *iptvChannelProxy=new QSortFilterProxyModel(iptvPage);iptvChannelProxy->setSourceModel(m_playlist->model());iptvChannelProxy->setFilterKeyColumn(0);iptvChannelProxy->setFilterRole(Qt::DisplayRole);iptvChannelProxy->setFilterCaseSensitivity(Qt::CaseInsensitive);iptvChannelProxy->setDynamicSortFilter(true);
+ auto *iptvChannelView=new QListView(iptvPage);iptvChannelView->setObjectName(QStringLiteral("iptvChannelBrowser"));iptvChannelView->setModel(iptvChannelProxy);iptvChannelView->setAlternatingRowColors(true);iptvChannelView->setIconSize(QSize(64,44));iptvChannelView->setMinimumHeight(220);iptvChannelView->setSelectionMode(QAbstractItemView::SingleSelection);iptvChannelView->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);iptvCardLayout->addWidget(iptvChannelView,1);
+ auto updateIptvChannelCount=[iptvChannelProxy,iptvChannelCount]{iptvChannelCount->setText(QObject::tr("%1 channel(s)").arg(iptvChannelProxy->rowCount()));};
+ connect(iptvChannelSearch,&QLineEdit::textChanged,iptvChannelProxy,&QSortFilterProxyModel::setFilterFixedString);
+ connect(iptvChannelSearch,&QLineEdit::textChanged,this,[updateIptvChannelCount](const QString&){updateIptvChannelCount();});
+ connect(m_playlist->model(),&QAbstractItemModel::rowsInserted,this,[updateIptvChannelCount]{updateIptvChannelCount();});
+ connect(m_playlist->model(),&QAbstractItemModel::rowsRemoved,this,[updateIptvChannelCount]{updateIptvChannelCount();});
+ connect(m_playlist->model(),&QAbstractItemModel::modelReset,this,updateIptvChannelCount);updateIptvChannelCount();
+ connect(iptvChannelView,&QListView::clicked,this,[this,iptvChannelProxy](const QModelIndex &proxyIndex){const QModelIndex sourceIndex=iptvChannelProxy->mapToSource(proxyIndex);if(sourceIndex.isValid())m_playlist->setCurrentRow(sourceIndex.row());});
+ connect(iptvChannelView,&QListView::doubleClicked,this,[this,iptvChannelProxy](const QModelIndex &proxyIndex){const QModelIndex sourceIndex=iptvChannelProxy->mapToSource(proxyIndex);if(sourceIndex.isValid())playPlaylistRow(sourceIndex.row());});
+ iptvCardLayout->addWidget(new QLabel(tr("Channel actions use the shared Now Playing queue. The EPG panel below imports local or remote XMLTV guides."),iptvPage));iptvLayout->addWidget(iptvCard,1);
+ auto *epgCard=new QFrame(iptvPage);epgCard->setObjectName(QStringLiteral("epgImportCard"));auto *epgLayout=new QVBoxLayout(epgCard);epgLayout->setContentsMargins(16,12,16,12);epgLayout->setSpacing(8);
+ auto *epgTitle=new QLabel(tr("TV Guide · XMLTV / EPG"),epgCard);epgTitle->setObjectName(QStringLiteral("homeSectionTitle"));epgLayout->addWidget(epgTitle);
+ auto *epgActions=new QHBoxLayout;epgActions->setObjectName(QStringLiteral("iptvActionLayout"));auto *epgImport=new QPushButton(tr("Import local EPG file"),epgCard);auto *epgUrl=new QLineEdit(epgCard);epgUrl->setClearButtonEnabled(true);epgUrl->setPlaceholderText(tr("XMLTV feed URL · https://server.example/guide.xml"));auto *epgRefresh=new QPushButton(tr("Import / Refresh URL"),epgCard);epgActions->addWidget(epgImport);epgActions->addWidget(epgUrl,1);epgActions->addWidget(epgRefresh);epgLayout->addLayout(epgActions);iptvLayout->addWidget(epgCard);
+ connect(epgImport,&QPushButton::clicked,this,&MainWindow::importXmltvEpg);connect(epgRefresh,&QPushButton::clicked,this,[this,epgUrl]{importXmltvEpgUrl(epgUrl->text());});
+ connect(iptvImport,&QPushButton::clicked,this,&MainWindow::addPlaylistFiles);connect(iptvFetch,&QPushButton::clicked,this,[this,iptvUrl]{importM3uUrl(iptvUrl->text());});connect(iptvOpen,&QPushButton::clicked,this,[this,iptvUrl]{if(!iptvUrl->text().trimmed().isEmpty())openFile(iptvUrl->text().trimmed());});connect(iptvShow,&QPushButton::clicked,this,[this]{showNowPlaying();m_playlistDock->show();});m_pages->addWidget(iptvPage);
+ auto *onlinePage=new QWidget(m_pages);onlinePage->setObjectName(QStringLiteral("onlineVideoPage"));auto *onlineLayout=new QVBoxLayout(onlinePage);onlineLayout->setContentsMargins(20,18,20,20);onlineLayout->setSpacing(12);
+ auto *onlineTitle=new QLabel(tr("Online Video"),onlinePage);onlineTitle->setObjectName(QStringLiteral("pageHeading"));onlineLayout->addWidget(onlineTitle);
+ auto *onlineDescription=new QLabel(tr("Play direct media links or resolve public YouTube videos and playlists natively. No browser or WebView is embedded; captions are handled separately from local subtitles."),onlinePage);onlineDescription->setObjectName(QStringLiteral("pageDescription"));onlineDescription->setWordWrap(true);onlineLayout->addWidget(onlineDescription);
+ auto *onlineCard=new QFrame(onlinePage);onlineCard->setObjectName(QStringLiteral("onlineVideoCard"));auto *onlineCardLayout=new QVBoxLayout(onlineCard);onlineCardLayout->setContentsMargins(16,14,16,14);onlineCardLayout->setSpacing(10);
+ auto *onlineUrl=new QLineEdit(onlinePage);onlineUrl->setObjectName(QStringLiteral("onlineVideoUrl"));onlineUrl->setClearButtonEnabled(true);onlineUrl->setPlaceholderText(tr("YouTube video / playlist URL or direct HTTP(S), HLS and RTSP media URL"));onlineCardLayout->addWidget(onlineUrl);
+ auto *onlineRow=new QHBoxLayout;onlineRow->setObjectName(QStringLiteral("onlineActionLayout"));auto *quality=new QComboBox(onlinePage);quality->addItem(tr("Best available"),0);quality->addItem(QStringLiteral("360p"),360);quality->addItem(QStringLiteral("480p"),480);quality->addItem(QStringLiteral("720p"),720);quality->addItem(QStringLiteral("1080p"),1080);quality->addItem(QStringLiteral("1440p"),1440);quality->addItem(QStringLiteral("2160p / 4K"),2160);quality->setCurrentIndex(qMax(0,quality->findData(m_youtubeMaxHeight)));quality->setToolTip(tr("Maximum YouTube video resolution; applies to the next resolved video."));
+ connect(quality,qOverload<int>(&QComboBox::currentIndexChanged),this,[this,quality](int){m_youtubeMaxHeight=quality->currentData().toInt();QSettings().setValue(QStringLiteral("online/youtubeMaxHeight"),m_youtubeMaxHeight);});
+ auto *onlinePlay=new QPushButton(tr("Play video"),onlinePage);auto *onlinePlaylist=new QPushButton(tr("Import YouTube playlist"),onlinePage);auto *onlineShow=new QPushButton(tr("Show queue"),onlinePage);onlineRow->addWidget(quality);onlineRow->addWidget(onlinePlay);onlineRow->addWidget(onlinePlaylist);onlineRow->addWidget(onlineShow);onlineCardLayout->addLayout(onlineRow);
+ auto *captionsBox=new QCheckBox(tr("Auto captions · prefer Hindi, then English"),onlinePage);captionsBox->setChecked(m_youtubeCaptionsEnabled);captionsBox->setToolTip(tr("Fetch subtitle text only; no video file is downloaded."));connect(captionsBox,&QCheckBox::toggled,this,[this](bool enabled){m_youtubeCaptionsEnabled=enabled;QSettings().setValue(QStringLiteral("online/youtubeCaptions"),enabled);});onlineCardLayout->addWidget(captionsBox);onlineLayout->addWidget(onlineCard,0);
+ auto *onlineHelp=new QLabel(tr("Import YouTube playlist adds up to 500 entries to the shared queue. Use Show queue to review the selected playlist entries."),onlinePage);onlineHelp->setObjectName(QStringLiteral("pageDescription"));onlineHelp->setWordWrap(true);onlineLayout->addWidget(onlineHelp);onlineLayout->addStretch();
+ connect(onlinePlay,&QPushButton::clicked,this,[this,onlineUrl]{if(!onlineUrl->text().trimmed().isEmpty())openFile(onlineUrl->text().trimmed());});
+ connect(onlinePlaylist,&QPushButton::clicked,this,[this,onlineUrl]{const QString link=onlineUrl->text().trimmed();if(link.isEmpty()){QMessageBox::information(this,tr("YouTube playlist"),tr("Paste a YouTube playlist URL first."));return;}resolveYouTubePlaylist(link);});
+ connect(onlineShow,&QPushButton::clicked,this,[this]{showNowPlaying();m_playlistDock->show();});m_pages->addWidget(onlinePage);
  setCentralWidget(m_pages);
  auto *transport=new QToolBar(tr("Playback"),this);transport->setObjectName(QStringLiteral("transportBar"));transport->setMovable(false);transport->setFloatable(false);transport->setToolButtonStyle(Qt::ToolButtonTextOnly);addToolBar(Qt::BottomToolBarArea,transport);
  auto *barPrevious=new QPushButton(tr("Previous"),transport);auto *barBack10=new QPushButton(tr("-10s"),transport);auto *barPlay=new QPushButton(tr("Play / Pause"),transport);auto *barForward10=new QPushButton(tr("+10s"),transport);auto *barStop=new QPushButton(tr("Stop"),transport);auto *barNext=new QPushButton(tr("Next"),transport);
@@ -1263,6 +1303,20 @@ void MainWindow::applyNativeTheme(){
   "QScrollBar:vertical{background:transparent;width:10px;margin:2px;}"
   "QScrollBar::handle:vertical{background:%4;border-radius:5px;min-height:28px;}"
   "QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;}"
+  "QLabel#lyricsCuePanel{background:%5;border:1px solid %4;border-radius:18px;padding:14px 18px;min-height:84px;}"
+  "QLabel#pageDescription{color:palette(mid);font-size:13px;padding:2px 3px 8px;}"
+  "QFrame#iptvManagementCard,QFrame#epgImportCard,QFrame#onlineVideoCard{background:%3;border:1px solid %4;border-radius:20px;}"
+  "QListView#iptvChannelBrowser{background:%5;border:1px solid %4;border-radius:15px;padding:7px;outline:0;}"
+  "QListView#iptvChannelBrowser::item{padding:10px 12px;border-radius:10px;min-height:34px;}"
+  "QListView#iptvChannelBrowser::item:hover{background:%6;}"
+  "QListView#iptvChannelBrowser::item:selected{background:%7;color:#10131a;}"
+  "QLineEdit#iptvChannelSearch,QLineEdit#iptvPlaylistUrl,QLineEdit#onlineVideoUrl{min-height:26px;}"
+  "QTabWidget::pane{background:%3;border:1px solid %4;border-radius:16px;top:-1px;}"
+  "QTabBar::tab{background:%5;color:%2;border:1px solid %4;border-top-left-radius:10px;border-top-right-radius:10px;padding:9px 15px;margin-right:4px;font-weight:700;}"
+  "QTabBar::tab:selected{background:%7;color:#10131a;border-color:%7;}"
+  "QProgressBar{background:%5;border:1px solid %4;border-radius:7px;text-align:center;color:%2;min-height:10px;}"
+  "QProgressBar::chunk{background:%7;border-radius:6px;}"
+  "QToolTip{background:%3;color:%2;border:1px solid %4;padding:5px 8px;border-radius:8px;}"
  ).arg(backgroundStyle,fg,panel,border,surface,hover,accent,companionAccent);
  setStyleSheet(style);
 }
@@ -1920,12 +1974,19 @@ void MainWindow::loadEmbeddedArtwork(const QString &location,int attemptsRemaini
 
 void MainWindow::refreshSynchronizedLyrics(){
  if(!m_lyricsLabel||m_lyricsLines.isEmpty())return;
- const qint64 position=m_media?m_media->currentTime():0;int current=-1;
- for(int i=0;i<m_lyricsLines.size();++i){if(m_lyricsLines.at(i).first<=position)current=i;else break;}
- if(current<0){m_lyricsLabel->setText(m_lyricsLines.first().second);return;}
- QString display=m_lyricsLines.at(current).second;
- if(current+1<m_lyricsLines.size())display+=QStringLiteral("\n")+m_lyricsLines.at(current+1).second;
- m_lyricsLabel->setText(display);
+ const qint64 position=m_media?m_media->currentTime():0;
+ const auto next=std::upper_bound(m_lyricsLines.cbegin(),m_lyricsLines.cend(),position,
+  [](qint64 time,const QPair<qint64,QString> &cue){return time<cue.first;});
+ const int current=static_cast<int>(next-m_lyricsLines.cbegin())-1;
+ const QColor active=m_lyricsLabel->palette().color(QPalette::Text);
+ const QColor muted=m_lyricsLabel->palette().color(QPalette::Mid);
+ const QString activeLine=(current>=0?m_lyricsLines.at(current).second:m_lyricsLines.first().second).toHtmlEscaped();
+ const QString nextLine=(current>=0&&current+1<m_lyricsLines.size())?m_lyricsLines.at(current+1).second.toHtmlEscaped():QString();
+ const QString activeColour=active.name(QColor::HexRgb);
+ const QString mutedColour=muted.name(QColor::HexRgb);
+ QString html=QStringLiteral("<div style='font-size:19px;font-weight:850;color:%1;line-height:1.45;'>%2</div>").arg(current>=0?activeColour:mutedColour,activeLine);
+ if(!nextLine.isEmpty())html+=QStringLiteral("<div style='font-size:14px;font-weight:600;color:%1;line-height:1.45;margin-top:5px;'>%2</div>").arg(mutedColour,nextLine);
+ m_lyricsLabel->setText(html);
 }
 void MainWindow::showNowPlaying(){if(m_pages)m_pages->setCurrentIndex(0);if(m_navigation){for(int row=0;row<m_navigation->count();++row){if(m_navigation->item(row)->data(Qt::UserRole).toInt()==0){if(m_navigation->currentRow()!=row)m_navigation->setCurrentRow(row);break;}}}}
 void MainWindow::resolveYouTubeUrl(const QString &url){
@@ -2040,7 +2101,36 @@ void MainWindow::refreshTrackMenus(){
  if(m_onlineCcButton){const QUrl current(m_currentMediaLocation);const QString host=current.host().toLower();const QString scheme=current.scheme().toLower();const bool youtube=host==QStringLiteral("youtu.be")||host==QStringLiteral("youtube.com")||host.endsWith(QStringLiteral(".youtube.com"))||host==QStringLiteral("youtube-nocookie.com")||host.endsWith(QStringLiteral(".youtube-nocookie.com"));const bool onlineStream=scheme==QStringLiteral("http")||scheme==QStringLiteral("https");m_onlineCcButton->setEnabled(youtube||(onlineStream&&!subtitles.isEmpty()));const QSignalBlocker ccBlocker(m_onlineCcButton);m_onlineCcButton->setChecked(youtube?m_youtubeCaptionsEnabled:(onlineStream&&selectedSubtitle>=0));}
 }
 void MainWindow::refreshPlaybackUi(){const qint64 len=m_media->duration(),pos=m_media->currentTime();if(m_reconnectAttempts>0&&m_media->isPlaying()&&pos>=3000){m_reconnectAttempts=0;if(m_reconnectTimer)m_reconnectTimer->stop();}if(m_pendingResumeSeek&&m_currentMediaLocation==m_pendingResumeLocation&&len>0){const qint64 target=qBound<qint64>(0,m_pendingResumePositionMs,qMax<qint64>(0,len-5000));if(target>=5000)m_media->seek(target);m_pendingResumeSeek=false;m_pendingResumeLocation.clear();m_pendingResumePositionMs=0;}savePlaybackResume(false);if(!m_userSeeking&&len>0)m_seek->setValue(static_cast<int>(pos*1000/len));if(!m_bottomSeeking&&len>0&&m_bottomSeek)m_bottomSeek->setValue(static_cast<int>(pos*1000/len));const QString time=timeText(pos)+QStringLiteral(" / ")+timeText(len);m_timeLabel->setText(time);if(m_bottomTime)m_bottomTime->setText(time);}
-void MainWindow::resizeEvent(QResizeEvent *e){QMainWindow::resizeEvent(e);if(m_videoSurface&&m_media&&!m_miniPlayer)m_media->setVideoWindow(m_videoSurface->winId());}
+void MainWindow::resizeEvent(QResizeEvent *e){
+ QMainWindow::resizeEvent(e);
+ const int contentWidth=m_pages?m_pages->width():width();
+ const bool compact=contentWidth<1120;
+ if(auto *featureLayout=findChild<QBoxLayout*>(QStringLiteral("homeFeatureLayout")))
+  featureLayout->setDirection(compact?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
+ for(QBoxLayout *layout:findChildren<QBoxLayout*>(QStringLiteral("mediaFilterLayout")))
+  layout->setDirection(contentWidth<960?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
+ for(QBoxLayout *layout:findChildren<QBoxLayout*>(QStringLiteral("iptvActionLayout")))
+  layout->setDirection(contentWidth<1080?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
+ for(QBoxLayout *layout:findChildren<QBoxLayout*>(QStringLiteral("onlineActionLayout")))
+  layout->setDirection(contentWidth<1080?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
+ if(auto *audio=findChild<QListWidget*>(QStringLiteral("audioLibraryResults"))){
+  const int viewportWidth=qMax(360,audio->viewport()->width());
+  const int columns=qBound(2,viewportWidth/210,5);
+  const int cellWidth=qMax(168,viewportWidth/columns-14);
+  audio->setGridSize(QSize(cellWidth,176));
+  audio->setIconSize(QSize(qMin(132,cellWidth-24),112));
+ }
+ if(auto *video=findChild<QListWidget*>(QStringLiteral("videoLibraryResults"))){
+  const int viewportWidth=qMax(360,video->viewport()->width());
+  const int columns=qBound(2,viewportWidth/230,5);
+  const int cellWidth=qMax(184,viewportWidth/columns-14);
+  video->setGridSize(QSize(cellWidth,158));
+  video->setIconSize(QSize(qMin(174,cellWidth-24),98));
+ }
+ if(m_auroraBackdrop&&m_auroraBackdrop->parentWidget())
+  m_auroraBackdrop->setGeometry(m_auroraBackdrop->parentWidget()->rect());
+ if(m_videoSurface&&m_media&&!m_miniPlayer)m_media->setVideoWindow(m_videoSurface->winId());
+}
 void MainWindow::closeEvent(QCloseEvent *e){savePlaybackResume(true);if(m_miniPlayer)m_miniPlayer->close();QSettings settings;settings.setValue("window/geometry",saveGeometry());settings.setValue("window/dockState",saveState());savePlaylist();QMainWindow::closeEvent(e);}
 
 void MainWindow::addPlaylistEntry(const QString &path,const QString &title,const QString &group,const QString &logo,const QString &tvgId){
