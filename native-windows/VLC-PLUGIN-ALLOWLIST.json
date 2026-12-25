@@ -1,0 +1,669 @@
+{
+  "schemaVersion": 1,
+  "vlcVersion": "3.0.24",
+  "status": "CANDIDATE_NOT_APPROVED",
+  "releaseApproval": false,
+  "notes": [
+    "Technical CI candidate list only; not a licence or redistribution clearance.",
+    "Standalone x264/x265 encoder plugins, muxers and stream-output modules are omitted because the player does not need to encode or broadcast media.",
+    "Selected libavcodec/codec plugins and all dependencies still require exact licence, build-flag, source and patent review.",
+    "Passing CI playback smoke tests does not prove support for every media format, provider, graphics driver or audio device."
+  ],
+  "plugins": [
+    {
+      "category": "access",
+      "file": "libfilesystem_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "access",
+      "file": "libhttp_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "access",
+      "file": "libhttps_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "access",
+      "file": "liblive555_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "access",
+      "file": "librtp_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "access",
+      "file": "libtcp_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "access",
+      "file": "libudp_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "audio_filter",
+      "file": "libaudio_format_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "audio_filter",
+      "file": "libequalizer_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "audio_filter",
+      "file": "libgain_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "audio_filter",
+      "file": "libsamplerate_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "audio_filter",
+      "file": "libscaletempo_pitch_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "audio_filter",
+      "file": "libscaletempo_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "audio_filter",
+      "file": "libspeex_resampler_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "audio_mixer",
+      "file": "libfloat_mixer_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "audio_mixer",
+      "file": "libinteger_mixer_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "audio_output",
+      "file": "libadummy_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "audio_output",
+      "file": "libdirectsound_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "audio_output",
+      "file": "libmmdevice_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "audio_output",
+      "file": "libwasapi_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "audio_output",
+      "file": "libwaveout_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libadpcm_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libaom_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libaraw_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libavcodec_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libd3d11va_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libdav1d_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libdxva2_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libflac_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libg711_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libjpeg_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "liblibass_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "liblpcm_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libmft_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libmpg123_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libopus_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "librawvideo_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libspdif_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libspeex_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libspudec_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libsubsdec_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libsubstx3g_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libsubsusf_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libsvcdsub_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libtheora_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libttml_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libvorbis_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libvpx_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libwebvtt_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "codec",
+      "file": "libzvbi_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "control",
+      "file": "libhotkeys_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "control",
+      "file": "libwin_hotkeys_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "d3d11",
+      "file": "libdirect3d11_filters_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "d3d9",
+      "file": "libdirect3d9_filters_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libadaptive_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libaiff_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libasf_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libau_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libavi_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libcaf_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libes_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libflacsys_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libh26x_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libmkv_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libmp4_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libmpgv_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libogg_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libplaylist_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libps_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "librawaud_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "librawvid_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libsubtitle_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libts_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libtta_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libvc1_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "demux",
+      "file": "libwav_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "keystore",
+      "file": "libfile_keystore_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "keystore",
+      "file": "libmemory_keystore_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "meta_engine",
+      "file": "libfolder_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "meta_engine",
+      "file": "libtaglib_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "misc",
+      "file": "libgnutls_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "misc",
+      "file": "libxml_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "packetizer",
+      "file": "libpacketizer_a52_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "packetizer",
+      "file": "libpacketizer_av1_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "packetizer",
+      "file": "libpacketizer_copy_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "packetizer",
+      "file": "libpacketizer_dirac_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "packetizer",
+      "file": "libpacketizer_dts_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "packetizer",
+      "file": "libpacketizer_flac_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "packetizer",
+      "file": "libpacketizer_h264_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "packetizer",
+      "file": "libpacketizer_hevc_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "packetizer",
+      "file": "libpacketizer_mlp_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "packetizer",
+      "file": "libpacketizer_mpeg4audio_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "packetizer",
+      "file": "libpacketizer_mpeg4video_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "packetizer",
+      "file": "libpacketizer_mpegaudio_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "packetizer",
+      "file": "libpacketizer_mpegvideo_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "packetizer",
+      "file": "libpacketizer_vc1_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "spu",
+      "file": "libsubsdelay_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "stream_filter",
+      "file": "libcache_block_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "stream_filter",
+      "file": "libcache_read_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "stream_filter",
+      "file": "libinflate_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "stream_filter",
+      "file": "libprefetch_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "stream_filter",
+      "file": "libskiptags_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "text_renderer",
+      "file": "libfreetype_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "text_renderer",
+      "file": "libtdummy_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_chroma",
+      "file": "libchain_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_chroma",
+      "file": "libgrey_yuv_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_chroma",
+      "file": "libi420_10_p010_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_chroma",
+      "file": "libi420_nv12_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_chroma",
+      "file": "libi420_rgb_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_chroma",
+      "file": "libi420_rgb_sse2_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_chroma",
+      "file": "libi420_yuy2_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_chroma",
+      "file": "libi420_yuy2_sse2_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_chroma",
+      "file": "librv32_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_chroma",
+      "file": "libswscale_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_chroma",
+      "file": "libyuvp_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_chroma",
+      "file": "libyuy2_i420_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_filter",
+      "file": "libadjust_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_filter",
+      "file": "libcroppadd_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_filter",
+      "file": "libdeinterlace_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_filter",
+      "file": "librotate_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_filter",
+      "file": "libscale_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_filter",
+      "file": "libtransform_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_output",
+      "file": "libdirect3d11_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_output",
+      "file": "libdirect3d9_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_output",
+      "file": "libglinterop_dxva2_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_output",
+      "file": "libglwin32_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_output",
+      "file": "libvdummy_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_output",
+      "file": "libwingdi_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_output",
+      "file": "libwgl_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "video_output",
+      "file": "libwinhibit_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    },
+    {
+      "category": "visualization",
+      "file": "libglspectrum_plugin.dll",
+      "purpose": "Native playback candidate for decoding, local audio effects, subtitles, network streams, video output, or CI smoke tests; not a legal approval."
+    }
+  ]
+}

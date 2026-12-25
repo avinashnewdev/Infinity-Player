@@ -122,8 +122,8 @@ jobs:
           $exe = "native-windows/build/Release/InfinityPlayer.exe"
           & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations --compiler-runtime $exe
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
-          Get-ChildItem $env:VLC_ROOT -Filter "*.dll" -File | Copy-Item -Destination "native-windows/build/Release" -Force
-          Copy-Item "$env:VLC_ROOT/plugins" "native-windows/build/Release/plugins" -Recurse -Force
+          Get-ChildItem $env:VLC_ROOT -Filter "*.dll" -File | Where-Object { $_.Name -ine "axvlc.dll" } | Copy-Item -Destination "native-windows/build/Release" -Force
+          pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Install-VlcPluginAllowlist.ps1 -RuntimeDirectory "native-windows/build/Release" -SourcePluginDirectory "$env:VLC_ROOT/plugins" -AllowlistPath "native-windows/VLC-PLUGIN-ALLOWLIST.json"
 
       - name: Verify native IPTV, EPG, YouTube and lyrics feature contracts
         shell: pwsh
@@ -293,6 +293,7 @@ jobs:
           Copy-Item "native-windows/TEST-MATRIX.md" "native-windows/build/Release/TEST-MATRIX.md"
           Copy-Item "native-windows/DENO-NOTICE.md" "native-windows/build/Release/DENO-NOTICE.md"
           Copy-Item "native-windows/LICENSING-AUDIT.md" "native-windows/build/Release/LICENSING-AUDIT.md"
+          Copy-Item "native-windows/VLC-PLUGIN-ALLOWLIST.json" "native-windows/build/Release/VLC-PLUGIN-ALLOWLIST.json"
 
       - name: Upload non-binary dependency licensing audit
         uses: actions/upload-artifact@v4
@@ -304,6 +305,8 @@ jobs:
             native-windows/build/Release/THIRD-PARTY-NOTICES.md
             native-windows/build/Release/RELEASE-CLEARANCE.md
             native-windows/build/Release/LICENSING-AUDIT.md
+            native-windows/build/Release/VLC-PLUGIN-ALLOWLIST.json
+            native-windows/build/Release/VLC-PLUGIN-ALLOWLIST-MANIFEST.json
           if-no-files-found: error
           retention-days: 14
 
