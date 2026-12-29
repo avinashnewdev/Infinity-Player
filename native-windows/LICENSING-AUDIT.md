@@ -70,7 +70,7 @@ The JSON manifest records path, byte size, Windows file version/product (where a
 - The historical all-VLC-plugins baseline is NOT approved for public binary redistribution. The reduced candidate is also NOT legally cleared until every retained plugin, its linked/runtime dependencies and all GPL/LGPL/source/notices obligations have been reviewed.
 - ALLOW_NATIVE_TEST_ARTIFACTS must remain disabled for public distribution; test artifacts must not be described as cleared releases.
 - Code signing is a separate trust/integrity control. It does not cure any copyright, copyleft, source-offer or patent issue.
-- The current release gate remains BLOCKED. Engineering has established a reduced 138-plugin candidate and added exact staging hashes/counts, but fresh CI confirmation, per-plugin source/licence mapping, Qt/libVLC/FFmpeg/yt-dlp/MSVC obligations and territory-specific patent clearance are still outstanding.
+- The current release gate remains BLOCKED. PR #60 integrates the 138-production-plugin candidate and four-root-DLL candidate with the newer UI work. Run #793 is the fresh integrated CI validation and has not completed yet. The prior Run #762 artifact is the full-runtime pre-allowlist baseline, not evidence for the reduced staged package. Per-plugin source/licence/dependency mapping, Qt/libVLC/FFmpeg/yt-dlp/MSVC obligations and territory-specific patent clearance remain outstanding.
 
 ## 5. Primary upstream references
 
