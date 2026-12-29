@@ -118,6 +118,9 @@ See [UI-PARITY-MATRIX.md](UI-PARITY-MATRIX.md) for the screen-by-screen comparis
 
 The original Infinity Player project code remains proprietary. See [../LICENSE](../LICENSE). Third-party components retain their own licences; this notice does not clear native binary redistribution.
 
+- Native responsive layouts now reflow the Home feature cards and Audio/Video artwork grids on resize; Master Search filter chips remain horizontally reachable at narrow widths.
+- IPTV includes a searchable channel browser linked to the shared playback queue and a separate XMLTV guide card. Online Video exposes YouTube playlist import, and synchronized lyrics emphasise the current cue separately from the next cue.
+
 ## VLC plugin staging candidate
 
 The local build script and CI use Stage-VlcRuntimeDlls.ps1 with VLC-RUNTIME-DLL-ALLOWLIST.json (four root DLL candidates) and Stage-VlcPluginAllowlist.ps1 with VLC-PLUGIN-ALLOWLIST.json (138 production plugin candidates). The staging report records exact DLL paths, file versions, byte sizes and SHA-256 values. CI-only dummy output plugins are used only during smoke tests and removed before the final installer/portable build. This is an engineering candidate, not a licence grant or approval to redistribute. Read VLC-PLUGIN-ALLOWLIST.md, LICENSING-AUDIT.md and RELEASE-CLEARANCE.md before changing the runtime set or publishing binaries.
