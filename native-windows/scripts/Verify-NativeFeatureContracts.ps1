@@ -59,7 +59,7 @@ $checks = @(
   @{ Name="VLC plugin dependency audit classifies staged, API-set, Windows system and unresolved imports"; Pattern='(?s)windows-api-set.*windows-system.*unresolved'; Text=$vlcImportAudit },
   @{ Name="Native CI runs the VLC plugin PE import audit"; Pattern='Audit-VlcPluginImports\.ps1.*VLC-PLUGIN-PE-DEPENDENCIES\.json'; Text=$workflow },
   @{ Name="Native CI generates an ffprobe-verified HEVC Main10 10-bit sample"; Pattern='(?s)hevc-main10-test\.mkv.*-profile:v main10.*-pix_fmt yuv420p10le.*ffprobe\.exe.*profile=Main 10.*pix_fmt=yuv420p10le'; Text=$workflow },
-  @{ Name="Native CI software-decodes HEVC Main and Main10 samples"; Pattern='(?s)Verify VLC playback with staged plugin candidate.*avcodec-hw=none.*INFINITY_HLS_ALT_TEST.*INFINITY_HEVC_TEST.*INFINITY_HEVC_MAIN10_TEST.*INFINITY_MP3_TEST.*INFINITY_FLAC_TEST.*INFINITY_WAV_TEST.*INFINITY_MP4_TEST.*HLS-AAC'; Text=$workflow },
+  @{ Name="Native CI software-decodes HEVC Main and Main10 samples"; Pattern='(?s)Verify VLC playback with staged plugin candidate.*avcodec-hw=none.*HLS-AAC.*HLS-Alternate-Audio.*HEVC-Main.*HEVC-Main10.*MP3.*FLAC.*WAV.*MP4-H264-AAC'; Text=$workflow },
   @{ Name="Native CI uploads the PE dependency map with the licensing audit"; Pattern='VLC-PLUGIN-PE-DEPENDENCIES\.json'; Text=$workflow },
   @{ Name="Installer only allows x64-compatible Windows"; Pattern='ArchitecturesAllowed=x64compatible'; Text=$installer },
   @{ Name="Installer enables 64-bit mode on x64-compatible Windows"; Pattern='ArchitecturesInstallIn64BitMode=x64compatible'; Text=$installer },
