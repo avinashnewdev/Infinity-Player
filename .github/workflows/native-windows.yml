@@ -447,10 +447,27 @@ jobs:
           if (!(Test-Path $app)) { throw "Installed application executable missing." }
           $vcRuntime = Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -ErrorAction SilentlyContinue
           if (!$vcRuntime -or $vcRuntime.Installed -ne 1) { throw "Microsoft Visual C++ x64 runtime prerequisite is not installed." }
-          $process = Start-Process -FilePath $app -PassThru
+          $startupStarted = Get-Date
+          $startupStdout = Join-Path $env:RUNNER_TEMP "InfinityPlayer-startup.stdout.log"
+          $startupStderr = Join-Path $env:RUNNER_TEMP "InfinityPlayer-startup.stderr.log"
+          $env:QT_DEBUG_PLUGINS = "1"
+          $process = Start-Process -FilePath $app -WorkingDirectory $installDir -PassThru -RedirectStandardOutput $startupStdout -RedirectStandardError $startupStderr
           Start-Sleep -Seconds 5
           $process.Refresh()
-          if ($process.HasExited) { throw "Installed application exited during startup smoke test." }
+          if ($process.HasExited) {
+            $exitCode = $process.ExitCode
+            $stdoutText = if (Test-Path $startupStdout) { Get-Content $startupStdout -Raw -ErrorAction SilentlyContinue } else { "" }
+            $stderrText = if (Test-Path $startupStderr) { Get-Content $startupStderr -Raw -ErrorAction SilentlyContinue } else { "" }
+            $appEvents = @(Get-WinEvent -FilterHashtable @{ LogName="Application"; StartTime=$startupStarted } -ErrorAction SilentlyContinue |
+              Where-Object { $_.ProviderName -in @("Application Error","Windows Error Reporting",".NET Runtime") } |
+              Select-Object -First 8 TimeCreated,ProviderName,Id,Message)
+            Write-Host "Installed application exited during startup. ExitCode=$exitCode"
+            Write-Host ("Startup stdout:" + [Environment]::NewLine + $stdoutText)
+            Write-Host ("Startup stderr / Qt plugin diagnostics:" + [Environment]::NewLine + $stderrText)
+            Write-Host ("Application crash events:" + [Environment]::NewLine + ($appEvents | Format-List | Out-String))
+            throw "Installed application exited during startup smoke test (exit $exitCode). See stdout/stderr and application events above."
+          }
+          Remove-Item Env:QT_DEBUG_PLUGINS -ErrorAction SilentlyContinue
           Stop-Process -Id $process.Id -Force
           $uninstaller = Join-Path $installDir "unins000.exe"
           if (!(Test-Path $uninstaller)) { throw "Uninstaller missing." }
