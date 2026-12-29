@@ -35,7 +35,7 @@ $checks = @(
   @{ Name="Settings has separate General and Video Decoder tabs"; Pattern='(?s)settingsTabs.*addTab\(generalSettingsPage,tr\("General"\)\).*addTab\(decoderSettingsPage,tr\("Video Decoder"\)\)'; Text=$main },
   @{ Name="Settings mirrors original General, Music and Profile tabs and retains Video Decoder"; Pattern='(?s)addTab\(generalSettingsPage,tr\("General"\)\).*addTab\(decoderSettingsPage,tr\("Video Decoder"\)\).*insertTab\(1,musicSettingsPage.*insertTab\(2,profileSettingsPage'; Text=$main },
   @{ Name="All native settings sections use dedicated vertical scroll containers"; Pattern='(?s)wrapSettingsPage\(generalSettingsPage.*settingsGeneralScroll.*wrapSettingsPage\(musicSettingsPage.*settingsMusicScroll.*wrapSettingsPage\(profileSettingsPage.*settingsProfileScroll.*wrapSettingsPage\(decoderSettingsPage.*settingsDecoderScroll'; Text=$main },
-  @{ Name="IPTV and Online Video action rows remain horizontally reachable"; Pattern='(?s)iptvActionScroll.*onlineActionScroll.*onlineMediaUrl'; Text=$main },
+  @{ Name="IPTV and Online Video action rows remain horizontally reachable"; Pattern='(?s)iptvActionScroll.*onlineMediaUrl.*onlineActionScroll'; Text=$main },
   @{ Name="Qt and VLC plugin directories stay separate"; Pattern='(?s)pluginDirectory.*vlc-plugins.*libvlc_new\(5,args\)'; Text=$media },
   @{ Name="VLC plugin audit scans the isolated VLC plugin directory"; Pattern='Join-Path \$runtimeRoot "vlc-plugins"'; Text=$vlcImportAudit },
   @{ Name="Installer and portable packages require both Qt and VLC plugin folders"; Pattern='(?s)"plugins","vlc-plugins".*"plugins","vlc-plugins"'; Text=$workflow },
