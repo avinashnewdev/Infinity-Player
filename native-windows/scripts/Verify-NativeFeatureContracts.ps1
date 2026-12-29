@@ -357,7 +357,7 @@ if ($acceptanceParseErrors.Count -gt 0) { throw "Windows 11 acceptance script ha
 Write-Host "PASS: Windows 11 acceptance script parses with PowerShell."
 $acceptanceContent = Get-Content $acceptancePath -Raw
 $requiredAcceptanceIds = @(
-  "HOME-00", "ARTWORK-01", "HOME-02", "LIB-11", "SEARCH-10", "SEARCH-11", "SETTINGS-RESPONSIVE-01", "NETWORK-UI-RESPONSIVE-01", "PLAYLIST-17",
+  "HOME-00", "ARTWORK-01", "HOME-02", "LIB-11", "SEARCH-10", "SEARCH-11", "SETTINGS-RESPONSIVE-01", "NETWORK-UI-RESPONSIVE-01", "APP-PLUGIN-DIRS-01", "PLAYLIST-17",
   "AUDIO-01", "EQ-01", "MUSIC-03", "MUSIC-04", "MUSIC-05", "IPTV-M3U-01",
   "IPTV-01", "IPTV-02", "CC-01", "EPG-01", "YT-01", "LYRICS-01",
   "VIDEO-01", "PLAYER-01", "PLAYER-02", "PLAYER-03", "VIDEO-EDGE-01",
