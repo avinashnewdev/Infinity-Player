@@ -15,6 +15,9 @@ if (-not (Test-Path -LiteralPath $AllowlistFile -PathType Leaf)) {
 }
 $sourceRoot = (Resolve-Path -LiteralPath $SourceRuntimeDirectory).Path
 $destinationRoot = [IO.Path]::GetFullPath($DestinationRuntimeDirectory)
+if (-not (Test-Path -LiteralPath $destinationRoot -PathType Container)) {
+    New-Item -ItemType Directory -Force -Path $destinationRoot | Out-Null
+}
 try { $allowlist = Get-Content -LiteralPath $AllowlistFile -Raw | ConvertFrom-Json -AsHashtable }
 catch { throw "Could not parse VLC root runtime allowlist: $($_.Exception.Message)" }
 if ($allowlist.schemaVersion -ne 1 -or $allowlist.vlcRuntimeVersion -ne "3.0.24") {
@@ -31,14 +34,25 @@ foreach ($name in $selected) {
     if ($seen.ContainsKey($key)) { throw "Duplicate VLC root runtime filename: $name" }
     $seen[$key] = $true
     $sourceFile = Join-Path $sourceRoot $name
-    if (-not (Test-Path -LiteralPath $sourceFile -PathType Leaf)) { throw "Allowlisted VLC runtime DLL is missing: $name" }
     $destinationFile = Join-Path $destinationRoot $name
-    Copy-Item -LiteralPath $sourceFile -Destination $destinationFile -Force
+    $sourceKind = $null
+    if (Test-Path -LiteralPath $sourceFile -PathType Leaf) {
+        Copy-Item -LiteralPath $sourceFile -Destination $destinationFile -Force
+        $sourceKind = "vlc-runtime"
+    } elseif (Test-Path -LiteralPath $destinationFile -PathType Leaf) {
+        # Qt's windeployqt already stages D3Dcompiler_47.dll and opengl32sw.dll.
+        # Reuse those verified, application-local files rather than incorrectly
+        # requiring them to exist in the VLC archive.
+        $sourceKind = "predeployed-application-runtime"
+    } else {
+        throw "Allowlisted runtime DLL is missing from both the VLC source and predeployed application runtime: $name"
+    }
     $file = Get-Item -LiteralPath $destinationFile
     $hash = (Get-FileHash -LiteralPath $destinationFile -Algorithm SHA256).Hash.ToLowerInvariant()
     $totalBytes += [int64]$file.Length
     $records.Add([pscustomobject]@{
         file = $name
+        sourceKind = $sourceKind
         bytes = [int64]$file.Length
         sha256 = $hash
         fileVersion = $file.VersionInfo.FileVersion
@@ -68,9 +82,11 @@ $report = [pscustomobject]@{
     excludedFiles = $excluded
     limitations = @(
         "This is a technical staging report, not legal redistribution approval.",
+        "D3Dcompiler_47.dll and opengl32sw.dll may be supplied by Qt deployment and are recorded as predeployed application runtime files.",
         "Qt deployment, MSVC runtime, Deno and yt-dlp are separate application package components.",
         "Runtime LoadLibrary/COM dependencies still require separate review."
     )
 }
 $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $ReportFile -Encoding utf8
-Write-Host "VLC root runtime candidate staged: $($records.Count) DLLs, $([Math]::Round($totalBytes / 1MB, 2)) MiB."
+Write-Host "VLC/application root runtime candidate verified: $($records.Count) DLLs, $([Math]::Round($totalBytes / 1MB, 2)) MiB."
+Write-Host "Predeployed application runtime files reused: $(@($records | Where-Object sourceKind -eq 'predeployed-application-runtime').Count)."
