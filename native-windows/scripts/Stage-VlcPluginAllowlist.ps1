@@ -75,7 +75,7 @@ foreach ($entry in $selected) {
     $role = if ($isTestOnly) { "ci-test-only" } else { "production-candidate" }
     $totalBytes += [int64]$staged.Length
     $stagedRecords.Add([pscustomobject]@{
-        path = "plugins/" + $entry
+        path = "vlc-plugins/" + $entry
         bytes = [int64]$staged.Length
         sha256 = $hash
         fileVersion = $staged.VersionInfo.FileVersion
