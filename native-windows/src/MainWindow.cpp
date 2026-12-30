@@ -1973,8 +1973,8 @@ void MainWindow::playEqualizerTestSignal(){
  m_status->setText(tr("Live Wave Test · 20 reference frequencies · libVLC EQ path"));
 }
 void MainWindow::openEqualizer(){
- QDialog dialog(this);dialog.setWindowTitle(tr("Audio Equalizer"));dialog.setMinimumWidth(500);
- auto *layout=new QVBoxLayout(&dialog);auto *bypass=new QCheckBox(tr("Bypass"),&dialog);bypass->setChecked(!QSettings().value("audio/equalizerEnabled",false).toBool());layout->addWidget(bypass);
+ QDialog dialog(this);dialog.setWindowTitle(tr("Audio Equalizer"));dialog.setMinimumSize(520,420);dialog.resize(600,740);
+ auto *dialogLayout=new QVBoxLayout(&dialog);auto *scroll=new QScrollArea(&dialog);scroll->setObjectName(QStringLiteral("equalizerSettingsScroll"));scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);auto *content=new QWidget(scroll);auto *layout=new QVBoxLayout(content);scroll->setWidget(content);dialogLayout->addWidget(scroll);auto *bypass=new QCheckBox(tr("Bypass"),content);bypass->setChecked(!QSettings().value("audio/equalizerEnabled",false).toBool());layout->addWidget(bypass);
 
  auto *preampRow=new QHBoxLayout;auto *preampName=new QLabel(tr("Preamp"),&dialog);preampName->setMinimumWidth(62);
  auto *preampSlider=new QSlider(Qt::Horizontal,&dialog);preampSlider->setRange(-20,20);preampSlider->setValue(QSettings().value(QStringLiteral("audio/eqPreamp"),0).toInt());
