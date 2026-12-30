@@ -2308,7 +2308,7 @@ void MainWindow::importM3uText(const QByteArray &data,const QUrl &baseUrl,const 
  QString safePlaylistLabel;
  for(const QChar character:safeSourceLabel){
   if(character.category()==QChar::Other_Control)continue;
-  safePlaylistLabel.append(character==QLatin1Char('/')||character==QLatin1Char('\\')?QLatin1Char('-'):character);
+  if(character==QLatin1Char('/')||character==QLatin1Char('\\'))safePlaylistLabel.append(QLatin1Char('-'));else safePlaylistLabel.append(character);
  }
  safePlaylistLabel=safePlaylistLabel.trimmed();
  if(safePlaylistLabel.isEmpty())safePlaylistLabel=QStringLiteral("Playlist");
