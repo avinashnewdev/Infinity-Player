@@ -76,6 +76,7 @@ $checks = @(
   @{ Name="QNetworkRequest implementation include"; Pattern="#include\s+<QNetworkRequest>"; Text=$main },
   @{ Name="QNetworkReply implementation include"; Pattern="#include\s+<QNetworkReply>"; Text=$main },
   @{ Name="M3U tvg-id parser"; Pattern='tvg-id='; Text=$main },
+  @{ Name="Imported IPTV M3U channel lists are saved as uniquely named profile-scoped video playlists"; Pattern='(?s)void MainWindow::importM3uText.*QJsonArray importedEntries.*m_library.saveNamedPlaylist\(savedPlaylistName,true,importedEntries\).*Playlists > Video'; Text=$main },
   @{ Name="Remote M3U relative paths use validated final redirect URL"; Pattern='(?s)importM3uUrl.*reply->url\(\).*finalUrl.*finalScheme.*importM3uText\(body,finalUrl'; Text=$main },
   @{ Name="Profile playlist tvg-id persistence"; Pattern='tvgId'; Text=$main },
   @{ Name="XMLTV to M3U channel mapping"; Pattern='matchXmltvChannels'; Text=$main },
