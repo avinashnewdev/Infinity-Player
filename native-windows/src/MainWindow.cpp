@@ -79,6 +79,7 @@
 #include <QTimer>
 #include <QTabWidget>
 #include <QToolBar>
+#include <QToolButton>
 #include <QStackedWidget>
 #include <QAbstractItemView>
 #include <QApplication>
@@ -1498,7 +1499,28 @@ void MainWindow::openMiniPlayer(){
  auto *controls=new QHBoxLayout;auto *previous=new QPushButton(tr("Previous"),dialog);auto *back10=new QPushButton(tr("-10s"),dialog);auto *play=new QPushButton(tr("Play"),dialog);auto *pause=new QPushButton(tr("Pause"),dialog);auto *forward10=new QPushButton(tr("+10s"),dialog);auto *next=new QPushButton(tr("Next"),dialog);auto *stop=new QPushButton(tr("Stop"),dialog);
  for(QPushButton *button:{previous,back10,play,pause,forward10,next,stop}){button->setMinimumWidth(42);controls->addWidget(button);}
  connect(previous,&QPushButton::clicked,this,&MainWindow::playPreviousPlaylistItem);connect(back10,&QPushButton::clicked,this,[seekBy]{seekBy(-10000);});connect(play,&QPushButton::clicked,m_media,&MediaController::play);connect(pause,&QPushButton::clicked,m_media,&MediaController::pause);connect(forward10,&QPushButton::clicked,this,[seekBy]{seekBy(10000);});connect(next,&QPushButton::clicked,this,&MainWindow::playNextPlaylistItem);connect(stop,&QPushButton::clicked,m_media,&MediaController::stop);
- layout->addLayout(controls);auto *miniVolumeRow=new QHBoxLayout;miniVolumeRow->addWidget(new QLabel(tr("Volume"),dialog));auto *miniVolume=new QSlider(Qt::Horizontal,dialog);miniVolume->setRange(0,100);miniVolume->setValue(m_currentVolume);miniVolume->setMinimumWidth(110);miniVolumeRow->addWidget(miniVolume,1);m_volumeSliders.append(miniVolume);connect(miniVolume,&QSlider::valueChanged,this,&MainWindow::setMasterVolume);setMasterVolume(miniVolume->value());auto *returnButton=new QPushButton(tr("Return to main"),dialog);connect(returnButton,&QPushButton::clicked,dialog,[dialog]{dialog->close();});miniVolumeRow->addWidget(returnButton);layout->addLayout(miniVolumeRow);
+ layout->addLayout(controls);auto *miniVolumeRow=new QHBoxLayout;miniVolumeRow->addWidget(new QLabel(tr("Volume"),dialog));auto *miniVolume=new QSlider(Qt::Horizontal,dialog);miniVolume->setRange(0,100);miniVolume->setValue(m_currentVolume);miniVolume->setMinimumWidth(110);miniVolumeRow->addWidget(miniVolume,1);m_volumeSliders.append(miniVolume);connect(miniVolume,&QSlider::valueChanged,this,&MainWindow::setMasterVolume);setMasterVolume(miniVolume->value());
+ auto *moreControls=new QToolButton(dialog);moreControls->setText(tr("More"));moreControls->setPopupMode(QToolButton::InstantPopup);moreControls->setToolTip(tr("More mini-player controls"));
+ auto *moreMenu=new QMenu(moreControls);moreControls->setMenu(moreMenu);
+ auto *favouriteAction=moreMenu->addAction(tr("Favourite"));favouriteAction->setCheckable(true);favouriteAction->setChecked(!m_currentMediaLocation.isEmpty()&&m_library.isFavourite(m_currentMediaLocation));favouriteAction->setEnabled(!m_currentMediaLocation.isEmpty());
+ connect(favouriteAction,&QAction::toggled,this,[this,favouriteAction](bool checked){
+  if(m_currentMediaLocation.isEmpty()){favouriteAction->setChecked(false);return;}
+  const bool added=m_library.toggleFavourite(m_currentMediaLocation);
+  favouriteAction->setChecked(added);
+  if(m_favouriteButton)m_favouriteButton->setText(added?tr("★ Favourited"):tr("☆ Favourite"));
+  for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();
+ });
+ auto *shuffleAction=moreMenu->addAction(tr("Shuffle"));shuffleAction->setCheckable(true);shuffleAction->setChecked(m_shufflePlaylist);
+ connect(shuffleAction,&QAction::toggled,this,[this](bool enabled){m_shufflePlaylist=enabled;QSettings().setValue(QStringLiteral("playlist/shuffle"),enabled);});
+ auto *repeatAction=moreMenu->addAction(tr("Repeat playlist"));repeatAction->setCheckable(true);repeatAction->setChecked(m_repeatPlaylist);
+ connect(repeatAction,&QAction::toggled,this,[this](bool enabled){m_repeatPlaylist=enabled;QSettings().setValue(QStringLiteral("playlist/repeat"),enabled);});
+ moreMenu->addSeparator();
+ auto *equalizerAction=moreMenu->addAction(tr("Equalizer"));connect(equalizerAction,&QAction::triggered,this,[this]{openEqualizer();});
+ auto *queueAction=moreMenu->addAction(tr("Show queue"));connect(queueAction,&QAction::triggered,this,[this]{if(m_playlistDock){m_playlistDock->show();m_playlistDock->raise();}showNormal();raise();activateWindow();});
+ auto *pipAction=moreMenu->addAction(tr("Always on top (PiP)"));pipAction->setCheckable(true);pipAction->setChecked(true);
+ connect(pipAction,&QAction::toggled,dialog,[dialog](bool enabled){dialog->setWindowFlag(Qt::WindowStaysOnTopHint,enabled);dialog->show();});
+ miniVolumeRow->addWidget(moreControls);
+ auto *returnButton=new QPushButton(tr("Return to main"),dialog);connect(returnButton,&QPushButton::clicked,dialog,[dialog]{dialog->close();});miniVolumeRow->addWidget(returnButton);layout->addLayout(miniVolumeRow);
  connect(dialog,&QDialog::finished,this,[this,dialog,miniVolume]{m_volumeSliders.removeAll(miniVolume);if(m_miniPlayer==dialog){m_miniPlayer=nullptr;m_miniVideoSurface=nullptr;}if(m_videoSurface&&m_media)m_media->setVideoWindow(m_videoSurface->winId());dialog->deleteLater();});
  dialog->show();surface->winId();m_media->setVideoWindow(surface->winId());
 }
