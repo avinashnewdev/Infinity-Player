@@ -1503,10 +1503,16 @@ void MainWindow::openMiniPlayer(){
  auto *moreControls=new QToolButton(dialog);moreControls->setText(tr("More"));moreControls->setPopupMode(QToolButton::InstantPopup);moreControls->setToolTip(tr("More mini-player controls"));
  auto *moreMenu=new QMenu(moreControls);moreControls->setMenu(moreMenu);
  auto *favouriteAction=moreMenu->addAction(tr("Favourite"));favouriteAction->setCheckable(true);favouriteAction->setChecked(!m_currentMediaLocation.isEmpty()&&m_library.isFavourite(m_currentMediaLocation));favouriteAction->setEnabled(!m_currentMediaLocation.isEmpty());
- connect(favouriteAction,&QAction::toggled,this,[this,favouriteAction](bool checked){
-  if(m_currentMediaLocation.isEmpty()){favouriteAction->setChecked(false);return;}
+ connect(moreMenu,&QMenu::aboutToShow,this,[this,favouriteAction]{
+  const bool hasMedia=!m_currentMediaLocation.isEmpty();
+  favouriteAction->setEnabled(hasMedia);
+  const QSignalBlocker blocker(favouriteAction);
+  favouriteAction->setChecked(hasMedia&&m_library.isFavourite(m_currentMediaLocation));
+ });
+ connect(favouriteAction,&QAction::toggled,this,[this,favouriteAction](bool){
+  if(m_currentMediaLocation.isEmpty()){const QSignalBlocker blocker(favouriteAction);favouriteAction->setChecked(false);return;}
   const bool added=m_library.toggleFavourite(m_currentMediaLocation);
-  favouriteAction->setChecked(added);
+  {const QSignalBlocker blocker(favouriteAction);favouriteAction->setChecked(added);}
   if(m_favouriteButton)m_favouriteButton->setText(added?tr("★ Favourited"):tr("☆ Favourite"));
   for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();
  });
