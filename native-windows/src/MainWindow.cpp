@@ -1914,7 +1914,7 @@ void MainWindow::playEqualizerTestSignal(){
   return;
  }
  if(m_eqTestSignalActive){cleanupEqualizerTestSignal(0);m_status->setText(tr("Live Wave Test stopped."));return;}
- if(m_media->isPlaying()&&QMessageBox::question(this,tr("Live Wave Test"),tr("A low-volume test sweep will play alongside the current track for about five seconds. Continue?"))!=QMessageBox::Yes)return;
+ if(!m_currentMediaLocation.isEmpty()&&QMessageBox::question(this,tr("Live Wave Test"),tr("A low-volume test sweep will play alongside the current track for about five seconds. The main track will keep its current play/pause state. Continue?"))!=QMessageBox::Yes)return;
  const QString testPath=QDir(QDir::tempPath()).filePath(QStringLiteral("InfinityPlayer-EQ-Test-%1.wav").arg(QUuid::createUuid().toString(QUuid::WithoutBraces)));
  constexpr int sampleRate=44100;
  constexpr int channels=2;
