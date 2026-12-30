@@ -42,7 +42,7 @@ $checks = @(
   @{ Name="IPTV page exposes a separate XMLTV guide card and URL refresh"; Pattern='(?s)epgImportCard.*XMLTV feed URL.*Import / Refresh URL.*importXmltvEpgUrl'; Text=$main },
   @{ Name="Online Video imports YouTube playlists into the shared queue and profile-scoped saved video playlists"; Pattern='(?s)Import YouTube playlist.*resolveYouTubePlaylist.*m_library\.saveNamedPlaylist\(savedPlaylistName,true,savedEntries\)'; Text=$main },
   @{ Name="Synchronized lyrics visually distinguish the active cue from the next cue"; Pattern='(?s)activeLine.*nextLine.*font-size:19px.*font-size:14px'; Text=$main },
-  @{ Name="Qt and VLC plugin directories stay separate"; Pattern='(?s)pluginDirectory.*vlc-plugins.*libvlc_new\(5,args\)'; Text=$media },
+  @{ Name="Qt and VLC plugin directories stay separate"; Pattern='(?s)QT_PLUGIN_PATH.*plugins.*VLC_PLUGIN_PATH.*vlc-plugins'; Text=$workflow },
   @{ Name="VLC plugin audit scans the isolated VLC plugin directory"; Pattern='Join-Path \$runtimeRoot "vlc-plugins"'; Text=$vlcImportAudit },
   @{ Name="VLC plugin staging manifest records the real app-local vlc-plugins path"; Pattern='path = "vlc-plugins/" \+ \$entry'; Text=(Get-Content (Join-Path $SourceRoot "scripts/Stage-VlcPluginAllowlist.ps1") -Raw) },
   @{ Name="Installer and portable packages require both Qt and VLC plugin folders"; Pattern='(?s)"plugins","vlc-plugins".*"plugins","vlc-plugins"'; Text=$workflow },
