@@ -40,7 +40,7 @@ $checks = @(
   @{ Name="IPTV channel browser filters the shared queue and opens the selected channel"; Pattern='(?s)iptvChannelProxy.*QSortFilterProxyModel.*setSourceModel\(m_playlist->model\(\)\).*iptvChannelBrowser.*mapToSource.*playPlaylistRow'; Text=$main },
   @{ Name="IPTV channel browser exports selected visible channels as an M3U playlist"; Pattern='(?s)Export selected.*setSelectionMode\(QAbstractItemView::ExtendedSelection\).*selectionModel\(\)->selectedRows\(\).*QSaveFile.*#EXTM3U.*mapToSource.*tvg-id.*stream\.flush\(\).*QTextStream::Ok.*file\.commit\(\)'; Text=$main },
   @{ Name="IPTV page exposes a separate XMLTV guide card and URL refresh"; Pattern='(?s)epgImportCard.*XMLTV feed URL.*Import / Refresh URL.*importXmltvEpgUrl'; Text=$main },
-  @{ Name="Online Video exposes a YouTube playlist import action wired to the bounded resolver"; Pattern='(?s)Import YouTube playlist.*resolveYouTubePlaylist'; Text=$main },
+  @{ Name="Online Video imports YouTube playlists into the shared queue and profile-scoped saved video playlists"; Pattern='(?s)Import YouTube playlist.*resolveYouTubePlaylist.*m_library\.saveNamedPlaylist\(savedPlaylistName,true,savedEntries\)'; Text=$main },
   @{ Name="Synchronized lyrics visually distinguish the active cue from the next cue"; Pattern='(?s)activeLine.*nextLine.*font-size:19px.*font-size:14px'; Text=$main },
   @{ Name="Qt and VLC plugin directories stay separate"; Pattern='(?s)pluginDirectory.*vlc-plugins.*libvlc_new\(5,args\)'; Text=$media },
   @{ Name="VLC plugin audit scans the isolated VLC plugin directory"; Pattern='Join-Path \$runtimeRoot "vlc-plugins"'; Text=$vlcImportAudit },
