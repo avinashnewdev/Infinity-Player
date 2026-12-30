@@ -1912,7 +1912,7 @@ void MainWindow::playEqualizerTestSignal(){
   QMessageBox::warning(this,tr("Live Wave Test"),tr("The libVLC audio engine is not ready."));
   return;
  }
- if(m_media->isPlaying()&&QMessageBox::question(this,tr("Live Wave Test"),tr("This test temporarily replaces the current playback with a short frequency sweep. Continue?"))!=QMessageBox::Yes)return;
+ if(!m_currentMediaLocation.isEmpty()&&QMessageBox::question(this,tr("Live Wave Test"),tr("This test temporarily replaces the current media and does not automatically resume it afterward. Continue?"))!=QMessageBox::Yes)return;
  if(m_eqTestSignalActive){m_media->stop();cleanupEqualizerTestSignal(500);}
  const QString testPath=QDir(QDir::tempPath()).filePath(QStringLiteral("InfinityPlayer-EQ-Test-%1.wav").arg(QUuid::createUuid().toString(QUuid::WithoutBraces)));
  constexpr int sampleRate=44100;
