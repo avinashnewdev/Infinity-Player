@@ -430,7 +430,7 @@ $mediaControllerContent = Get-Content $mediaControllerPath -Raw
 if ($mediaControllerContent -notmatch '--plugin-path=%1' -or $mediaControllerContent -notmatch 'vlc-plugins' -or $mediaControllerContent -notmatch 'libvlc_new\(5,args\)') {
   throw "Native libVLC startup must bind to the application-local plugins directory."
 }
-$workflowPath = Join-Path (Split-Path $SourceRoot -Parent) ".github/workflows/native-windows.yml"
+$workflowPath = Join-Path $repoRoot ".github/workflows/native-windows.yml"
 $workflowContent = Get-Content $workflowPath -Raw
 if ($workflowContent -notmatch 'Stage-VlcPluginAllowlist\.ps1' -or $workflowContent -notmatch 'build/Release/vlc-plugins' -or
     $workflowContent -notmatch 'Stage-VlcRuntimeDlls\.ps1' -or
