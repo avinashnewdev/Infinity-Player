@@ -306,7 +306,292 @@ $checks = @(
   @{ Name="Live Wave Test writes a bounded 20-frequency WAV and mixes it alongside the existing track"; Pattern='(?s)void MainWindow::playEqualizerTestSignal.*frequencies\{20\.0,31\.5,50\.0,80\.0.*20000\.0\}.*QDataStream.*QSaveFile.*playAuxiliaryTestAudio\(testPath,m_currentVolume\).*m_eqTestSignalTimer.*auxiliaryTestAudioFinished.*cleanupEqualizerTestSignal'; Text=$main },
   @{ Name="Live Wave Test auxiliary player uses the same libVLC instance and live EQ"; Pattern='(?s)playAuxiliaryTestAudio.*m_testPlayer=libvlc_media_player_new\(m_instance\).*libvlc_media_player_set_equalizer\(m_testPlayer,m_equalizer\).*libvlc_media_player_play\(m_testPlayer\).*reapplyAudioOutputDevice'; Text=$media },
   @{ Name="Live Wave Test mirrors live EQ and output settings while remaining volume-bounded"; Pattern='(?s)(?=.*setEqualizerEnabled.*m_testPlayer)(?=.*setEqualizerBand.*m_testPlayer)(?=.*setEqualizerPreamp.*m_testPlayer)(?=.*setSubBassBoost.*m_testPlayer)(?=.*resetEqualizer.*m_testPlayer)(?=.*setVolume.*m_testPlayer)(?=.*reapplyAudioOutputDevice.*m_testPlayer)'; Text=$media },
-  @{ Name="Live Wave Test does not replace the current media or enter the normal file-open workflow"; Pattern='(?s)^(?!.*openFile[(]testPath[)]).*$'; Text=$main },
+  @{ Name="Live Wave Test does not replace the current media or enter the normal file-open workflow"; Pattern='(?s)^(?!.*openFile[(]testPath[)]).*
+  @{ Name="Equalizer Bypass disables native processing and choosing a preset re-enables it"; Pattern='(?s)QCheckBox\(tr\("Bypass"\).*setEqualizerEnabled\(!bypass->isChecked\(\)\).*audio/equalizerEnabled.*bypass->setChecked\(false\)'; Text=$main },
+  @{ Name="Built-in equalizer presets reset preamp"; Pattern='(?s)setEqualizerPreamp\(0\.0f\).*audio/eqPreamp.*setEqualizerBand'; Text=$main },
+  @{ Name="libVLC equalizer preamp API is used"; Pattern='libvlc_audio_equalizer_set_preamp'; Text=$media },
+  @{ Name="Custom EQ presets retain preamp and bands"; Pattern='(?s)audio/customEqPresets.*preamp.*bands'; Text=$main },
+  @{ Name="Persistent playlist shuffle preference"; Pattern='playlist/shuffle'; Text=$main },
+  @{ Name="Randomized next-item selection"; Pattern='QRandomGenerator::global\(\)->bounded'; Text=$main },
+  @{ Name="Shuffle advances to a different queue item"; Pattern='m_shufflePlaylist&&m_playlistPaths.size\(\)>1'; Text=$main },
+  @{ Name="Companion accent colour is persisted"; Pattern='appearance/customAccentCompanion'; Text=$main },
+  @{ Name="Secondary background surface colour is persisted"; Pattern='appearance/customBackgroundSurface'; Text=$main },
+  @{ Name="Motion animation supports full subtle and off modes"; Pattern='appearance/motion'; Text=$main },
+  @{ Name="Motion mode powers native animated waveform seek sliders"; Pattern='class WaveSeekSlider'; Text=$main },
+  @{ Name="UI click sound has a saved user toggle"; Pattern='appearance/uiClickSound'; Text=$main },
+  @{ Name="UI click feedback uses native byte-buffer audio playback without wide-string pointer conversion"; Pattern='PlaySoundA\(reinterpret_cast<LPCSTR>\(wave.constData\(\)\),nullptr,SND_MEMORY'; Text=$main },
+  @{ Name="Sub-bass boost is persisted"; Pattern='audio/subBassBoostDb'; Text=$main },
+  @{ Name="Sub-bass boost modifies the libVLC 60 Hz equalizer band"; Pattern='m_equalizerBaseBands\[0\].*m_subBassBoostDb'; Text=$media },
+  @{ Name="Pitch preservation preference selects VLC audio time stretch"; Pattern='--audio-time-stretch'; Text=$media },
+  @{ Name="Pitch preservation setting is saved"; Pattern='audio/preservePitch'; Text=$main },
+  @{ Name="Video brightness uses libVLC adjustment API"; Pattern='libvlc_video_set_adjust_float'; Text=$media },
+  @{ Name="Video player supports horizontal seek gestures"; Pattern='m_gestureMode==QStringLiteral\("seek"\)'; Text=$main },
+  @{ Name="Video player supports brightness and volume swipes"; Pattern='(?s)m_gestureMode==QStringLiteral\("volume"\).*m_gestureMode==QStringLiteral\("brightness"\)'; Text=$main },
+  @{ Name="Video player wheel gesture changes volume"; Pattern='(?s)QEvent::Wheel.*setMasterVolume'; Text=$main },
+  @{ Name="Video player displays a transient gesture HUD"; Pattern='showGestureHud\(const QString &message\)'; Text=$main },
+  @{ Name="Player shortcuts include volume mute and brightness"; Pattern='(?s)Ctrl\+Up.*Ctrl\+Down.*Qt::Key_M.*Qt::Key_E.*Qt::Key_G'; Text=$main },
+  @{ Name="Accent hue harmony generates a saved custom colour pair"; Pattern='(?s)QColor::fromHsv.*appearance/customAccentCompanion'; Text=$main },
+  @{ Name="Background hue harmony generates a saved gradient pair"; Pattern='appearance/backgroundHue.*appearance/customBackgroundSurface'; Text=$main },
+  @{ Name="Custom background pair is rendered as a Qt linear gradient"; Pattern='qlineargradient\(x1:0,y1:0,x2:1,y2:1'; Text=$main },
+  @{ Name="Remember recent media preference gates history writes"; Pattern='(?s)privacy/rememberRecent.*m_library\.addToHistory'; Text=$main },
+  @{ Name="Profile activity clear removes history favourites and play counts"; Pattern='clearPersonalActivity'; Text=(Get-Content (Join-Path $SourceRoot "src/LibraryStore.cpp") -Raw) },
+  @{ Name="Privacy settings warn that source media is not deleted"; Pattern='Your Library files and original media will not be deleted'; Text=$main },
+  @{ Name="Storage summary measures app-owned data only"; Pattern='QStandardPaths::AppDataLocation.*QDirIterator'; Text=$main },
+  @{ Name="Main transport exposes ten-second backward and forward seek"; Pattern='barBack10.*barForward10'; Text=$main },
+  @{ Name="Mini player exposes previous next and ten-second seek"; Pattern='auto \*previous=.*auto \*next='; Text=$main },
+  @{ Name="Mini player volume stays synchronized and is unregistered on close"; Pattern='(?s)m_volumeSliders\.append\(miniVolume\).*m_volumeSliders\.removeAll\(miniVolume\)'; Text=$main },
+  @{ Name="Mini player exposes favourite shuffle repeat equalizer queue and persistent always-on-top controls"; Pattern='(?s)void MainWindow::openMiniPlayer.*miniPlayerAlwaysOnTop.*auto \*moreControls.*favouriteAction.*aboutToShow.*QSignalBlocker.*shuffleAction.*repeatAction.*m_shufflePlaylist.*m_repeatPlaylist.*equalizerAction.*queueAction.*pipAction.*QSettings\(\)\.setValue\(QStringLiteral\("window/miniPlayerAlwaysOnTop"\)'; Text=$main },
+  @{ Name="Native video surface is hosted inside a clipped viewport"; Pattern='(?s)m_videoViewport=new QWidget\(root\).*m_videoSurface=new QWidget\(m_videoViewport\)'; Text=$main },
+  @{ Name="Independent four-edge stretch values are loaded and clamped"; Pattern='(?s)video/stretch/t.*video/stretch/b.*video/stretch/l.*video/stretch/r'; Text=$main },
+  @{ Name="Four-edge transform changes native video surface geometry"; Pattern='m_videoSurface->setGeometry\(geometry\)'; Text=$main },
+  @{ Name="Four-edge stretch panel supports 0.1 percent precision"; Pattern='slider->setRange\(-500,1000\).*slider->setSingleStep\(1\)'; Text=$main },
+  @{ Name="Four-edge reset restores zoom and every edge"; Pattern='video/stretch/.*zoom->setValue\(0\).*applyVideoTransform'; Text=$main },
+  @{ Name="Gesture coordinates are mapped to the clipped video viewport"; Pattern='mapTo\(m_videoViewport'; Text=$main },
+  @{ Name="Zoom changes use the native viewport transform"; Pattern='(?s)void MainWindow::applyVideoZoom\(int value\).*applyVideoTransform'; Text=$main },
+  @{ Name="MainWindow delegates video geometry to the tested transform helper"; Pattern='VideoViewportTransform::geometry'; Text=$main },
+  @{ Name="Video viewport transform clamps zoom and four independent edges"; Pattern='(?s)qBound<qreal>\(0.5.*qBound<qreal>\(-50.0'; Text=$videoTransform },
+  @{ Name="Video viewport transform prevents zero-sized geometry"; Pattern='(?s)viewport.width\(\) <= 0.*return \{\}'; Text=$videoTransform },
+  @{ Name="Video viewport transform tests cover zoom edges clamping and empty bounds"; Pattern='(?s)default fit.*2x zoom.*left-edge stretch.*asymmetric horizontal stretch.*clamped.*empty viewport'; Text=$videoTransformTests },
+  @{ Name="Video viewport transform regression test is registered in CTest"; Pattern='(?s)VideoViewportTransformTests.*add_test\(NAME VideoViewportTransformTests'; Text=$cmake }
+)
+$failed = @()
+foreach ($check in $checks) {
+  if ($check.Text -notmatch $check.Pattern) { $failed += $check.Name; Write-Error "Missing feature contract: $($check.Name)" }
+  else { Write-Host "PASS: $($check.Name)" }
+}
+if ($failed.Count -gt 0) { throw "$($failed.Count) native feature contract checks failed." }
+$acceptancePath = Join-Path $SourceRoot "scripts/Invoke-Windows11Acceptance.ps1"
+$acceptanceTokens = $null
+$acceptanceParseErrors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile($acceptancePath, [ref]$acceptanceTokens, [ref]$acceptanceParseErrors)
+if ($acceptanceParseErrors.Count -gt 0) { throw "Windows 11 acceptance script has PowerShell syntax errors: $($acceptanceParseErrors -join "; ")" }
+Write-Host "PASS: Windows 11 acceptance script parses with PowerShell."
+$acceptanceContent = Get-Content $acceptancePath -Raw
+$requiredAcceptanceIds = @(
+  "HOME-00", "ARTWORK-01", "HOME-02", "LIB-11", "SEARCH-10", "SEARCH-11", "SETTINGS-RESPONSIVE-01", "NETWORK-UI-RESPONSIVE-01", "APP-PLUGIN-DIRS-01", "PLAYLIST-17",
+  "AUDIO-01", "EQ-01", "MUSIC-03", "MUSIC-04", "MUSIC-05", "IPTV-M3U-01",
+  "IPTV-01", "IPTV-02", "CC-01", "EPG-01", "YT-01", "LYRICS-01",
+  "VIDEO-01", "PLAYER-01", "PLAYER-02", "PLAYER-03", "VIDEO-EDGE-01",
+  "VIDEO-FIT-01", "HEVC-01", "AUDIO-02", "PROFILE-01", "PRIVACY-01",
+  "SETTINGS-UI-04", "PROFILE-UI-03", "DIAG-01", "WIN11-01", "PACKAGE-01", "SIGN-01"
+)
+foreach ($testId in $requiredAcceptanceIds) {
+  $escapedId = [regex]::Escape($testId)
+  $idPattern = 'Id\s*=\s*["' + "'" + ']' + $escapedId + '["' + "'" + ']'
+  if ($acceptanceContent -notmatch $idPattern) {
+    throw "Windows 11 acceptance checklist is missing required test ID: $testId"
+  }
+}
+if ($requiredAcceptanceIds.Count -ne 38 -or $acceptanceContent -notmatch 'total = \$results\.Count') {
+  throw "Windows 11 acceptance checklist/report does not contain all 38 required checks and total count."
+}
+Write-Host "PASS: Windows 11 acceptance checklist contains all 38 required test IDs."
+$pluginStagePath = Join-Path $SourceRoot "scripts/Stage-VlcPluginAllowlist.ps1"
+$pluginStageTokens = $null
+$pluginStageParseErrors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile($pluginStagePath, [ref]$pluginStageTokens, [ref]$pluginStageParseErrors)
+if ($pluginStageParseErrors.Count -gt 0) { throw "VLC plugin staging script has PowerShell syntax errors: $($pluginStageParseErrors -join "; ")" }
+Write-Host "PASS: VLC plugin staging script parses with PowerShell."
+$runtimeStagePath = Join-Path $SourceRoot "scripts/Stage-VlcRuntimeDlls.ps1"
+$runtimeStageTokens = $null
+$runtimeStageParseErrors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile($runtimeStagePath, [ref]$runtimeStageTokens, [ref]$runtimeStageParseErrors)
+if ($runtimeStageParseErrors.Count -gt 0) { throw "VLC root runtime staging script has PowerShell syntax errors: $($runtimeStageParseErrors -join "; ")" }
+$runtimeAllowlist = Get-Content (Join-Path $SourceRoot "VLC-RUNTIME-DLL-ALLOWLIST.json") -Raw | ConvertFrom-Json
+$runtimeFiles = @($runtimeAllowlist.productionFiles)
+$runtimeExpected = @("libvlc.dll","libvlccore.dll","D3Dcompiler_47.dll","opengl32sw.dll")
+if ($runtimeFiles.Count -ne 4 -or (Compare-Object -ReferenceObject $runtimeExpected -DifferenceObject $runtimeFiles)) {
+  throw "VLC root runtime allowlist must contain only libVLC core, D3D compiler and software OpenGL fallback DLLs."
+}
+if (@($runtimeAllowlist.excludedFiles) -notcontains "axvlc.dll") { throw "Legacy VLC ActiveX wrapper must remain excluded from native Qt packaging." }
+Write-Host "PASS: VLC root runtime staging script parses and has an exact four-DLL allowlist."
+$pluginAllowlistPath = Join-Path $SourceRoot "VLC-PLUGIN-ALLOWLIST.json"
+$pluginAllowlist = Get-Content $pluginAllowlistPath -Raw | ConvertFrom-Json
+$productionPluginCount = 0
+$productionPluginNames = @()
+foreach ($pluginGroup in $pluginAllowlist.productionPlugins.PSObject.Properties) {
+  $groupPlugins = @($pluginGroup.Value)
+  $productionPluginCount += $groupPlugins.Count
+  $productionPluginNames += $groupPlugins
+}
+if ($productionPluginCount -ne 138) { throw "Expected 138 production-candidate VLC plugins; found $productionPluginCount." }
+if ($productionPluginNames -match '(?i)libx264(?:10b)?_plugin\.dll|libx265_plugin\.dll|libfaad_plugin\.dll') {
+  throw "Encoder/FAAD plugins marked as excluded are present in the production candidate allowlist."
+}
+Write-Host "PASS: VLC plugin candidate contains 138 production plugins and excludes x264/x265/FAAD modules."
+$testOnlyPluginCount = 0
+foreach ($testPluginGroup in $pluginAllowlist.testOnlyPlugins.PSObject.Properties) {
+  $testOnlyPluginCount += @($testPluginGroup.Value).Count
+}
+if ($testOnlyPluginCount -ne 2) { throw "Expected exactly two CI-only VLC dummy output plugins; found $testOnlyPluginCount." }
+$mediaControllerPath = Join-Path $SourceRoot "src/MediaController.cpp"
+$mediaControllerContent = Get-Content $mediaControllerPath -Raw
+if ($mediaControllerContent -notmatch '--plugin-path=%1' -or $mediaControllerContent -notmatch 'vlc-plugins' -or $mediaControllerContent -notmatch 'libvlc_new\(5,args\)') {
+  throw "Native libVLC startup must bind to the application-local plugins directory."
+}
+$workflowPath = Join-Path (Split-Path $SourceRoot -Parent) ".github/workflows/native-windows.yml"
+$workflowContent = Get-Content $workflowPath -Raw
+if ($workflowContent -notmatch 'Stage-VlcPluginAllowlist\.ps1' -or $workflowContent -notmatch 'build/Release/vlc-plugins' -or
+    $workflowContent -notmatch 'Stage-VlcRuntimeDlls\.ps1' -or
+    $workflowContent.IndexOf('Remove CI-only VLC output plugins before packaging') -lt 0 -or
+    $workflowContent.IndexOf('Remove CI-only VLC output plugins before packaging') -gt $workflowContent.IndexOf('Generate dependency inventory and package notices')) {
+  throw "Native Windows workflow must stage the candidate, then remove CI-only output plugins before dependency inventory and packaging."
+}
+Write-Host "PASS: Native VLC plugin path, CI-only outputs and production restaging are wired."
+$vlcImportAuditPath = Join-Path $SourceRoot "scripts/Audit-VlcPluginImports.ps1"
+$vlcAuditTokens = $null
+$vlcAuditParseErrors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile($vlcImportAuditPath, [ref]$vlcAuditTokens, [ref]$vlcAuditParseErrors)
+if ($vlcAuditParseErrors.Count -gt 0) { throw "VLC dependency audit script has PowerShell syntax errors: $($vlcAuditParseErrors -join "; ")" }
+Write-Host "PASS: VLC dependency audit script parses with PowerShell."
+if ($main -match '\b(homeStats|libraryCount|historyCount|favouriteCount)\b') { throw "Home must not add a separate Library/History/Favourites stats row absent from the original HTML Home." }
+Write-Host "PASS: Home does not add an extra Library/History/Favourites stats row."
+Write-Host "All native feature contract checks passed."
+; Text=$main },
+  @{ Name="Equalizer Bypass disables native processing and choosing a preset re-enables it"; Pattern='(?s)QCheckBox\(tr\("Bypass"\).*setEqualizerEnabled\(!bypass->isChecked\(\)\).*audio/equalizerEnabled.*bypass->setChecked\(false\)'; Text=$main },
+  @{ Name="Built-in equalizer presets reset preamp"; Pattern='(?s)setEqualizerPreamp\(0\.0f\).*audio/eqPreamp.*setEqualizerBand'; Text=$main },
+  @{ Name="libVLC equalizer preamp API is used"; Pattern='libvlc_audio_equalizer_set_preamp'; Text=$media },
+  @{ Name="Custom EQ presets retain preamp and bands"; Pattern='(?s)audio/customEqPresets.*preamp.*bands'; Text=$main },
+  @{ Name="Persistent playlist shuffle preference"; Pattern='playlist/shuffle'; Text=$main },
+  @{ Name="Randomized next-item selection"; Pattern='QRandomGenerator::global\(\)->bounded'; Text=$main },
+  @{ Name="Shuffle advances to a different queue item"; Pattern='m_shufflePlaylist&&m_playlistPaths.size\(\)>1'; Text=$main },
+  @{ Name="Companion accent colour is persisted"; Pattern='appearance/customAccentCompanion'; Text=$main },
+  @{ Name="Secondary background surface colour is persisted"; Pattern='appearance/customBackgroundSurface'; Text=$main },
+  @{ Name="Motion animation supports full subtle and off modes"; Pattern='appearance/motion'; Text=$main },
+  @{ Name="Motion mode powers native animated waveform seek sliders"; Pattern='class WaveSeekSlider'; Text=$main },
+  @{ Name="UI click sound has a saved user toggle"; Pattern='appearance/uiClickSound'; Text=$main },
+  @{ Name="UI click feedback uses native byte-buffer audio playback without wide-string pointer conversion"; Pattern='PlaySoundA\(reinterpret_cast<LPCSTR>\(wave.constData\(\)\),nullptr,SND_MEMORY'; Text=$main },
+  @{ Name="Sub-bass boost is persisted"; Pattern='audio/subBassBoostDb'; Text=$main },
+  @{ Name="Sub-bass boost modifies the libVLC 60 Hz equalizer band"; Pattern='m_equalizerBaseBands\[0\].*m_subBassBoostDb'; Text=$media },
+  @{ Name="Pitch preservation preference selects VLC audio time stretch"; Pattern='--audio-time-stretch'; Text=$media },
+  @{ Name="Pitch preservation setting is saved"; Pattern='audio/preservePitch'; Text=$main },
+  @{ Name="Video brightness uses libVLC adjustment API"; Pattern='libvlc_video_set_adjust_float'; Text=$media },
+  @{ Name="Video player supports horizontal seek gestures"; Pattern='m_gestureMode==QStringLiteral\("seek"\)'; Text=$main },
+  @{ Name="Video player supports brightness and volume swipes"; Pattern='(?s)m_gestureMode==QStringLiteral\("volume"\).*m_gestureMode==QStringLiteral\("brightness"\)'; Text=$main },
+  @{ Name="Video player wheel gesture changes volume"; Pattern='(?s)QEvent::Wheel.*setMasterVolume'; Text=$main },
+  @{ Name="Video player displays a transient gesture HUD"; Pattern='showGestureHud\(const QString &message\)'; Text=$main },
+  @{ Name="Player shortcuts include volume mute and brightness"; Pattern='(?s)Ctrl\+Up.*Ctrl\+Down.*Qt::Key_M.*Qt::Key_E.*Qt::Key_G'; Text=$main },
+  @{ Name="Accent hue harmony generates a saved custom colour pair"; Pattern='(?s)QColor::fromHsv.*appearance/customAccentCompanion'; Text=$main },
+  @{ Name="Background hue harmony generates a saved gradient pair"; Pattern='appearance/backgroundHue.*appearance/customBackgroundSurface'; Text=$main },
+  @{ Name="Custom background pair is rendered as a Qt linear gradient"; Pattern='qlineargradient\(x1:0,y1:0,x2:1,y2:1'; Text=$main },
+  @{ Name="Remember recent media preference gates history writes"; Pattern='(?s)privacy/rememberRecent.*m_library\.addToHistory'; Text=$main },
+  @{ Name="Profile activity clear removes history favourites and play counts"; Pattern='clearPersonalActivity'; Text=(Get-Content (Join-Path $SourceRoot "src/LibraryStore.cpp") -Raw) },
+  @{ Name="Privacy settings warn that source media is not deleted"; Pattern='Your Library files and original media will not be deleted'; Text=$main },
+  @{ Name="Storage summary measures app-owned data only"; Pattern='QStandardPaths::AppDataLocation.*QDirIterator'; Text=$main },
+  @{ Name="Main transport exposes ten-second backward and forward seek"; Pattern='barBack10.*barForward10'; Text=$main },
+  @{ Name="Mini player exposes previous next and ten-second seek"; Pattern='auto \*previous=.*auto \*next='; Text=$main },
+  @{ Name="Mini player volume stays synchronized and is unregistered on close"; Pattern='(?s)m_volumeSliders\.append\(miniVolume\).*m_volumeSliders\.removeAll\(miniVolume\)'; Text=$main },
+  @{ Name="Mini player exposes favourite shuffle repeat equalizer queue and persistent always-on-top controls"; Pattern='(?s)void MainWindow::openMiniPlayer.*miniPlayerAlwaysOnTop.*auto \*moreControls.*favouriteAction.*aboutToShow.*QSignalBlocker.*shuffleAction.*repeatAction.*m_shufflePlaylist.*m_repeatPlaylist.*equalizerAction.*queueAction.*pipAction.*QSettings\(\)\.setValue\(QStringLiteral\("window/miniPlayerAlwaysOnTop"\)'; Text=$main },
+  @{ Name="Native video surface is hosted inside a clipped viewport"; Pattern='(?s)m_videoViewport=new QWidget\(root\).*m_videoSurface=new QWidget\(m_videoViewport\)'; Text=$main },
+  @{ Name="Independent four-edge stretch values are loaded and clamped"; Pattern='(?s)video/stretch/t.*video/stretch/b.*video/stretch/l.*video/stretch/r'; Text=$main },
+  @{ Name="Four-edge transform changes native video surface geometry"; Pattern='m_videoSurface->setGeometry\(geometry\)'; Text=$main },
+  @{ Name="Four-edge stretch panel supports 0.1 percent precision"; Pattern='slider->setRange\(-500,1000\).*slider->setSingleStep\(1\)'; Text=$main },
+  @{ Name="Four-edge reset restores zoom and every edge"; Pattern='video/stretch/.*zoom->setValue\(0\).*applyVideoTransform'; Text=$main },
+  @{ Name="Gesture coordinates are mapped to the clipped video viewport"; Pattern='mapTo\(m_videoViewport'; Text=$main },
+  @{ Name="Zoom changes use the native viewport transform"; Pattern='(?s)void MainWindow::applyVideoZoom\(int value\).*applyVideoTransform'; Text=$main },
+  @{ Name="MainWindow delegates video geometry to the tested transform helper"; Pattern='VideoViewportTransform::geometry'; Text=$main },
+  @{ Name="Video viewport transform clamps zoom and four independent edges"; Pattern='(?s)qBound<qreal>\(0.5.*qBound<qreal>\(-50.0'; Text=$videoTransform },
+  @{ Name="Video viewport transform prevents zero-sized geometry"; Pattern='(?s)viewport.width\(\) <= 0.*return \{\}'; Text=$videoTransform },
+  @{ Name="Video viewport transform tests cover zoom edges clamping and empty bounds"; Pattern='(?s)default fit.*2x zoom.*left-edge stretch.*asymmetric horizontal stretch.*clamped.*empty viewport'; Text=$videoTransformTests },
+  @{ Name="Video viewport transform regression test is registered in CTest"; Pattern='(?s)VideoViewportTransformTests.*add_test\(NAME VideoViewportTransformTests'; Text=$cmake }
+)
+$failed = @()
+foreach ($check in $checks) {
+  if ($check.Text -notmatch $check.Pattern) { $failed += $check.Name; Write-Error "Missing feature contract: $($check.Name)" }
+  else { Write-Host "PASS: $($check.Name)" }
+}
+if ($failed.Count -gt 0) { throw "$($failed.Count) native feature contract checks failed." }
+$acceptancePath = Join-Path $SourceRoot "scripts/Invoke-Windows11Acceptance.ps1"
+$acceptanceTokens = $null
+$acceptanceParseErrors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile($acceptancePath, [ref]$acceptanceTokens, [ref]$acceptanceParseErrors)
+if ($acceptanceParseErrors.Count -gt 0) { throw "Windows 11 acceptance script has PowerShell syntax errors: $($acceptanceParseErrors -join "; ")" }
+Write-Host "PASS: Windows 11 acceptance script parses with PowerShell."
+$acceptanceContent = Get-Content $acceptancePath -Raw
+$requiredAcceptanceIds = @(
+  "HOME-00", "ARTWORK-01", "HOME-02", "LIB-11", "SEARCH-10", "SEARCH-11", "SETTINGS-RESPONSIVE-01", "NETWORK-UI-RESPONSIVE-01", "APP-PLUGIN-DIRS-01", "PLAYLIST-17",
+  "AUDIO-01", "EQ-01", "MUSIC-03", "MUSIC-04", "MUSIC-05", "IPTV-M3U-01",
+  "IPTV-01", "IPTV-02", "CC-01", "EPG-01", "YT-01", "LYRICS-01",
+  "VIDEO-01", "PLAYER-01", "PLAYER-02", "PLAYER-03", "VIDEO-EDGE-01",
+  "VIDEO-FIT-01", "HEVC-01", "AUDIO-02", "PROFILE-01", "PRIVACY-01",
+  "SETTINGS-UI-04", "PROFILE-UI-03", "DIAG-01", "WIN11-01", "PACKAGE-01", "SIGN-01"
+)
+foreach ($testId in $requiredAcceptanceIds) {
+  $escapedId = [regex]::Escape($testId)
+  $idPattern = 'Id\s*=\s*["' + "'" + ']' + $escapedId + '["' + "'" + ']'
+  if ($acceptanceContent -notmatch $idPattern) {
+    throw "Windows 11 acceptance checklist is missing required test ID: $testId"
+  }
+}
+if ($requiredAcceptanceIds.Count -ne 38 -or $acceptanceContent -notmatch 'total = \$results\.Count') {
+  throw "Windows 11 acceptance checklist/report does not contain all 38 required checks and total count."
+}
+Write-Host "PASS: Windows 11 acceptance checklist contains all 38 required test IDs."
+$pluginStagePath = Join-Path $SourceRoot "scripts/Stage-VlcPluginAllowlist.ps1"
+$pluginStageTokens = $null
+$pluginStageParseErrors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile($pluginStagePath, [ref]$pluginStageTokens, [ref]$pluginStageParseErrors)
+if ($pluginStageParseErrors.Count -gt 0) { throw "VLC plugin staging script has PowerShell syntax errors: $($pluginStageParseErrors -join "; ")" }
+Write-Host "PASS: VLC plugin staging script parses with PowerShell."
+$runtimeStagePath = Join-Path $SourceRoot "scripts/Stage-VlcRuntimeDlls.ps1"
+$runtimeStageTokens = $null
+$runtimeStageParseErrors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile($runtimeStagePath, [ref]$runtimeStageTokens, [ref]$runtimeStageParseErrors)
+if ($runtimeStageParseErrors.Count -gt 0) { throw "VLC root runtime staging script has PowerShell syntax errors: $($runtimeStageParseErrors -join "; ")" }
+$runtimeAllowlist = Get-Content (Join-Path $SourceRoot "VLC-RUNTIME-DLL-ALLOWLIST.json") -Raw | ConvertFrom-Json
+$runtimeFiles = @($runtimeAllowlist.productionFiles)
+$runtimeExpected = @("libvlc.dll","libvlccore.dll","D3Dcompiler_47.dll","opengl32sw.dll")
+if ($runtimeFiles.Count -ne 4 -or (Compare-Object -ReferenceObject $runtimeExpected -DifferenceObject $runtimeFiles)) {
+  throw "VLC root runtime allowlist must contain only libVLC core, D3D compiler and software OpenGL fallback DLLs."
+}
+if (@($runtimeAllowlist.excludedFiles) -notcontains "axvlc.dll") { throw "Legacy VLC ActiveX wrapper must remain excluded from native Qt packaging." }
+Write-Host "PASS: VLC root runtime staging script parses and has an exact four-DLL allowlist."
+$pluginAllowlistPath = Join-Path $SourceRoot "VLC-PLUGIN-ALLOWLIST.json"
+$pluginAllowlist = Get-Content $pluginAllowlistPath -Raw | ConvertFrom-Json
+$productionPluginCount = 0
+$productionPluginNames = @()
+foreach ($pluginGroup in $pluginAllowlist.productionPlugins.PSObject.Properties) {
+  $groupPlugins = @($pluginGroup.Value)
+  $productionPluginCount += $groupPlugins.Count
+  $productionPluginNames += $groupPlugins
+}
+if ($productionPluginCount -ne 138) { throw "Expected 138 production-candidate VLC plugins; found $productionPluginCount." }
+if ($productionPluginNames -match '(?i)libx264(?:10b)?_plugin\.dll|libx265_plugin\.dll|libfaad_plugin\.dll') {
+  throw "Encoder/FAAD plugins marked as excluded are present in the production candidate allowlist."
+}
+Write-Host "PASS: VLC plugin candidate contains 138 production plugins and excludes x264/x265/FAAD modules."
+$testOnlyPluginCount = 0
+foreach ($testPluginGroup in $pluginAllowlist.testOnlyPlugins.PSObject.Properties) {
+  $testOnlyPluginCount += @($testPluginGroup.Value).Count
+}
+if ($testOnlyPluginCount -ne 2) { throw "Expected exactly two CI-only VLC dummy output plugins; found $testOnlyPluginCount." }
+$mediaControllerPath = Join-Path $SourceRoot "src/MediaController.cpp"
+$mediaControllerContent = Get-Content $mediaControllerPath -Raw
+if ($mediaControllerContent -notmatch '--plugin-path=%1' -or $mediaControllerContent -notmatch 'vlc-plugins' -or $mediaControllerContent -notmatch 'libvlc_new\(5,args\)') {
+  throw "Native libVLC startup must bind to the application-local plugins directory."
+}
+$workflowPath = Join-Path (Split-Path $SourceRoot -Parent) ".github/workflows/native-windows.yml"
+$workflowContent = Get-Content $workflowPath -Raw
+if ($workflowContent -notmatch 'Stage-VlcPluginAllowlist\.ps1' -or $workflowContent -notmatch 'build/Release/vlc-plugins' -or
+    $workflowContent -notmatch 'Stage-VlcRuntimeDlls\.ps1' -or
+    $workflowContent.IndexOf('Remove CI-only VLC output plugins before packaging') -lt 0 -or
+    $workflowContent.IndexOf('Remove CI-only VLC output plugins before packaging') -gt $workflowContent.IndexOf('Generate dependency inventory and package notices')) {
+  throw "Native Windows workflow must stage the candidate, then remove CI-only output plugins before dependency inventory and packaging."
+}
+Write-Host "PASS: Native VLC plugin path, CI-only outputs and production restaging are wired."
+$vlcImportAuditPath = Join-Path $SourceRoot "scripts/Audit-VlcPluginImports.ps1"
+$vlcAuditTokens = $null
+$vlcAuditParseErrors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile($vlcImportAuditPath, [ref]$vlcAuditTokens, [ref]$vlcAuditParseErrors)
+if ($vlcAuditParseErrors.Count -gt 0) { throw "VLC dependency audit script has PowerShell syntax errors: $($vlcAuditParseErrors -join "; ")" }
+Write-Host "PASS: VLC dependency audit script parses with PowerShell."
+if ($main -match '\b(homeStats|libraryCount|historyCount|favouriteCount)\b') { throw "Home must not add a separate Library/History/Favourites stats row absent from the original HTML Home." }
+Write-Host "PASS: Home does not add an extra Library/History/Favourites stats row."
+Write-Host "All native feature contract checks passed."
+; Text=$main },
+  @{ Name="Live Wave Test stops cleanly when the user stops playback or changes media"; Pattern='(?s)void MainWindow::openFile.*cleanupEqualizerTestSignal.*void MainWindow::playEqualizerTestSignal.*cleanupEqualizerTestSignal.*connect\(stop,&QPushButton::clicked,this,\[this\].*cleanupEqualizerTestSignal'; Text=$main },
+  @{ Name="Mini-player Stop explicitly cancels and cleans the auxiliary Live Wave Test"; Pattern='connect\(stop,&QPushButton::clicked,this,\[this\].*m_media->stop\(\).*m_eqTestSignalActive.*cleanupEqualizerTestSignal'; Text=$main },
+  @{ Name="MediaController releases the auxiliary player on destruction, main media replacement and Stop"; Pattern='(?s)MediaController::~MediaController\(\).*stopAuxiliaryTestAudio\(\).*bool MediaController::open\(.*stopAuxiliaryTestAudio\(\).*void MediaController::stop\(\).*stopAuxiliaryTestAudio\(\)'; Text=$media },
   @{ Name="Equalizer Bypass disables native processing and choosing a preset re-enables it"; Pattern='(?s)QCheckBox\(tr\("Bypass"\).*setEqualizerEnabled\(!bypass->isChecked\(\)\).*audio/equalizerEnabled.*bypass->setChecked\(false\)'; Text=$main },
   @{ Name="Built-in equalizer presets reset preamp"; Pattern='(?s)setEqualizerPreamp\(0\.0f\).*audio/eqPreamp.*setEqualizerBand'; Text=$main },
   @{ Name="libVLC equalizer preamp API is used"; Pattern='libvlc_audio_equalizer_set_preamp'; Text=$media },
