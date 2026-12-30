@@ -302,6 +302,7 @@ $checks = @(
   @{ Name="Equalizer preamp uses libVLC and persists"; Pattern='setEqualizerPreamp.*audio/eqPreamp'; Text=$main },
   @{ Name="Equalizer preamp restores at startup"; Pattern='setEqualizerPreamp\(static_cast<float>\(saved\.value\(QStringLiteral\("audio/eqPreamp"\)'; Text=$main },
   @{ Name="Native equalizer displays a live draggable 10-band response curve connected to the actual sliders"; Pattern='(?s)class EqualizerCurveWidget.*setEditCallback.*mousePressEvent.*mouseMoveEvent.*drawPath\(response\).*void MainWindow::openEqualizer.*curve->setEditCallback.*sliders\.at\(index\)->setValue'; Text=$main },
+  @{ Name="Equalizer Bypass disables native processing and choosing a preset re-enables it"; Pattern='(?s)QCheckBox\(tr\("Bypass"\).*setEqualizerEnabled\(!bypass->isChecked\(\)\).*audio/equalizerEnabled.*bypass->setChecked\(false\)'; Text=$main },
   @{ Name="Built-in equalizer presets reset preamp"; Pattern='(?s)setEqualizerPreamp\(0\.0f\).*audio/eqPreamp.*setEqualizerBand'; Text=$main },
   @{ Name="libVLC equalizer preamp API is used"; Pattern='libvlc_audio_equalizer_set_preamp'; Text=$media },
   @{ Name="Custom EQ presets retain preamp and bands"; Pattern='(?s)audio/customEqPresets.*preamp.*bands'; Text=$main },
