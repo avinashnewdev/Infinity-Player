@@ -690,7 +690,17 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
   QFile mainStage(QDir::current().filePath(QStringLiteral("main-constructor.txt")));
   if(mainStage.open(QIODevice::Append|QIODevice::Text)){mainStage.write("constructor-start\n");mainStage.close();}
  }
- setWindowTitle(tr("Infinity Player"));resize(1280,800);setMinimumSize(900,600);m_currentVolume=qBound(0,QSettings().value(QStringLiteral("audio/volume"),80).toInt(),100);m_lastNonZeroVolume=m_currentVolume>0?m_currentVolume:80;m_videoBrightness=qBound(20,QSettings().value(QStringLiteral("video/brightness"),100).toInt(),180);m_currentMediaProfile=m_library.activeProfile();QSettings resumeMigration;ProfileStateStore::migrateLegacyResume(resumeMigration);m_youtubeMaxHeight=QSettings().value(QStringLiteral("online/youtubeMaxHeight"),0).toInt();m_youtubeCaptionsEnabled=QSettings().value(QStringLiteral("online/youtubeCaptions"),false).toBool();QSettings windowSettings;const QByteArray geometry=windowSettings.value("window/geometry").toByteArray();if(!geometry.isEmpty())restoreGeometry(geometry);
+ setWindowTitle(tr("Infinity Player"));
+ {
+  QFile mainStage(QDir::current().filePath(QStringLiteral("main-constructor.txt")));
+  if(mainStage.open(QIODevice::Append|QIODevice::Text)){mainStage.write("window-title-set\n");mainStage.close();}
+ }
+ resize(1280,800);setMinimumSize(900,600);m_currentVolume=qBound(0,QSettings().value(QStringLiteral("audio/volume"),80).toInt(),100);m_lastNonZeroVolume=m_currentVolume>0?m_currentVolume:80;m_videoBrightness=qBound(20,QSettings().value(QStringLiteral("video/brightness"),100).toInt(),180);m_currentMediaProfile=m_library.activeProfile();
+ {
+  QFile mainStage(QDir::current().filePath(QStringLiteral("main-constructor.txt")));
+  if(mainStage.open(QIODevice::Append|QIODevice::Text)){mainStage.write("settings-and-profile-ready\n");mainStage.close();}
+ }
+ QSettings resumeMigration;ProfileStateStore::migrateLegacyResume(resumeMigration);m_youtubeMaxHeight=QSettings().value(QStringLiteral("online/youtubeMaxHeight"),0).toInt();m_youtubeCaptionsEnabled=QSettings().value(QStringLiteral("online/youtubeCaptions"),false).toBool();QSettings windowSettings;const QByteArray geometry=windowSettings.value("window/geometry").toByteArray();if(!geometry.isEmpty())restoreGeometry(geometry);
  auto *openShortcut=new QShortcut(QKeySequence::Open,this);connect(openShortcut,&QShortcut::activated,this,&MainWindow::chooseFile);
  auto *urlShortcut=new QShortcut(QKeySequence(QStringLiteral("Ctrl+L")),this);connect(urlShortcut,&QShortcut::activated,this,&MainWindow::openNetworkUrl);
  auto *playShortcut=new QShortcut(QKeySequence(Qt::Key_Space),this);connect(playShortcut,&QShortcut::activated,this,[this]{if(m_media->isPlaying())m_media->pause();else m_media->play();});
