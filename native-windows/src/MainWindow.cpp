@@ -1520,6 +1520,7 @@ void MainWindow::openMiniPlayer(){
  connect(shuffleAction,&QAction::toggled,this,[this](bool enabled){m_shufflePlaylist=enabled;QSettings().setValue(QStringLiteral("playlist/shuffle"),enabled);});
  auto *repeatAction=moreMenu->addAction(tr("Repeat playlist"));repeatAction->setCheckable(true);repeatAction->setChecked(m_repeatPlaylist);
  connect(repeatAction,&QAction::toggled,this,[this](bool enabled){m_repeatPlaylist=enabled;QSettings().setValue(QStringLiteral("playlist/repeat"),enabled);});
+ connect(moreMenu,&QMenu::aboutToShow,this,[this,shuffleAction,repeatAction]{const QSignalBlocker shuffleBlock(shuffleAction);const QSignalBlocker repeatBlock(repeatAction);shuffleAction->setChecked(m_shufflePlaylist);repeatAction->setChecked(m_repeatPlaylist);});
  moreMenu->addSeparator();
  auto *equalizerAction=moreMenu->addAction(tr("Equalizer"));connect(equalizerAction,&QAction::triggered,this,[this]{openEqualizer();});
  auto *queueAction=moreMenu->addAction(tr("Show queue"));connect(queueAction,&QAction::triggered,this,[this]{if(m_playlistDock){m_playlistDock->show();m_playlistDock->raise();}showNormal();raise();activateWindow();});
