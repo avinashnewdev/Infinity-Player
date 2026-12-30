@@ -122,6 +122,13 @@ jobs:
           $exe = "native-windows/build/Release/InfinityPlayer.exe"
           & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations --compiler-runtime $exe
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
+          $qtPlugins = Join-Path $env:QT_ROOT_DIR "plugins"
+          $destinationPlugins = "native-windows/build/Release/plugins"
+          if (!(Test-Path (Join-Path $qtPlugins "platforms/qwindows.dll"))) { throw "Qt Windows platform plugin is missing." }
+          New-Item -ItemType Directory -Force -Path $destinationPlugins | Out-Null
+          Get-ChildItem -LiteralPath $qtPlugins -Force | Copy-Item -Destination $destinationPlugins -Recurse -Force
+          if (!(Test-Path (Join-Path $destinationPlugins "platforms/qwindows.dll"))) { throw "Qt platform plugin was not staged into the application package." }
+          Write-Host "Verified Qt platform plugin staging: $destinationPlugins/platforms/qwindows.dll"
           pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Stage-VlcRuntimeDlls.ps1 -SourceRuntimeDirectory "$env:VLC_ROOT" -DestinationRuntimeDirectory "native-windows/build/Release" -AllowlistFile "native-windows/VLC-RUNTIME-DLL-ALLOWLIST.json" -ReportFile "native-windows/build/Release/VLC-RUNTIME-DLL-ALLOWLIST-REPORT.json"
           if ($LASTEXITCODE -ne 0) { throw "VLC root runtime DLL staging failed." }
           Copy-Item "native-windows/VLC-RUNTIME-DLL-ALLOWLIST.json" "native-windows/build/Release/VLC-RUNTIME-DLL-ALLOWLIST.json"

@@ -22,6 +22,12 @@ if (Test-Path $WindeployQt) {
  & $WindeployQt --release --no-translations $Exe
  if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
 }
+$QtPlugins = Join-Path $QtRoot "plugins"
+$DestinationPlugins = Join-Path (Split-Path $Exe) "plugins"
+if (-not (Test-Path (Join-Path $QtPlugins "platforms\qwindows.dll"))) { throw "Qt Windows platform plugin is missing." }
+New-Item -ItemType Directory -Force -Path $DestinationPlugins | Out-Null
+Get-ChildItem -LiteralPath $QtPlugins -Force | Copy-Item -Destination $DestinationPlugins -Recurse -Force
+if (-not (Test-Path (Join-Path $DestinationPlugins "platforms\qwindows.dll"))) { throw "Qt platform plugin staging failed." }
 if ($VlcRuntime) {
  $outputDir = Split-Path $Exe
  $runtimeAllowlist = Join-Path $ProjectRoot "VLC-RUNTIME-DLL-ALLOWLIST.json"
