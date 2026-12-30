@@ -336,7 +336,7 @@ $checks = @(
   @{ Name="Main transport exposes ten-second backward and forward seek"; Pattern='barBack10.*barForward10'; Text=$main },
   @{ Name="Mini player exposes previous next and ten-second seek"; Pattern='auto \*previous=.*auto \*next='; Text=$main },
   @{ Name="Mini player volume stays synchronized and is unregistered on close"; Pattern='(?s)m_volumeSliders\.append\(miniVolume\).*m_volumeSliders\.removeAll\(miniVolume\)'; Text=$main },
-  @{ Name="Mini player exposes favourite shuffle repeat equalizer queue and always-on-top controls"; Pattern='(?s)auto \*moreControls=.*moreMenu.*favouriteAction.*aboutToShow.*QSignalBlocker.*shuffleAction.*repeatAction.*aboutToShow.*m_shufflePlaylist.*m_repeatPlaylist.*equalizerAction.*queueAction.*pipAction'; Text=$main },
+  @{ Name="Mini player exposes favourite shuffle repeat equalizer queue and persistent always-on-top controls"; Pattern='(?s)auto \*moreControls=.*moreMenu.*favouriteAction.*aboutToShow.*QSignalBlocker.*shuffleAction.*repeatAction.*aboutToShow.*m_shufflePlaylist.*m_repeatPlaylist.*equalizerAction.*queueAction.*miniPlayerAlwaysOnTop.*QSettings\(\)\.setValue\(QStringLiteral\("window/miniPlayerAlwaysOnTop"\).*pipAction'; Text=$main },
   @{ Name="Native video surface is hosted inside a clipped viewport"; Pattern='(?s)m_videoViewport=new QWidget\(root\).*m_videoSurface=new QWidget\(m_videoViewport\)'; Text=$main },
   @{ Name="Independent four-edge stretch values are loaded and clamped"; Pattern='(?s)video/stretch/t.*video/stretch/b.*video/stretch/l.*video/stretch/r'; Text=$main },
   @{ Name="Four-edge transform changes native video surface geometry"; Pattern='m_videoSurface->setGeometry\(geometry\)'; Text=$main },
