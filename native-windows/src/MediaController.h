@@ -20,6 +20,10 @@ public:
     void reapplyAudioOutputDevice();
     void setVideoWindow(quintptr nativeWindowId);
     bool open(const QString &location, const QString &httpReferer = QString(), const QString &audioSlave = QString());
+    bool playAuxiliaryTestAudio(const QString &path, int volume);
+    void stopAuxiliaryTestAudio();
+    bool auxiliaryTestAudioFinished() const;
+    bool auxiliaryTestAudioFailed() const;
     void play(); void pause(); void stop(); void setVolume(int volume);
     void seek(qint64 milliseconds);
     qint64 duration() const; qint64 currentTime() const; bool isPlaying() const;
@@ -58,6 +62,7 @@ private:
     static void handleLibVlcLog(void *userData, int level, const libvlc_log_t *context, const char *format, va_list args);
     libvlc_instance_t *m_instance = nullptr;
     libvlc_media_player_t *m_player = nullptr;
+    libvlc_media_player_t *m_testPlayer = nullptr;
     libvlc_equalizer_t *m_equalizer = nullptr;
     QVector<float> m_equalizerBaseBands;
     float m_subBassBoostDb = 0.0f;
