@@ -721,7 +721,12 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
   QFile mainStage(QDir::current().filePath(QStringLiteral("main-constructor.txt")));
   if(mainStage.open(QIODevice::Append|QIODevice::Text)){mainStage.write("shortcuts-ready\n");mainStage.close();}
  }
- auto *root=new QWidget(this);auto *layout=new QVBoxLayout(root);layout->setContentsMargins(16,16,16,16);layout->setSpacing(10);
+ auto *root=new QWidget(this);
+ {
+  QFile mainStage(QDir::current().filePath(QStringLiteral("main-constructor.txt")));
+  if(mainStage.open(QIODevice::Append|QIODevice::Text)){mainStage.write("root-created\n");mainStage.close();}
+ }
+ auto *layout=new QVBoxLayout(root);layout->setContentsMargins(16,16,16,16);layout->setSpacing(10);
  auto *top=new QHBoxLayout;auto *brandIcon=new QLabel(root);brandIcon->setPixmap(QIcon(QStringLiteral(":/icons/infinity-player-logo.svg")).pixmap(30,30));top->addWidget(brandIcon);auto *brand=new QLabel(tr("INFINITY PLAYER"),root);brand->setObjectName(QStringLiteral("brand"));top->addWidget(brand);top->addStretch();
  auto *open=new QPushButton(tr("Open media"),root);connect(open,&QPushButton::clicked,this,&MainWindow::chooseFile);top->addWidget(open);auto *scanFolder=new QPushButton(tr("Add folder"),root);scanFolder->setToolTip(tr("Scan a folder and its subfolders into the Media Library"));connect(scanFolder,&QPushButton::clicked,this,&MainWindow::addFolderToLibrary);top->addWidget(scanFolder);
  auto *url=new QPushButton(tr("Open URL"),root);connect(url,&QPushButton::clicked,this,&MainWindow::openNetworkUrl);top->addWidget(url);
@@ -850,6 +855,10 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  m_reconnectTimer=new QTimer(this);m_reconnectTimer->setSingleShot(true);connect(m_reconnectTimer,&QTimer::timeout,this,[this]{const QString location=m_currentMediaLocation;const QUrl url(location);if((url.scheme()!=QStringLiteral("http")&&url.scheme()!=QStringLiteral("https"))||!url.path().toLower().endsWith(QStringLiteral(".m3u8"))){m_reconnectAttempts=0;return;}m_status->setText(tr("Reconnecting IPTV stream · attempt %1/3").arg(m_reconnectAttempts));const bool opened=m_media->open(location);if(!opened&&!m_reconnectTimer->isActive())scheduleNetworkReconnect(tr("The IPTV stream could not be reopened."));});
  m_status=new QLabel(tr("Native playback shell — awaiting media"),root);m_status->setObjectName(QStringLiteral("status"));layout->addWidget(m_status);m_fullscreenControls.append(m_status);m_status->setMouseTracking(true);m_status->installEventFilter(this);
  m_pages=new QStackedWidget(this);m_pages->setObjectName(QStringLiteral("nativePages"));m_pages->setAttribute(Qt::WA_StyledBackground,true);m_pages->addWidget(root);
+ {
+  QFile mainStage(QDir::current().filePath(QStringLiteral("main-constructor.txt")));
+  if(mainStage.open(QIODevice::Append|QIODevice::Text)){mainStage.write("root-added-to-pages\n");mainStage.close();}
+ }
   // Per-page fade effects are assigned only to non-video pages during navigation.
  m_mediaTagWatcher=new QFutureWatcher<QHash<QString,MediaTagReader::Tags>>(this);
  connect(m_mediaTagWatcher,&QFutureWatcher<QHash<QString,MediaTagReader::Tags>>::finished,this,[this]{
