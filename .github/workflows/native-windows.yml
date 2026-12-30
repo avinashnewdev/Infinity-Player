@@ -468,6 +468,10 @@ jobs:
           $startupStdout = Join-Path $env:RUNNER_TEMP "InfinityPlayer-startup.stdout.log"
           $startupStderr = Join-Path $env:RUNNER_TEMP "InfinityPlayer-startup.stderr.log"
           $env:QT_DEBUG_PLUGINS = "1"
+          $env:QT_PLUGIN_PATH = Join-Path $installDir "plugins"
+          $env:VLC_PLUGIN_PATH = Join-Path $installDir "vlc-plugins"
+          Write-Host "Qt platform plugins: $(@(Get-ChildItem (Join-Path $installDir "plugins/platforms") -Filter *.dll -ErrorAction SilentlyContinue).Count)"
+          Write-Host "VLC staged plugin DLLs: $(@(Get-ChildItem (Join-Path $installDir "vlc-plugins") -Filter *.dll -Recurse -ErrorAction SilentlyContinue).Count)"
           $process = Start-Process -FilePath $app -WorkingDirectory $installDir -PassThru -RedirectStandardOutput $startupStdout -RedirectStandardError $startupStderr
           Start-Sleep -Seconds 5
           $process.Refresh()
