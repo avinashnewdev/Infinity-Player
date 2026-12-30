@@ -1493,7 +1493,7 @@ void MainWindow::applyNativeTheme(){
 }
 void MainWindow::openMiniPlayer(){
  if(m_miniPlayer){m_miniPlayer->showNormal();m_miniPlayer->raise();m_miniPlayer->activateWindow();return;}
- auto *dialog=new QDialog(this,Qt::Tool|Qt::WindowStaysOnTopHint);m_miniPlayer=dialog;dialog->setWindowTitle(tr("Infinity Player · Mini Player"));dialog->resize(520,360);dialog->setMinimumSize(360,250);
+ const bool miniPlayerAlwaysOnTop=QSettings().value(QStringLiteral("window/miniPlayerAlwaysOnTop"),true).toBool();const Qt::WindowFlags miniPlayerFlags=Qt::Tool|(miniPlayerAlwaysOnTop?Qt::WindowStaysOnTopHint:Qt::WindowFlags());auto *dialog=new QDialog(this,miniPlayerFlags);m_miniPlayer=dialog;dialog->setWindowTitle(tr("Infinity Player · Mini Player"));dialog->resize(520,360);dialog->setMinimumSize(360,250);
  auto *layout=new QVBoxLayout(dialog);layout->setContentsMargins(10,10,10,10);layout->setSpacing(8);
  auto *heading=new QLabel(m_currentMediaLocation.isEmpty()?tr("Infinity Player"):QFileInfo(m_currentMediaLocation).fileName(),dialog);heading->setObjectName(QStringLiteral("brand"));layout->addWidget(heading);
  auto *surface=new QWidget(dialog);surface->setObjectName(QStringLiteral("videoSurface"));surface->setAttribute(Qt::WA_NativeWindow);surface->setMinimumHeight(160);layout->addWidget(surface,1);m_miniVideoSurface=surface;
@@ -1526,8 +1526,8 @@ void MainWindow::openMiniPlayer(){
  moreMenu->addSeparator();
  auto *equalizerAction=moreMenu->addAction(tr("Equalizer"));connect(equalizerAction,&QAction::triggered,this,[this]{openEqualizer();});
  auto *queueAction=moreMenu->addAction(tr("Show queue"));connect(queueAction,&QAction::triggered,this,[this]{if(m_playlistDock){m_playlistDock->show();m_playlistDock->raise();}showNormal();raise();activateWindow();});
- auto *pipAction=moreMenu->addAction(tr("Always on top (PiP)"));pipAction->setCheckable(true);pipAction->setChecked(true);
- connect(pipAction,&QAction::toggled,dialog,[dialog](bool enabled){dialog->setWindowFlag(Qt::WindowStaysOnTopHint,enabled);dialog->show();});
+ auto *pipAction=moreMenu->addAction(tr("Always on top"));pipAction->setCheckable(true);pipAction->setChecked(miniPlayerAlwaysOnTop);
+ connect(pipAction,&QAction::toggled,dialog,[this,dialog](bool enabled){QSettings().setValue(QStringLiteral("window/miniPlayerAlwaysOnTop"),enabled);dialog->setWindowFlag(Qt::WindowStaysOnTopHint,enabled);dialog->show();if(m_miniVideoSurface&&m_media)m_media->setVideoWindow(m_miniVideoSurface->winId());});
  miniVolumeRow->addWidget(moreControls);
  auto *returnButton=new QPushButton(tr("Return to main"),dialog);connect(returnButton,&QPushButton::clicked,dialog,[dialog]{dialog->close();});miniVolumeRow->addWidget(returnButton);layout->addLayout(miniVolumeRow);
  connect(dialog,&QDialog::finished,this,[this,dialog,miniVolume]{m_volumeSliders.removeAll(miniVolume);if(m_miniPlayer==dialog){m_miniPlayer=nullptr;m_miniVideoSurface=nullptr;}if(m_videoSurface&&m_media)m_media->setVideoWindow(m_videoSurface->winId());dialog->deleteLater();});
