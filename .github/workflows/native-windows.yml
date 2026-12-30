@@ -472,6 +472,11 @@ jobs:
           $env:VLC_PLUGIN_PATH = Join-Path $installDir "vlc-plugins"
           Write-Host "Qt platform plugins: $(@(Get-ChildItem (Join-Path $installDir "plugins/platforms") -Filter *.dll -ErrorAction SilentlyContinue).Count)"
           Write-Host "VLC staged plugin DLLs: $(@(Get-ChildItem (Join-Path $installDir "vlc-plugins") -Filter *.dll -Recurse -ErrorAction SilentlyContinue).Count)"
+          $startupCheck = Start-Process -FilePath $app -ArgumentList @("--startup-check") -WorkingDirectory $installDir -Wait -PassThru
+          $startupCheckMarker = Join-Path $installDir "startup-check.txt"
+          if (!(Test-Path $startupCheckMarker)) { throw "Startup diagnostic marker was not created (exit $($startupCheck.ExitCode))." }
+          Write-Host ("Startup diagnostic:" + [Environment]::NewLine + (Get-Content $startupCheckMarker -Raw))
+          if ($startupCheck.ExitCode -ne 0) { throw "Startup diagnostic failed (exit $($startupCheck.ExitCode))." }
           $process = Start-Process -FilePath $app -WorkingDirectory $installDir -PassThru -RedirectStandardOutput $startupStdout -RedirectStandardError $startupStderr
           Start-Sleep -Seconds 5
           $process.Refresh()

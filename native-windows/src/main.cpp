@@ -1,7 +1,9 @@
 #include "MainWindow.h"
+#include "MediaController.h"
 #include <QApplication>
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QIcon>
 int main(int argc, char *argv[])
 {
@@ -12,6 +14,18 @@ int main(int argc, char *argv[])
     QApplication::setApplicationName(QStringLiteral("Infinity Player"));
     QApplication::setOrganizationName(QStringLiteral("Avinash Jadhav"));
     app.setWindowIcon(QIcon(QStringLiteral(":/icons/infinity-player-logo.svg")));
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == QStringLiteral("--startup-check")) {
+        const QString marker = QDir::current().filePath(QStringLiteral("startup-check.txt"));
+        QFile stage(marker);
+        if (stage.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            stage.write("application-created\n");
+            stage.close();
+        }
+        MediaController media;
+        if (stage.open(QIODevice::Append | QIODevice::Text))
+            stage.write(media.isReady() ? "libvlc-ready\n" : "libvlc-failed\n");
+        return media.isReady() ? 0 : 2;
+    }
     MainWindow window;
     window.show();
     if (argc > 1) window.openFile(QString::fromLocal8Bit(argv[1]));
