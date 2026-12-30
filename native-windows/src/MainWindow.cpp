@@ -1778,6 +1778,7 @@ void MainWindow::applyMusicPreset(const QString &name){
  m_media->setEqualizerEnabled(true);QSettings().setValue(QStringLiteral("audio/equalizerEnabled"),true);QSettings().setValue(QStringLiteral("audio/defaultPreset"),name);
 }
 void MainWindow::savePlaybackResume(bool force){
+ if(m_eqTestSignalActive&&m_currentMediaLocation==m_eqTestSignalPath)return;
  if(m_currentMediaLocation.isEmpty()||!m_media)return;
  const qint64 now=QDateTime::currentMSecsSinceEpoch();
  if(!force&&now-m_lastResumeSaveMs<8000)return;
