@@ -1891,7 +1891,7 @@ void MainWindow::playDailyMix(){
 
 void MainWindow::openEqualizer(){
  QDialog dialog(this);dialog.setWindowTitle(tr("Audio Equalizer"));dialog.setMinimumWidth(500);
- auto *layout=new QVBoxLayout(&dialog);auto *enabled=new QCheckBox(tr("Enable equalizer"),&dialog);enabled->setChecked(QSettings().value("audio/equalizerEnabled",false).toBool());layout->addWidget(enabled);
+ auto *layout=new QVBoxLayout(&dialog);auto *bypass=new QCheckBox(tr("Bypass"),&dialog);bypass->setChecked(!QSettings().value("audio/equalizerEnabled",false).toBool());layout->addWidget(bypass);
 
  auto *preampRow=new QHBoxLayout;auto *preampName=new QLabel(tr("Preamp"),&dialog);preampName->setMinimumWidth(62);
  auto *preampSlider=new QSlider(Qt::Horizontal,&dialog);preampSlider->setRange(-20,20);preampSlider->setValue(QSettings().value(QStringLiteral("audio/eqPreamp"),0).toInt());
@@ -1913,7 +1913,7 @@ void MainWindow::openEqualizer(){
   row->addWidget(name);row->addWidget(slider,1);row->addWidget(value);layout->addLayout(row);sliders.append(slider);
  }
  curve->setEditCallback([sliders](int index,int value){if(index>=0&&index<sliders.size())sliders.at(index)->setValue(value);});
- m_media->setEqualizerEnabled(enabled->isChecked());connect(enabled,&QCheckBox::toggled,&dialog,[this](bool on){m_media->setEqualizerEnabled(on);QSettings().setValue("audio/equalizerEnabled",on);});
+ m_media->setEqualizerEnabled(!bypass->isChecked());connect(bypass,&QCheckBox::toggled,&dialog,[this](bool on){m_media->setEqualizerEnabled(!on);QSettings().setValue("audio/equalizerEnabled",!on);});
 
  QJsonObject customPresets;
  const QByteArray savedPresetsData=QSettings().value(QStringLiteral("audio/customEqPresets")).toByteArray();
@@ -1921,7 +1921,7 @@ void MainWindow::openEqualizer(){
  auto *presetRow=new QHBoxLayout;auto *presetLabel=new QLabel(tr("Saved custom presets"),&dialog);auto *presetBox=new QComboBox(&dialog);presetBox->addItem(tr("Select a preset…"),QString());presetRow->addWidget(presetLabel);presetRow->addWidget(presetBox,1);layout->addLayout(presetRow);
  auto refreshPresets=[&](){const QString previous=presetBox->currentData().toString();QSignalBlocker blocker(presetBox);presetBox->clear();presetBox->addItem(tr("Select a preset…"),QString());for(const QString &name:customPresets.keys())presetBox->addItem(name,name);const int index=presetBox->findData(previous);presetBox->setCurrentIndex(index>=0?index:0);};
  refreshPresets();
- connect(presetBox,qOverload<int>(&QComboBox::activated),&dialog,[presetBox,&customPresets,&sliders,preampSlider,enabled](int index){
+ connect(presetBox,qOverload<int>(&QComboBox::activated),&dialog,[presetBox,&customPresets,&sliders,preampSlider,bypass](int index){
   const QString name=presetBox->itemData(index).toString();if(name.isEmpty())return;const QJsonValue saved=customPresets.value(name);
   QJsonArray bands;int preamp=0;
   if(saved.isArray())bands=saved.toArray();
@@ -1929,7 +1929,7 @@ void MainWindow::openEqualizer(){
   else return;
   if(bands.size()!=sliders.size()||preamp < -20||preamp > 20)return;
   for(const QJsonValue &band:bands)if(!band.isDouble()||band.toInt() < -20||band.toInt() > 20)return;
-  preampSlider->setValue(preamp);enabled->setChecked(true);
+  preampSlider->setValue(preamp);bypass->setChecked(false);
   for(int i=0;i<sliders.size();++i)sliders.at(i)->setValue(bands.at(i).toInt());
   QSettings().setValue(QStringLiteral("audio/defaultPreset"),QStringLiteral("Custom"));
  });
