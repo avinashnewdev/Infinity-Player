@@ -1983,6 +1983,12 @@ void MainWindow::playEqualizerTestSignal(){
   });
  }
  m_eqTestSignalTimer->start();
+ const QString activeTestPath=m_eqTestSignalPath;
+ QTimer::singleShot(10000,this,[this,activeTestPath]{
+  if(!m_eqTestSignalActive||m_eqTestSignalPath!=activeTestPath)return;
+  cleanupEqualizerTestSignal(250);
+  if(m_status)m_status->setText(tr("Live Wave Test timed out and was stopped; main playback continues."));
+ });
  m_status->setText(tr("Live Wave Test · 20 reference frequencies · mixed alongside current playback"));
 }
 void MainWindow::openEqualizer(){
