@@ -212,11 +212,21 @@ jobs:
             }
             $safeName = $Name -replace '[^A-Za-z0-9_-]', '-'
             $log = Join-Path $env:RUNNER_TEMP ("vlc-" + $safeName + "-smoke.log")
-            $output = & $vlc --intf dummy --no-one-instance --play-and-exit --run-time=12 --vout dummy --aout dummy --avcodec-hw=none --verbose=2 $MediaPath 2>&1
-            $exitCode = $LASTEXITCODE
-            $output | Set-Content -LiteralPath $log -Encoding UTF8
-            if ($exitCode -ne 0) { throw "VLC failed $Name smoke playback (exit $exitCode). See $log" }
+            $stdoutLog = Join-Path $env:RUNNER_TEMP ("vlc-" + $safeName + "-stdout.log")
+            $stderrLog = Join-Path $env:RUNNER_TEMP ("vlc-" + $safeName + "-stderr.log")
+            $process = Start-Process -FilePath $vlc `
+              -ArgumentList @("--intf","dummy","--no-one-instance","--play-and-exit","--run-time=12","--vout","dummy","--aout","dummy","--avcodec-hw=none","--verbose=2",$MediaPath) `
+              -RedirectStandardOutput $stdoutLog -RedirectStandardError $stderrLog -Wait -PassThru
+            $exitCode = $process.ExitCode
+            $output = @(
+              if (Test-Path $stdoutLog) { Get-Content -LiteralPath $stdoutLog -Raw }
+              if (Test-Path $stderrLog) { Get-Content -LiteralPath $stderrLog -Raw }
+            )
             $logText = $output -join [Environment]::NewLine
+            $logText | Set-Content -LiteralPath $log -Encoding UTF8
+            Write-Host "VLC $Name smoke exit code: $exitCode"
+            if ($logText) { Write-Host $logText }
+            if ($exitCode -ne 0) { throw "VLC failed $Name smoke playback (exit $exitCode). See $log" }
             if ($logText -match '(?i)(no suitable decoder module|main decoder error|no suitable demux module|no demux module|cannot open decoder)') {
               throw "VLC reported a decoder/demux failure during $Name smoke playback. See $log"
             }
