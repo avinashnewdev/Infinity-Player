@@ -1893,7 +1893,7 @@ void MainWindow::playDailyMix(){
  appendAudio(m_library.libraryItems());
  if(candidates.isEmpty()){QMessageBox::information(this,tr("Daily Mix"),tr("Add a few audio tracks to your Library to create a Daily Mix."));return;}
  for(int i=candidates.size()-1;i>0;--i){const int j=QRandomGenerator::global()->bounded(i+1);candidates.swapItemsAt(i,j);}
- m_media->stop();m_playlistPaths.clear();m_playlistTitles.clear();m_playlistGroups.clear();m_playlistLogos.clear();m_playlistTvgIds.clear();m_playlist->clear();m_currentPlaylistRow=-1;
+ m_media->stop();if(m_eqTestSignalActive)cleanupEqualizerTestSignal(500);m_playlistPaths.clear();m_playlistTitles.clear();m_playlistGroups.clear();m_playlistLogos.clear();m_playlistTvgIds.clear();m_playlist->clear();m_currentPlaylistRow=-1;
  for(const QString &path:candidates)addPlaylistEntry(path,QFileInfo(path).fileName());
  savePlaylist();playPlaylistRow(0);showNowPlaying();m_playlistDock->show();m_status->setText(tr("Daily Mix · %1 tracks").arg(candidates.size()));
 }
@@ -2749,7 +2749,7 @@ void MainWindow::saveQueueAsNamedPlaylist(){
 }
 void MainWindow::loadNamedPlaylist(const QString &name,bool video){
  const QJsonArray entries=m_library.savedPlaylistEntries(name,video);if(entries.isEmpty()){QMessageBox::information(this,tr("Load playlist"),tr("This saved playlist is empty or unavailable."));return;}
- m_media->stop();m_playlistPaths.clear();m_playlistTitles.clear();m_playlistGroups.clear();m_playlistLogos.clear();m_playlistTvgIds.clear();m_playlist->clear();m_currentPlaylistRow=-1;
+ m_media->stop();if(m_eqTestSignalActive)cleanupEqualizerTestSignal(500);m_playlistPaths.clear();m_playlistTitles.clear();m_playlistGroups.clear();m_playlistLogos.clear();m_playlistTvgIds.clear();m_playlist->clear();m_currentPlaylistRow=-1;
  for(const QJsonValue &value:entries){if(value.isString()){const QString path=value.toString();addPlaylistEntry(path,QFileInfo(path).fileName());continue;}if(!value.isObject())continue;const QJsonObject entry=value.toObject();const QString path=entry.value(QStringLiteral("url")).toString();addPlaylistEntry(path,entry.value(QStringLiteral("title")).toString(),entry.value(QStringLiteral("group")).toString(),entry.value(QStringLiteral("logo")).toString(),entry.value(QStringLiteral("tvgId")).toString());}
  savePlaylist();showNowPlaying();m_playlistDock->show();for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();m_status->setText(tr("Loaded %1 playlist: %2").arg(video?tr("Video"):tr("Audio"),name));
 }
