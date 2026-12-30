@@ -127,12 +127,21 @@ public:
   m_values[index]=qBound(-20,value,20);
   update();
  }
+ void setEditCallback(std::function<void(int,int)> callback){m_editCallback=std::move(callback);}
 protected:
+ void mousePressEvent(QMouseEvent *event) override {
+  if(event->button()==Qt::LeftButton){editAt(event->position());event->accept();return;}
+  QWidget::mousePressEvent(event);
+ }
+ void mouseMoveEvent(QMouseEvent *event) override {
+  if(event->buttons()&Qt::LeftButton){editAt(event->position());event->accept();return;}
+  QWidget::mouseMoveEvent(event);
+ }
  void paintEvent(QPaintEvent *) override {
   QPainter painter(this);
   painter.setRenderHint(QPainter::Antialiasing,true);
   painter.fillRect(rect(),palette().color(QPalette::Base));
-  const QRectF plot=QRectF(rect()).adjusted(44,10,-12,-27);
+  const QRectF plot=plotRect();
   if(plot.width()<8||plot.height()<8)return;
   const QColor textColor=palette().color(QPalette::Text);
   const QColor gridColor=palette().color(QPalette::Mid);
@@ -181,7 +190,18 @@ protected:
   painter.drawText(QRectF(plot.right()-48,plot.bottom()+5,48,18),Qt::AlignRight|Qt::AlignVCenter,tr("High"));
  }
 private:
+ QRectF plotRect() const{return QRectF(rect()).adjusted(44,10,-12,-27);}
+ void editAt(const QPointF &position){
+  const QRectF plot=plotRect();
+  if(m_values.isEmpty()||plot.width()<=0.0||plot.height()<=0.0||!plot.contains(position))return;
+  const qreal horizontal=qBound<qreal>(0.0,(position.x()-plot.left())/plot.width(),1.0);
+  const int index=m_values.size()>1?qBound(0,qRound(horizontal*(m_values.size()-1)),m_values.size()-1):0;
+  const qreal vertical=qBound<qreal>(0.0,(position.y()-plot.top())/plot.height(),1.0);
+  const int value=qBound(-20,qRound(20.0-vertical*40.0),20);
+  if(m_editCallback)m_editCallback(index,value);else setBandValue(index,value);
+ }
  QVector<int> m_values;
+ std::function<void(int,int)> m_editCallback;
 };
 #include <QFutureWatcher>
 #include <QtConcurrent/QtConcurrentRun>
@@ -1870,6 +1890,7 @@ void MainWindow::openEqualizer(){
   connect(slider,&QSlider::valueChanged,&dialog,[this,i,value,curve](int v){value->setText(QString("%1 dB").arg(v));curve->setBandValue(i,v);m_media->setEqualizerBand(i,static_cast<float>(v));QSettings().setValue(QString("audio/eq/%1").arg(i),v);});
   row->addWidget(name);row->addWidget(slider,1);row->addWidget(value);layout->addLayout(row);sliders.append(slider);
  }
+ curve->setEditCallback([sliders](int index,int value){if(index>=0&&index<sliders.size())sliders.at(index)->setValue(value);});
  m_media->setEqualizerEnabled(enabled->isChecked());connect(enabled,&QCheckBox::toggled,&dialog,[this](bool on){m_media->setEqualizerEnabled(on);QSettings().setValue("audio/equalizerEnabled",on);});
 
  QJsonObject customPresets;
