@@ -26,6 +26,16 @@ int main(int argc, char *argv[])
             stage.write(media.isReady() ? "libvlc-ready\n" : "libvlc-failed\n");
         return media.isReady() ? 0 : 2;
     }
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == QStringLiteral("--main-check")) {
+        MainWindow window;
+        const QString marker = QDir::current().filePath(QStringLiteral("main-check.txt"));
+        QFile stage(marker);
+        if (stage.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            stage.write("main-window-constructed\n");
+            stage.close();
+        }
+        return 0;
+    }
     MainWindow window;
     window.show();
     if (argc > 1) window.openFile(QString::fromLocal8Bit(argv[1]));

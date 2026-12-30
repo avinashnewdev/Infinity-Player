@@ -477,6 +477,12 @@ jobs:
           if (!(Test-Path $startupCheckMarker)) { throw "Startup diagnostic marker was not created (exit $($startupCheck.ExitCode))." }
           Write-Host ("Startup diagnostic:" + [Environment]::NewLine + (Get-Content $startupCheckMarker -Raw))
           if ($startupCheck.ExitCode -ne 0) { throw "Startup diagnostic failed (exit $($startupCheck.ExitCode))." }
+          $mainCheck = Start-Process -FilePath $app -ArgumentList @("--main-check") -WorkingDirectory $installDir -Wait -PassThru
+          $mainCheckMarker = Join-Path $installDir "main-check.txt"
+          $mainConstructorMarker = Join-Path $installDir "main-constructor.txt"
+          if (Test-Path $mainConstructorMarker) { Write-Host ("MainWindow constructor:" + [Environment]::NewLine + (Get-Content $mainConstructorMarker -Raw)) }
+          if (!(Test-Path $mainCheckMarker)) { throw "MainWindow diagnostic marker was not created (exit $($mainCheck.ExitCode))." }
+          if ($mainCheck.ExitCode -ne 0) { throw "MainWindow diagnostic failed (exit $($mainCheck.ExitCode))." }
           $process = Start-Process -FilePath $app -WorkingDirectory $installDir -PassThru -RedirectStandardOutput $startupStdout -RedirectStandardError $startupStderr
           Start-Sleep -Seconds 5
           $process.Refresh()
