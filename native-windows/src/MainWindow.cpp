@@ -2282,7 +2282,7 @@ void MainWindow::importM3uText(const QByteArray &data,const QUrl &baseUrl,const 
  bool isHls=false;for(const QString &raw:lines)if(raw.trimmed().startsWith(QStringLiteral("#EXT-X-"),Qt::CaseInsensitive)){isHls=true;break;}
  auto append=[this](const QString &path,const QString &title,const QString &group,const QString &logo,const QString &tvgId){addPlaylistEntry(path,title,group,logo,tvgId);};
  if(isHls){append(baseUrl.toString(),sourceLabel,QString(),QString(),QString());savePlaylist();showNowPlaying();if(m_playlistDock)m_playlistDock->show();m_status->setText(tr("HLS manifest added: %1").arg(sourceLabel));return;}
- QString pendingTitle,pendingGroup,pendingLogo,pendingTvgId;int added=0;
+ QString pendingTitle,pendingGroup,pendingLogo,pendingTvgId;QJsonArray importedEntries;int added=0;
  for(const QString &raw:lines){if(added>=10000)break;const QString line=raw.trimmed();if(line.isEmpty())continue;if(line.startsWith(QStringLiteral("#EXTINF:"),Qt::CaseInsensitive)){const int comma=line.indexOf(',');const QString attributes=comma>=0?line.mid(8,comma-8):line.mid(8);pendingTitle=comma>=0?line.mid(comma+1).trimmed():QString();const QRegularExpression groupMatch(QStringLiteral("group-title=\"([^\"]*)\""),QRegularExpression::CaseInsensitiveOption);const QRegularExpression logoMatch(QStringLiteral("tvg-logo=\"([^\"]*)\""),QRegularExpression::CaseInsensitiveOption);const QRegularExpression tvgMatch(QStringLiteral("tvg-id=\"([^\"]*)\""),QRegularExpression::CaseInsensitiveOption);const auto gm=groupMatch.match(attributes);const auto lm=logoMatch.match(attributes);const auto tm=tvgMatch.match(attributes);pendingGroup=gm.hasMatch()?gm.captured(1).trimmed():QString();pendingLogo=lm.hasMatch()?lm.captured(1).trimmed():QString();pendingTvgId=tm.hasMatch()?tm.captured(1).trimmed():QString();continue;}if(line.startsWith(QStringLiteral("#EXTGRP:"),Qt::CaseInsensitive)){pendingGroup=line.mid(8).trimmed();continue;}if(line.startsWith('#'))continue;
   const QUrl candidate(line);const QString scheme=candidate.scheme().toLower();const bool drivePath=line.size()>2&&line.at(1)==QLatin1Char(':')&&(line.at(2)==QLatin1Char('\\')||line.at(2)==QLatin1Char('/'));
   QString resolved;
@@ -2291,9 +2291,41 @@ void MainWindow::importM3uText(const QByteArray &data,const QUrl &baseUrl,const 
   else if(drivePath)resolved=line;
   else if(baseUrl.isLocalFile())resolved=QDir(QFileInfo(baseUrl.toLocalFile()).absolutePath()).absoluteFilePath(line);
   else resolved=baseUrl.resolved(QUrl(line)).toString();
-  if(!m_playlistPaths.contains(resolved)){QString logo=pendingLogo;if(!logo.isEmpty()){const QUrl logoCandidate(logo);if(logoCandidate.scheme().isEmpty()){logo=baseUrl.isLocalFile()?QDir(QFileInfo(baseUrl.toLocalFile()).absolutePath()).absoluteFilePath(logo):baseUrl.resolved(QUrl(logo)).toString();}else if((logoCandidate.isLocalFile()&&!baseUrl.isLocalFile())||(logoCandidate.scheme()!=QStringLiteral("http")&&logoCandidate.scheme()!=QStringLiteral("https")&&!logoCandidate.isLocalFile())){logo.clear();}}append(resolved,pendingTitle,pendingGroup,logo,pendingTvgId);++added;}pendingTitle.clear();pendingGroup.clear();pendingLogo.clear();pendingTvgId.clear();
+  QString logo=pendingLogo;
+  if(!logo.isEmpty()){
+   const QUrl logoCandidate(logo);
+   if(logoCandidate.scheme().isEmpty())logo=baseUrl.isLocalFile()?QDir(QFileInfo(baseUrl.toLocalFile()).absolutePath()).absoluteFilePath(logo):baseUrl.resolved(QUrl(logo)).toString();
+   else if((logoCandidate.isLocalFile()&&!baseUrl.isLocalFile())||(logoCandidate.scheme()!=QStringLiteral("http")&&logoCandidate.scheme()!=QStringLiteral("https")&&!logoCandidate.isLocalFile()))logo.clear();
+  }
+  if(!resolved.trimmed().isEmpty()){
+   QJsonObject savedEntry;savedEntry.insert(QStringLiteral("url"),resolved);savedEntry.insert(QStringLiteral("title"),pendingTitle);savedEntry.insert(QStringLiteral("group"),pendingGroup);savedEntry.insert(QStringLiteral("logo"),logo);savedEntry.insert(QStringLiteral("tvgId"),pendingTvgId);importedEntries.append(savedEntry);
+   if(!m_playlistPaths.contains(resolved)){append(resolved,pendingTitle,pendingGroup,logo,pendingTvgId);++added;}
+  }
+  pendingTitle.clear();pendingGroup.clear();pendingLogo.clear();pendingTvgId.clear();
  }
- savePlaylist();showNowPlaying();if(m_playlistDock)m_playlistDock->show();m_status->setText(tr("%1 channel/media entries imported from %2").arg(added).arg(sourceLabel));
+ QString safeSourceLabel=sourceLabel.trimmed();
+ if(safeSourceLabel.isEmpty())safeSourceLabel=QStringLiteral("Playlist");
+ QString safePlaylistLabel;
+ for(const QChar character:safeSourceLabel){
+  if(character.category()==QChar::Other_Control)continue;
+  safePlaylistLabel.append(character==QLatin1Char('/')||character==QLatin1Char('\\')?QLatin1Char('-'):character);
+ }
+ safePlaylistLabel=safePlaylistLabel.trimmed();
+ if(safePlaylistLabel.isEmpty())safePlaylistLabel=QStringLiteral("Playlist");
+ const QString playlistBaseName=QStringLiteral("IPTV - ")+safePlaylistLabel.left(57);
+ QString savedPlaylistName=playlistBaseName;
+ const QStringList existingVideoPlaylists=m_library.savedPlaylistNames(true);
+ auto playlistNameExists=[&existingVideoPlaylists](const QString &candidate){
+  return std::any_of(existingVideoPlaylists.cbegin(),existingVideoPlaylists.cend(),[&candidate](const QString &existing){return existing.compare(candidate,Qt::CaseInsensitive)==0;});
+ };
+ for(int suffix=2;playlistNameExists(savedPlaylistName);++suffix){
+  const QString tail=QStringLiteral(" (%1)").arg(suffix);
+  savedPlaylistName=playlistBaseName.left(64-tail.size())+tail;
+ }
+ const bool saved=!importedEntries.isEmpty()&&m_library.saveNamedPlaylist(savedPlaylistName,true,importedEntries);
+ savePlaylist();showNowPlaying();if(m_playlistDock)m_playlistDock->show();
+ if(saved){for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();m_status->setText(tr("%1 new queue entry(s); imported %2 channel(s) from %3 and saved as “%4” under Playlists > Video.").arg(added).arg(importedEntries.size()).arg(sourceLabel,savedPlaylistName));}
+ else m_status->setText(tr("%1 channel/media entries imported from %2; the named IPTV playlist could not be saved.").arg(added).arg(sourceLabel));
 }
 void MainWindow::importXmltvEpg(){
  const QString path=QFileDialog::getOpenFileName(this,tr("Import XMLTV EPG"),QString(),tr("XMLTV guide (*.xml *.xmltv);;All files (*)"));
