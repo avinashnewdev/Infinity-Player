@@ -1177,6 +1177,8 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
    ++exported;
   }
   if(exported==0){file.cancelWriting();QMessageBox::information(this,tr("Export selected IPTV items"),tr("No valid queue entries were selected."));return;}
+  stream.flush();
+  if(stream.status()!=QTextStream::Ok){file.cancelWriting();QMessageBox::warning(this,tr("Export selected IPTV items"),tr("Could not write the selected playlist data."));return;}
   if(!file.commit()){QMessageBox::warning(this,tr("Export selected IPTV items"),tr("Could not finish writing the playlist."));return;}
   m_status->setText(tr("Exported %1 selected IPTV item(s): %2").arg(exported).arg(path));
  });
