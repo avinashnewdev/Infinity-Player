@@ -1133,10 +1133,10 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  auto *iptvActions=new QHBoxLayout;iptvActions->setObjectName(QStringLiteral("iptvActionLayout"));
  auto *iptvImport=new QPushButton(tr("Import M3U file"),iptvPage);auto *iptvUrl=new QLineEdit(iptvPage);iptvUrl->setObjectName(QStringLiteral("iptvPlaylistUrl"));iptvUrl->setClearButtonEnabled(true);iptvUrl->setPlaceholderText(tr("https://server.example/live/playlist.m3u8"));auto *iptvFetch=new QPushButton(tr("Import URL"),iptvPage);auto *iptvOpen=new QPushButton(tr("Play URL"),iptvPage);
  iptvActions->addWidget(iptvImport);iptvActions->addWidget(iptvUrl,1);iptvActions->addWidget(iptvFetch);iptvActions->addWidget(iptvOpen);iptvCardLayout->addLayout(iptvActions);
- auto *iptvChannelHeader=new QHBoxLayout;auto *iptvChannelTitle=new QLabel(tr("Channels in current queue"),iptvPage);iptvChannelTitle->setObjectName(QStringLiteral("homeSectionTitle"));auto *iptvChannelCount=new QLabel(iptvPage);iptvChannelCount->setObjectName(QStringLiteral("mediaResultsSummary"));iptvChannelHeader->addWidget(iptvChannelTitle);iptvChannelHeader->addStretch();iptvChannelHeader->addWidget(iptvChannelCount);iptvCardLayout->addLayout(iptvChannelHeader);
+ auto *iptvChannelHeader=new QHBoxLayout;auto *iptvChannelTitle=new QLabel(tr("Channels in current queue"),iptvPage);iptvChannelTitle->setObjectName(QStringLiteral("homeSectionTitle"));auto *iptvChannelCount=new QLabel(iptvPage);iptvChannelCount->setObjectName(QStringLiteral("mediaResultsSummary"));iptvChannelHeader->addWidget(iptvChannelTitle);iptvChannelHeader->addStretch();iptvChannelHeader->addWidget(iptvChannelCount);auto *iptvExportSelected=new QPushButton(tr("Export selected"),iptvPage);iptvExportSelected->setObjectName(QStringLiteral("iptvExportSelected"));iptvChannelHeader->addWidget(iptvExportSelected);iptvCardLayout->addLayout(iptvChannelHeader);
  auto *iptvChannelSearch=new QLineEdit(iptvPage);iptvChannelSearch->setObjectName(QStringLiteral("iptvChannelSearch"));iptvChannelSearch->setClearButtonEnabled(true);iptvChannelSearch->setPlaceholderText(tr("Search channels and playlist entries…"));iptvCardLayout->addWidget(iptvChannelSearch);
  auto *iptvChannelProxy=new QSortFilterProxyModel(iptvPage);iptvChannelProxy->setSourceModel(m_playlist->model());iptvChannelProxy->setFilterKeyColumn(0);iptvChannelProxy->setFilterRole(Qt::DisplayRole);iptvChannelProxy->setFilterCaseSensitivity(Qt::CaseInsensitive);iptvChannelProxy->setDynamicSortFilter(true);
- auto *iptvChannelView=new QListView(iptvPage);iptvChannelView->setObjectName(QStringLiteral("iptvChannelBrowser"));iptvChannelView->setModel(iptvChannelProxy);iptvChannelView->setAlternatingRowColors(true);iptvChannelView->setIconSize(QSize(64,44));iptvChannelView->setMinimumHeight(220);iptvChannelView->setSelectionMode(QAbstractItemView::SingleSelection);iptvChannelView->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);iptvCardLayout->addWidget(iptvChannelView,1);
+ auto *iptvChannelView=new QListView(iptvPage);iptvChannelView->setObjectName(QStringLiteral("iptvChannelBrowser"));iptvChannelView->setModel(iptvChannelProxy);iptvChannelView->setAlternatingRowColors(true);iptvChannelView->setIconSize(QSize(64,44));iptvChannelView->setMinimumHeight(220);iptvChannelView->setSelectionMode(QAbstractItemView::ExtendedSelection);iptvChannelView->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);iptvCardLayout->addWidget(iptvChannelView,1);
  auto updateIptvChannelCount=[iptvChannelProxy,iptvChannelCount]{iptvChannelCount->setText(QObject::tr("%1 channel(s)").arg(iptvChannelProxy->rowCount()));};
  connect(iptvChannelSearch,&QLineEdit::textChanged,iptvChannelProxy,&QSortFilterProxyModel::setFilterFixedString);
  connect(iptvChannelSearch,&QLineEdit::textChanged,this,[updateIptvChannelCount](const QString&){updateIptvChannelCount();});
@@ -1145,6 +1145,41 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  connect(m_playlist->model(),&QAbstractItemModel::modelReset,this,updateIptvChannelCount);updateIptvChannelCount();
  connect(iptvChannelView,&QListView::clicked,this,[this,iptvChannelProxy](const QModelIndex &proxyIndex){const QModelIndex sourceIndex=iptvChannelProxy->mapToSource(proxyIndex);if(sourceIndex.isValid())m_playlist->setCurrentRow(sourceIndex.row());});
  connect(iptvChannelView,&QListView::doubleClicked,this,[this,iptvChannelProxy](const QModelIndex &proxyIndex){const QModelIndex sourceIndex=iptvChannelProxy->mapToSource(proxyIndex);if(sourceIndex.isValid())playPlaylistRow(sourceIndex.row());});
+ connect(iptvExportSelected,&QPushButton::clicked,this,[this,iptvChannelProxy,iptvChannelView]{
+  const QModelIndexList selectedRows=iptvChannelView->selectionModel()->selectedRows();
+  if(selectedRows.isEmpty()){QMessageBox::information(this,tr("Export selected IPTV items"),tr("Select one or more channels to export."));return;}
+  const QString path=QFileDialog::getSaveFileName(this,tr("Export selected IPTV items"),QStringLiteral("Infinity-Selected-Channels.m3u"),tr("M3U playlist (*.m3u);;M3U8 playlist (*.m3u8)"));
+  if(path.isEmpty())return;
+  QSaveFile file(path);
+  if(!file.open(QIODevice::WriteOnly|QIODevice::Text)){QMessageBox::warning(this,tr("Export selected IPTV items"),tr("Could not write the selected file."));return;}
+  QTextStream stream(&file);
+  stream << "#EXTM3U\n";
+  QSet<int> exportedRows;
+  auto cleanAttribute=[](QString value){value.remove(QLatin1Char('"'));value.replace(QLatin1Char('\r'),QLatin1Char(' '));value.replace(QLatin1Char('\n'),QLatin1Char(' '));return value;};
+  int exported=0;
+  for(const QModelIndex &proxyIndex:selectedRows){
+   const QModelIndex sourceIndex=iptvChannelProxy->mapToSource(proxyIndex);
+   const int row=sourceIndex.row();
+   if(!sourceIndex.isValid()||row<0||row>=m_playlistPaths.size()||exportedRows.contains(row))continue;
+   exportedRows.insert(row);
+   QString title=row<m_playlistTitles.size()?m_playlistTitles.at(row):QString();
+   if(title.isEmpty())title=QFileInfo(m_playlistPaths.at(row)).fileName();
+   QString group=row<m_playlistGroups.size()?m_playlistGroups.at(row):QString();
+   QString logo=row<m_playlistLogos.size()?m_playlistLogos.at(row):QString();
+   QString tvgId=row<m_playlistTvgIds.size()?m_playlistTvgIds.at(row):QString();
+   title=cleanAttribute(title);group=cleanAttribute(group);logo=cleanAttribute(logo);tvgId=cleanAttribute(tvgId);
+   QString url=m_playlistPaths.at(row);url.remove(QLatin1Char('\r'));url.remove(QLatin1Char('\n'));
+   stream << "#EXTINF:-1";
+   if(!group.isEmpty())stream << " group-title=\"" << group << '"';
+   if(!logo.isEmpty())stream << " tvg-logo=\"" << logo << '"';
+   if(!tvgId.isEmpty())stream << " tvg-id=\"" << tvgId << '"';
+   stream << ',' << title << '\n' << url << '\n';
+   ++exported;
+  }
+  if(exported==0){file.cancelWriting();QMessageBox::information(this,tr("Export selected IPTV items"),tr("No valid queue entries were selected."));return;}
+  if(!file.commit()){QMessageBox::warning(this,tr("Export selected IPTV items"),tr("Could not finish writing the playlist."));return;}
+  m_status->setText(tr("Exported %1 selected IPTV item(s): %2").arg(exported).arg(path));
+ });
  iptvCardLayout->addWidget(new QLabel(tr("Channel actions use the shared Now Playing queue. The EPG panel below imports local or remote XMLTV guides."),iptvPage));iptvLayout->addWidget(iptvCard,1);
  auto *epgCard=new QFrame(iptvPage);epgCard->setObjectName(QStringLiteral("epgImportCard"));auto *epgLayout=new QVBoxLayout(epgCard);epgLayout->setContentsMargins(16,12,16,12);epgLayout->setSpacing(8);
  auto *epgTitle=new QLabel(tr("TV Guide · XMLTV / EPG"),epgCard);epgTitle->setObjectName(QStringLiteral("homeSectionTitle"));epgLayout->addWidget(epgTitle);
