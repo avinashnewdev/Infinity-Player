@@ -113,6 +113,76 @@
 #include <QMap>
 #include <QRandomGenerator>
 #include <QSet>
+
+class EqualizerCurveWidget final : public QWidget {
+public:
+ explicit EqualizerCurveWidget(QWidget *parent=nullptr):QWidget(parent){
+  setMinimumHeight(150);
+  setMaximumHeight(180);
+  setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
+ }
+ void setBandValues(const QVector<int> &values){m_values=values;update();}
+ void setBandValue(int index,int value){
+  if(index<0||index>=m_values.size())return;
+  m_values[index]=qBound(-20,value,20);
+  update();
+ }
+protected:
+ void paintEvent(QPaintEvent *) override {
+  QPainter painter(this);
+  painter.setRenderHint(QPainter::Antialiasing,true);
+  painter.fillRect(rect(),palette().color(QPalette::Base));
+  const QRectF plot=QRectF(rect()).adjusted(44,10,-12,-27);
+  if(plot.width()<8||plot.height()<8)return;
+  const QColor textColor=palette().color(QPalette::Text);
+  const QColor gridColor=palette().color(QPalette::Mid);
+  const QColor accent=palette().color(QPalette::Highlight);
+  for(const int db:{20,10,0,-10,-20}){
+   const qreal y=plot.top()+(20.0-db)/40.0*plot.height();
+   painter.setPen(QPen(gridColor,db==0?1.2:0.8,db==0?Qt::SolidLine:Qt::DotLine));
+   painter.drawLine(QPointF(plot.left(),y),QPointF(plot.right(),y));
+   painter.setPen(textColor);
+   painter.drawText(QRectF(2,y-8,36,16),Qt::AlignRight|Qt::AlignVCenter,QStringLiteral("%1 dB").arg(db));
+  }
+  if(m_values.isEmpty()){
+   painter.setPen(textColor);
+   painter.drawText(plot,Qt::AlignCenter,tr("No equalizer bands available"));
+   return;
+  }
+  QPainterPath response;
+  for(int i=0;i<m_values.size();++i){
+   const qreal ratio=m_values.size()>1?static_cast<qreal>(i)/(m_values.size()-1):0.5;
+   const qreal x=plot.left()+ratio*plot.width();
+   const qreal y=plot.top()+(20.0-qBound(-20,m_values.at(i),20))/40.0*plot.height();
+   if(i==0)response.moveTo(x,y);else response.lineTo(x,y);
+  }
+  QPainterPath fillPath=response;
+  const qreal firstX=plot.left();
+  const qreal lastX=plot.left()+(m_values.size()>1?plot.width():plot.width()*0.5);
+  fillPath.lineTo(lastX,plot.bottom());
+  fillPath.lineTo(firstX,plot.bottom());
+  fillPath.closeSubpath();
+  QLinearGradient fill(plot.topLeft(),plot.bottomLeft());
+  fill.setColorAt(0,QColor(accent.red(),accent.green(),accent.blue(),72));
+  fill.setColorAt(1,QColor(accent.red(),accent.green(),accent.blue(),8));
+  painter.fillPath(fillPath,fill);
+  painter.setPen(QPen(accent,2.2,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+  painter.drawPath(response);
+  painter.setBrush(accent);
+  painter.setPen(QPen(palette().color(QPalette::Base),1.0));
+  for(int i=0;i<m_values.size();++i){
+   const qreal ratio=m_values.size()>1?static_cast<qreal>(i)/(m_values.size()-1):0.5;
+   const qreal x=plot.left()+ratio*plot.width();
+   const qreal y=plot.top()+(20.0-qBound(-20,m_values.at(i),20))/40.0*plot.height();
+   painter.drawEllipse(QPointF(x,y),3.4,3.4);
+  }
+  painter.setPen(textColor);
+  painter.drawText(QRectF(plot.left(),plot.bottom()+5,48,18),Qt::AlignLeft|Qt::AlignVCenter,tr("Low"));
+  painter.drawText(QRectF(plot.right()-48,plot.bottom()+5,48,18),Qt::AlignRight|Qt::AlignVCenter,tr("High"));
+ }
+private:
+ QVector<int> m_values;
+};
 #include <QFutureWatcher>
 #include <QtConcurrent/QtConcurrentRun>
 #include <atomic>
@@ -1788,13 +1858,16 @@ void MainWindow::openEqualizer(){
  connect(preampSlider,&QSlider::valueChanged,&dialog,[this,preampValue](int value){preampValue->setText(QStringLiteral("%1 dB").arg(value));m_media->setEqualizerPreamp(static_cast<float>(value));QSettings().setValue(QStringLiteral("audio/eqPreamp"),value);});
  preampRow->addWidget(preampName);preampRow->addWidget(preampSlider,1);preampRow->addWidget(preampValue);layout->addLayout(preampRow);
 
- const int count=m_media->equalizerBandCount();QVector<QSlider*> sliders;
+ const int count=m_media->equalizerBandCount();QVector<int> initialBands;initialBands.reserve(count);
+ for(int i=0;i<count;++i)initialBands.append(qBound(-20,QSettings().value(QString("audio/eq/%1").arg(i),0).toInt(),20));
+ auto *curve=new EqualizerCurveWidget(&dialog);curve->setObjectName(QStringLiteral("equalizerResponseCurve"));curve->setBandValues(initialBands);layout->addWidget(curve);
+ QVector<QSlider*> sliders;
  for(int i=0;i<count;++i){
   auto *row=new QHBoxLayout;auto *name=new QLabel(MediaController::equalizerBandName(i),&dialog);name->setMinimumWidth(62);
-  auto *slider=new QSlider(Qt::Horizontal,&dialog);slider->setRange(-20,20);slider->setValue(QSettings().value(QString("audio/eq/%1").arg(i),0).toInt());
+  auto *slider=new QSlider(Qt::Horizontal,&dialog);slider->setRange(-20,20);slider->setValue(initialBands.value(i,0));
   auto *value=new QLabel(QString("%1 dB").arg(slider->value()),&dialog);value->setMinimumWidth(52);
   m_media->setEqualizerBand(i,static_cast<float>(slider->value()));
-  connect(slider,&QSlider::valueChanged,&dialog,[this,i,value](int v){value->setText(QString("%1 dB").arg(v));m_media->setEqualizerBand(i,static_cast<float>(v));QSettings().setValue(QString("audio/eq/%1").arg(i),v);});
+  connect(slider,&QSlider::valueChanged,&dialog,[this,i,value,curve](int v){value->setText(QString("%1 dB").arg(v));curve->setBandValue(i,v);m_media->setEqualizerBand(i,static_cast<float>(v));QSettings().setValue(QString("audio/eq/%1").arg(i),v);});
   row->addWidget(name);row->addWidget(slider,1);row->addWidget(value);layout->addLayout(row);sliders.append(slider);
  }
  m_media->setEqualizerEnabled(enabled->isChecked());connect(enabled,&QCheckBox::toggled,&dialog,[this](bool on){m_media->setEqualizerEnabled(on);QSettings().setValue("audio/equalizerEnabled",on);});
