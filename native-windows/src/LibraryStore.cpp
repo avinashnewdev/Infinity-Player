@@ -28,6 +28,13 @@ static bool isValidProfileName(const QString &name);
 static QString matchingProfileName(const QString &name, const QStringList &names);
 
 LibraryStore::LibraryStore() {
+    {
+        QFile stage(QDir::current().filePath(QStringLiteral("library-store-constructor.txt")));
+        if (stage.open(QIODevice::Append|QIODevice::Text)) {
+            stage.write("library-store-start\n");
+            stage.close();
+        }
+    }
     if (profiles().isEmpty()) {
         QSettings settings;
         settings.setValue("profiles/names", QStringList{QStringLiteral("Default")});
@@ -39,6 +46,13 @@ LibraryStore::LibraryStore() {
     if (activeProfile() == QStringLiteral("Default") && !QFileInfo::exists(profileFile) && QFileInfo::exists(legacy)) {
         QDir().mkpath(QFileInfo(profileFile).absolutePath());
         QFile::copy(legacy, profileFile);
+    }
+    {
+        QFile stage(QDir::current().filePath(QStringLiteral("library-store-constructor.txt")));
+        if (stage.open(QIODevice::Append|QIODevice::Text)) {
+            stage.write("library-store-end\n");
+            stage.close();
+        }
     }
 }
 static QString profileDirectoryKey(const QString &name) {

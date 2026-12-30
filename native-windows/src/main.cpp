@@ -27,6 +27,12 @@ int main(int argc, char *argv[])
         return media.isReady() ? 0 : 2;
     }
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == QStringLiteral("--main-check")) {
+        const QString beforeMarker = QDir::current().filePath(QStringLiteral("main-check-before.txt"));
+        QFile before(beforeMarker);
+        if (before.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            before.write("before-main-window\n");
+            before.close();
+        }
         MainWindow window;
         const QString marker = QDir::current().filePath(QStringLiteral("main-check.txt"));
         QFile stage(marker);

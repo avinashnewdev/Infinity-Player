@@ -479,7 +479,11 @@ jobs:
           if ($startupCheck.ExitCode -ne 0) { throw "Startup diagnostic failed (exit $($startupCheck.ExitCode))." }
           $mainCheck = Start-Process -FilePath $app -ArgumentList @("--main-check") -WorkingDirectory $installDir -Wait -PassThru
           $mainCheckMarker = Join-Path $installDir "main-check.txt"
+          $mainCheckBeforeMarker = Join-Path $installDir "main-check-before.txt"
+          $libraryStoreMarker = Join-Path $installDir "library-store-constructor.txt"
           $mainConstructorMarker = Join-Path $installDir "main-constructor.txt"
+          if (Test-Path $mainCheckBeforeMarker) { Write-Host ("MainWindow before construction:" + [Environment]::NewLine + (Get-Content $mainCheckBeforeMarker -Raw)) }
+          if (Test-Path $libraryStoreMarker) { Write-Host ("LibraryStore constructor:" + [Environment]::NewLine + (Get-Content $libraryStoreMarker -Raw)) }
           if (Test-Path $mainConstructorMarker) { Write-Host ("MainWindow constructor:" + [Environment]::NewLine + (Get-Content $mainConstructorMarker -Raw)) }
           if (!(Test-Path $mainCheckMarker)) { throw "MainWindow diagnostic marker was not created (exit $($mainCheck.ExitCode))." }
           if ($mainCheck.ExitCode -ne 0) { throw "MainWindow diagnostic failed (exit $($mainCheck.ExitCode))." }
