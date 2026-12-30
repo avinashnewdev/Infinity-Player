@@ -71,6 +71,8 @@
 #include <QRegularExpression>
 #include <QCryptographicHash>
 #include <QSaveFile>
+#include <QDataStream>
+#include <QUuid>
 #include <QTextStream>
 #include <QSettings>
 #include <QSlider>
@@ -1302,7 +1304,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  m_bottomSeek=new WaveSeekSlider(Qt::Horizontal,transport);m_bottomSeek->setMotionMode(QSettings().value(QStringLiteral("appearance/motion"),QStringLiteral("full")).toString());m_bottomSeek->setRange(0,1000);m_bottomSeek->setMinimumWidth(120);m_bottomSeek->setMaximumWidth(360);transport->addWidget(m_bottomSeek);
  m_bottomTime=new QLabel(QStringLiteral("00:00 / 00:00"),transport);transport->addWidget(m_bottomTime);
  auto *barVolume=new QSlider(Qt::Horizontal,transport);barVolume->setRange(0,100);barVolume->setValue(m_currentVolume);barVolume->setMaximumWidth(100);transport->addWidget(barVolume);m_volumeSliders.append(barVolume);setMasterVolume(barVolume->value());
- connect(barPrevious,&QPushButton::clicked,this,&MainWindow::playPreviousPlaylistItem);connect(barPlay,&QPushButton::clicked,this,[this]{if(m_media->isPlaying())m_media->pause();else m_media->play();});connect(barStop,&QPushButton::clicked,this,[this]{m_reconnectSuppressed=true;if(m_reconnectTimer)m_reconnectTimer->stop();m_reconnectAttempts=3;m_media->stop();});connect(barNext,&QPushButton::clicked,this,&MainWindow::playNextPlaylistItem);connect(barVolume,&QSlider::valueChanged,this,&MainWindow::setMasterVolume);
+ connect(barPrevious,&QPushButton::clicked,this,&MainWindow::playPreviousPlaylistItem);connect(barPlay,&QPushButton::clicked,this,[this]{if(m_media->isPlaying())m_media->pause();else m_media->play();});connect(barStop,&QPushButton::clicked,this,[this]{m_reconnectSuppressed=true;if(m_reconnectTimer)m_reconnectTimer->stop();m_reconnectAttempts=3;m_media->stop();if(m_eqTestSignalActive)cleanupEqualizerTestSignal(500);});connect(barNext,&QPushButton::clicked,this,&MainWindow::playNextPlaylistItem);connect(barVolume,&QSlider::valueChanged,this,&MainWindow::setMasterVolume);
  connect(m_bottomSeek,&QSlider::sliderPressed,this,[this]{m_bottomSeeking=true;});connect(m_bottomSeek,&QSlider::sliderReleased,this,[this]{if(m_media->duration()>0)m_media->seek(m_media->duration()*m_bottomSeek->value()/1000);m_bottomSeeking=false;});
  m_fullscreenControls.append(transport);transport->setMouseTracking(true);transport->installEventFilter(this);for(QWidget *child:transport->findChildren<QWidget*>()){child->setMouseTracking(true);child->installEventFilter(this);}
  auto *navigationDock=new QDockWidget(tr("Infinity Player"),this);m_navigationDock=navigationDock;navigationDock->setObjectName(QStringLiteral("navigationDock"));navigationDock->setAllowedAreas(Qt::LeftDockWidgetArea|Qt::RightDockWidgetArea);navigationDock->setMinimumWidth(220);navigationDock->setMaximumWidth(280);auto *navigation=new QListWidget(navigationDock);m_navigation=navigation;navigation->addItem(tr("Home"));navigation->addItem(tr("Search"));navigation->addItem(tr("Audio"));navigation->addItem(tr("Video"));navigation->addItem(tr("Playlists"));navigation->addItem(tr("Now Playing"));navigation->addItem(tr("Library"));navigation->addItem(tr("History"));navigation->addItem(tr("Favourites"));navigation->addItem(tr("Equalizer"));navigation->addItem(tr("Settings"));navigation->addItem(tr("Music Settings"));navigation->addItem(tr("IPTV"));navigation->addItem(tr("Online Video"));
@@ -1326,9 +1328,9 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  connect(m_playlist,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)playPlaylistRow(m_playlist->row(item));});m_playlist->setContextMenuPolicy(Qt::CustomContextMenu);connect(m_playlist,&QListWidget::customContextMenuRequested,this,[this](const QPoint &position){auto *item=m_playlist->itemAt(position);if(!item)return;QMenu menu(m_playlist);QAction *edit=menu.addAction(tr("Edit channel metadata"));QAction *remove=menu.addAction(tr("Remove from playlist"));QAction *chosen=menu.exec(m_playlist->viewport()->mapToGlobal(position));const int row=m_playlist->row(item);if(chosen==remove){m_playlist->setCurrentItem(item);removePlaylistItem();return;}if(chosen!=edit||row<0||row>=m_playlistPaths.size())return;QDialog editor(this);editor.setWindowTitle(tr("Edit playlist entry"));editor.resize(480,260);auto *form=new QFormLayout(&editor);auto *title=new QLineEdit(item->data(Qt::UserRole+2).toString(),&editor);auto *group=new QLineEdit(item->data(Qt::UserRole+3).toString(),&editor);auto *tvgId=new QLineEdit(item->data(Qt::UserRole+4).toString(),&editor);auto *logo=new QLineEdit(item->data(Qt::UserRole+1).toString(),&editor);form->addRow(tr("Channel / media name"),title);form->addRow(tr("Group"),group);form->addRow(tr("TVG ID (XMLTV match)"),tvgId);form->addRow(tr("Logo URL or local path"),logo);auto *buttons=new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel,&editor);form->addRow(buttons);connect(buttons,&QDialogButtonBox::accepted,&editor,&QDialog::accept);connect(buttons,&QDialogButtonBox::rejected,&editor,&QDialog::reject);if(editor.exec()!=QDialog::Accepted)return;const QString logoValue=logo->text().trimmed();if(!logoValue.isEmpty()){const QUrl logoUrl(logoValue);if(!logoUrl.isValid()||(!logoUrl.isLocalFile()&&logoUrl.scheme()!=QStringLiteral("http")&&logoUrl.scheme()!=QStringLiteral("https")&&QFileInfo(logoValue).isRelative())){QMessageBox::warning(this,tr("Playlist metadata"),tr("Logo must be an HTTP(S) URL or a local file path."));return;}}m_playlistTitles[row]=title->text().trimmed();m_playlistGroups[row]=group->text().trimmed();m_playlistTvgIds[row]=tvgId->text().trimmed();m_playlistLogos[row]=logoValue;item->setData(Qt::UserRole+2,m_playlistTitles.at(row));item->setData(Qt::UserRole+3,m_playlistGroups.at(row));item->setData(Qt::UserRole+4,m_playlistTvgIds.at(row));item->setData(Qt::UserRole+1,m_playlistLogos.at(row));const QStringList paths=m_playlistPaths,titles=m_playlistTitles,groups=m_playlistGroups,logos=m_playlistLogos,tvgIds=m_playlistTvgIds;const QString playing=m_currentMediaLocation;m_playlist->clear();m_playlistPaths.clear();m_playlistTitles.clear();m_playlistGroups.clear();m_playlistLogos.clear();m_playlistTvgIds.clear();for(int index=0;index<paths.size();++index)addPlaylistEntry(paths.at(index),titles.value(index),groups.value(index),logos.value(index),tvgIds.value(index));m_currentPlaylistRow=m_playlistPaths.indexOf(playing);savePlaylist();});playlistLayout->addWidget(m_playlist);
  m_playlistDock->setWidget(playlistPanel);addDockWidget(Qt::RightDockWidgetArea,m_playlistDock);resizeDocks({navigationDock,m_playlistDock},{250,320},Qt::Horizontal);const QByteArray dockState=windowSettings.value("window/dockState").toByteArray();if(!dockState.isEmpty())restoreState(dockState);else m_playlistDock->hide();loadPlaylist();applyNativeTheme();
  connect(m_media,&MediaController::tracksChanged,this,&MainWindow::refreshTrackMenus);
- connect(m_media,&MediaController::playbackStarted,this,[this]{if(m_media)m_media->setVideoBrightness(m_videoBrightness);if(m_currentPlaybackCounted||m_currentMediaLocation.trimmed().isEmpty()||!m_media||!m_media->isPlaying())return;m_currentPlaybackCounted=true;m_library.recordPlayback(m_currentMediaLocation);for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();});
+ connect(m_media,&MediaController::playbackStarted,this,[this]{if(m_media)m_media->setVideoBrightness(m_videoBrightness);if(m_eqTestSignalActive&&m_currentMediaLocation==m_eqTestSignalPath)return;if(m_currentPlaybackCounted||m_currentMediaLocation.trimmed().isEmpty()||!m_media||!m_media->isPlaying())return;m_currentPlaybackCounted=true;m_library.recordPlayback(m_currentMediaLocation);for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();});
  connect(m_media,&MediaController::playbackError,this,[this](const QString &msg){const QUrl url(m_currentMediaLocation);if((url.scheme()==QStringLiteral("http")||url.scheme()==QStringLiteral("https"))&&url.path().toLower().endsWith(QStringLiteral(".m3u8"))){scheduleNetworkReconnect(msg);return;}m_status->setText(msg);QMessageBox::warning(this,tr("Playback error"),msg);});
- connect(m_media,&MediaController::playbackEnded,this,[this]{if(m_shufflePlaylist&&m_playlistPaths.size()>1)playNextPlaylistItem();else if(m_currentPlaylistRow>=0&&m_currentPlaylistRow+1<m_playlistPaths.size())playPlaylistRow(m_currentPlaylistRow+1);else if(m_repeatPlaylist&&!m_playlistPaths.isEmpty())playPlaylistRow(0);else m_status->setText(tr("Playback finished"));});
+ connect(m_media,&MediaController::playbackEnded,this,[this]{if(m_eqTestSignalActive&&m_currentMediaLocation==m_eqTestSignalPath){cleanupEqualizerTestSignal(500);m_status->setText(tr("Equalizer test complete · 20 reference frequencies played through libVLC."));return;}if(m_shufflePlaylist&&m_playlistPaths.size()>1)playNextPlaylistItem();else if(m_currentPlaylistRow>=0&&m_currentPlaylistRow+1<m_playlistPaths.size())playPlaylistRow(m_currentPlaylistRow+1);else if(m_repeatPlaylist&&!m_playlistPaths.isEmpty())playPlaylistRow(0);else m_status->setText(tr("Playback finished"));});
  m_refreshTimer=new QTimer(this);connect(m_refreshTimer,&QTimer::timeout,this,&MainWindow::refreshPlaybackUi);m_refreshTimer->start(400);
  QSettings saved;for(int i=0;i<m_media->equalizerBandCount();++i)m_media->setEqualizerBand(i,static_cast<float>(saved.value(QString("audio/eq/%1").arg(i),0).toInt()));m_media->setEqualizerPreamp(static_cast<float>(saved.value(QStringLiteral("audio/eqPreamp"),0).toInt()));m_media->setSubBassBoost(saved.value(QStringLiteral("audio/subBassBoostDb"),0.0).toFloat());m_media->setEqualizerEnabled(saved.value("audio/equalizerEnabled",false).toBool());
  if(!m_media->isReady())m_status->setText(tr("libVLC runtime not initialized. Install the matching runtime."));
@@ -1896,6 +1898,79 @@ void MainWindow::playDailyMix(){
  savePlaylist();playPlaylistRow(0);showNowPlaying();m_playlistDock->show();m_status->setText(tr("Daily Mix · %1 tracks").arg(candidates.size()));
 }
 
+void MainWindow::cleanupEqualizerTestSignal(int delayMs){
+ if(m_eqTestSignalPath.isEmpty()){m_eqTestSignalActive=false;return;}
+ const QString path=m_eqTestSignalPath;
+ m_eqTestSignalPath.clear();
+ m_eqTestSignalActive=false;
+ if(delayMs<=0){QFile::remove(path);return;}
+ QTimer::singleShot(delayMs,this,[path]{QFile::remove(path);});
+}
+void MainWindow::playEqualizerTestSignal(){
+ if(!m_media||!m_media->isReady()){
+  QMessageBox::warning(this,tr("Live Wave Test"),tr("The libVLC audio engine is not ready."));
+  return;
+ }
+ if(m_media->isPlaying()&&QMessageBox::question(this,tr("Live Wave Test"),tr("This test temporarily replaces the current playback with a short frequency sweep. Continue?"))!=QMessageBox::Yes)return;
+ if(m_eqTestSignalActive){m_media->stop();cleanupEqualizerTestSignal(500);}
+ const QString testPath=QDir(QDir::tempPath()).filePath(QStringLiteral("InfinityPlayer-EQ-Test-%1.wav").arg(QUuid::createUuid().toString(QUuid::WithoutBraces)));
+ constexpr int sampleRate=44100;
+ constexpr int channels=2;
+ constexpr int bitsPerSample=16;
+ constexpr int framesPerTone=sampleRate/4;
+ const QVector<double> frequencies{20.0,31.5,50.0,80.0,125.0,200.0,315.0,500.0,800.0,1250.0,2000.0,3150.0,5000.0,6300.0,8000.0,10000.0,12500.0,16000.0,18000.0,20000.0};
+ QByteArray pcm;
+ pcm.reserve(frequencies.size()*framesPerTone*channels*bitsPerSample/8);
+ QDataStream pcmStream(&pcm,QIODevice::WriteOnly);
+ pcmStream.setByteOrder(QDataStream::LittleEndian);
+ const qreal fadeFrames=sampleRate*0.012;
+ const qreal twoPi=2.0*qAcos(-1.0);
+ for(double frequency:frequencies){
+  for(int frame=0;frame<framesPerTone;++frame){
+   const qreal fadeIn=qBound<qreal>(0.0,frame/fadeFrames,1.0);
+   const qreal fadeOut=qBound<qreal>(0.0,(framesPerTone-1-frame)/fadeFrames,1.0);
+   const qreal envelope=qMin(fadeIn,fadeOut);
+   const qreal sample=0.10*envelope*qSin(twoPi*frequency*frame/sampleRate);
+   const qint16 quantized=static_cast<qint16>(qBound<qreal>(-1.0,sample,1.0)*32767.0);
+   pcmStream<<quantized<<quantized;
+  }
+ }
+ if(pcmStream.status()!=QDataStream::Ok){
+  QMessageBox::warning(this,tr("Live Wave Test"),tr("Could not generate the test signal."));
+  return;
+ }
+ QByteArray header;
+ QDataStream headerStream(&header,QIODevice::WriteOnly);
+ headerStream.setByteOrder(QDataStream::LittleEndian);
+ headerStream.writeRawData("RIFF",4);
+ headerStream<<static_cast<quint32>(36+pcm.size());
+ headerStream.writeRawData("WAVE",4);
+ headerStream.writeRawData("fmt ",4);
+ headerStream<<quint32(16)<<quint16(1)<<quint16(channels)<<quint32(sampleRate)
+             <<quint32(sampleRate*channels*bitsPerSample/8)
+             <<quint16(channels*bitsPerSample/8)<<quint16(bitsPerSample);
+ headerStream.writeRawData("data",4);
+ headerStream<<static_cast<quint32>(pcm.size());
+ if(headerStream.status()!=QDataStream::Ok||header.size()!=44){
+  QMessageBox::warning(this,tr("Live Wave Test"),tr("Could not create a valid WAV header."));
+  return;
+ }
+ QSaveFile output(testPath);
+ if(!output.open(QIODevice::WriteOnly)||output.write(header)!=header.size()
+    ||output.write(pcm)!=pcm.size()||!output.commit()){
+  output.cancelWriting();
+  QMessageBox::warning(this,tr("Live Wave Test"),tr("Could not save the temporary test signal."));
+  return;
+ }
+ m_eqTestSignalPath=testPath;
+ m_eqTestSignalActive=true;
+ openFile(testPath);
+ if(!m_eqTestSignalActive||m_currentMediaLocation!=testPath){
+  cleanupEqualizerTestSignal(500);
+  return;
+ }
+ m_status->setText(tr("Live Wave Test · 20 reference frequencies · libVLC EQ path"));
+}
 void MainWindow::openEqualizer(){
  QDialog dialog(this);dialog.setWindowTitle(tr("Audio Equalizer"));dialog.setMinimumWidth(500);
  auto *layout=new QVBoxLayout(&dialog);auto *bypass=new QCheckBox(tr("Bypass"),&dialog);bypass->setChecked(!QSettings().value("audio/equalizerEnabled",false).toBool());layout->addWidget(bypass);
@@ -1940,7 +2015,7 @@ void MainWindow::openEqualizer(){
   for(int i=0;i<sliders.size();++i)sliders.at(i)->setValue(bands.at(i).toInt());
   QSettings().setValue(QStringLiteral("audio/defaultPreset"),QStringLiteral("Custom"));
  });
- auto *buttons=new QHBoxLayout;auto *reset=new QPushButton(tr("Reset flat"),&dialog);auto *savePreset=new QPushButton(tr("Save preset"),&dialog);auto *deletePreset=new QPushButton(tr("Delete preset"),&dialog);
+ auto *buttons=new QHBoxLayout;auto *liveWaveTest=new QPushButton(tr("Live Wave Test"),&dialog);liveWaveTest->setToolTip(tr("Play a short 20-frequency sweep through the current libVLC equalizer."));connect(liveWaveTest,&QPushButton::clicked,this,&MainWindow::playEqualizerTestSignal);buttons->addWidget(liveWaveTest);auto *reset=new QPushButton(tr("Reset flat"),&dialog);auto *savePreset=new QPushButton(tr("Save preset"),&dialog);auto *deletePreset=new QPushButton(tr("Delete preset"),&dialog);
  connect(reset,&QPushButton::clicked,&dialog,[this,&sliders,preampSlider]{m_media->resetEqualizer();preampSlider->setValue(0);QSettings().setValue(QStringLiteral("audio/eqPreamp"),0);for(int i=0;i<sliders.size();++i){sliders[i]->setValue(0);QSettings().setValue(QString("audio/eq/%1").arg(i),0);}QSettings().setValue(QStringLiteral("audio/defaultPreset"),QStringLiteral("Custom"));});
  connect(savePreset,&QPushButton::clicked,&dialog,[&dialog,&customPresets,&sliders,presetBox,preampSlider,&refreshPresets]{
   bool ok=false;const QString name=QInputDialog::getText(&dialog,tr("Save EQ preset"),tr("Preset name:"),QLineEdit::Normal,QString(),&ok).trimmed();if(!ok||name.isEmpty())return;
@@ -2310,6 +2385,8 @@ void MainWindow::scheduleNetworkReconnect(const QString &message){
 }
 
 void MainWindow::openFile(const QString &p){
+ if(m_eqTestSignalActive&&p!=m_eqTestSignalPath)cleanupEqualizerTestSignal();
+ const bool isEqTestSignal=m_eqTestSignalActive&&p==m_eqTestSignalPath;
  m_reconnectSuppressed=false;if(m_reconnectTimer)m_reconnectTimer->stop();m_reconnectAttempts=0;
  if(m_pendingResumeSeek&&p!=m_pendingResumeLocation){m_pendingResumeSeek=false;m_pendingResumeLocation.clear();m_pendingResumePositionMs=0;}
  if(!(m_pendingResumeSeek&&p==m_pendingResumeLocation))savePlaybackResume(true);
@@ -2319,7 +2396,7 @@ void MainWindow::openFile(const QString &p){
  if(!youtube&&m_ytdlpProcess){QProcess *pending=m_ytdlpProcess;m_ytdlpProcess=nullptr;m_pendingYouTubeUrl.clear();m_pendingYouTubeAudioUrl.clear();if(pending->state()!=QProcess::NotRunning)pending->kill();}
  if(youtube){const QUrlQuery query(parsed);if(query.hasQueryItem(QStringLiteral("list")))resolveYouTubePlaylist(p);else resolveYouTubeUrl(p);return;}
  m_currentPlaybackCounted=false;
- if(!m_miniPlayer&&m_videoSurface)m_media->setVideoWindow(m_videoSurface->winId());const QString previousLocation=m_currentMediaLocation;m_currentMediaLocation=p;const QString audioSlave=m_pendingYouTubeAudioUrl;m_pendingYouTubeAudioUrl.clear();if(m_media->open(p,m_pendingYouTubeUrl.isEmpty()?QString():QStringLiteral("https://www.youtube.com/"),audioSlave)){m_currentMediaProfile=m_library.activeProfile();applyVideoZoom(QSettings().value(QStringLiteral("video/zoom"),0).toInt());m_media->setVideoBrightness(m_videoBrightness);applyVideoDisplayMode();const QString historyLocation=m_pendingYouTubeUrl.isEmpty()?p:m_pendingYouTubeUrl;m_pendingYouTubeUrl.clear();m_currentMediaLocation=historyLocation;loadNowPlayingMetadata(historyLocation);if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(historyLocation)?tr("★ Favourited"):tr("☆ Favourite"));m_library.addToLibrary(historyLocation);if(QSettings().value(ProfileStateStore::settingsKey(m_currentMediaProfile,QStringLiteral("privacy/rememberRecent")),true).toBool())m_library.addToHistory(historyLocation);for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(m_currentMediaLocation)?tr("★ Favourited"):tr("☆ Favourite"));showNowPlaying();if(m_playlistDock&&!m_playlistPaths.isEmpty())m_playlistDock->show();m_status->setText(tr("Now Playing: %1").arg(historyLocation));if(m_bottomTitle){const QString title=QFileInfo(historyLocation).fileName().isEmpty()?historyLocation:QFileInfo(historyLocation).fileName();m_bottomTitle->setText(title);m_bottomTitle->setToolTip(historyLocation);}for(const int delay:{250,800,1600,3000,5000})QTimer::singleShot(delay,this,[this,historyLocation]{if(m_currentMediaLocation==historyLocation)refreshTrackMenus();});}else{m_pendingYouTubeUrl.clear();if(m_reconnectTimer)m_reconnectTimer->stop();m_reconnectSuppressed=true;m_reconnectAttempts=3;m_currentMediaLocation=previousLocation;const QUrl failedUrl(p);if((failedUrl.scheme()==QStringLiteral("http")||failedUrl.scheme()==QStringLiteral("https"))&&failedUrl.path().toLower().endsWith(QStringLiteral(".m3u8")))QMessageBox::warning(this,tr("IPTV playback"),tr("The HLS stream could not be opened. Check the URL and network connection, then try again."));}
+ if(!m_miniPlayer&&m_videoSurface)m_media->setVideoWindow(m_videoSurface->winId());const QString previousLocation=m_currentMediaLocation;m_currentMediaLocation=p;const QString audioSlave=m_pendingYouTubeAudioUrl;m_pendingYouTubeAudioUrl.clear();if(m_media->open(p,m_pendingYouTubeUrl.isEmpty()?QString():QStringLiteral("https://www.youtube.com/"),audioSlave)){m_currentMediaProfile=m_library.activeProfile();applyVideoZoom(QSettings().value(QStringLiteral("video/zoom"),0).toInt());m_media->setVideoBrightness(m_videoBrightness);applyVideoDisplayMode();const QString historyLocation=m_pendingYouTubeUrl.isEmpty()?p:m_pendingYouTubeUrl;m_pendingYouTubeUrl.clear();m_currentMediaLocation=historyLocation;loadNowPlayingMetadata(historyLocation);if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(historyLocation)?tr("★ Favourited"):tr("☆ Favourite"));if(!isEqTestSignal){m_library.addToLibrary(historyLocation);if(QSettings().value(ProfileStateStore::settingsKey(m_currentMediaProfile,QStringLiteral("privacy/rememberRecent")),true).toBool())m_library.addToHistory(historyLocation);}for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(m_currentMediaLocation)?tr("★ Favourited"):tr("☆ Favourite"));showNowPlaying();if(m_playlistDock&&!m_playlistPaths.isEmpty())m_playlistDock->show();m_status->setText(tr("Now Playing: %1").arg(historyLocation));if(m_bottomTitle){const QString title=QFileInfo(historyLocation).fileName().isEmpty()?historyLocation:QFileInfo(historyLocation).fileName();m_bottomTitle->setText(title);m_bottomTitle->setToolTip(historyLocation);}for(const int delay:{250,800,1600,3000,5000})QTimer::singleShot(delay,this,[this,historyLocation]{if(m_currentMediaLocation==historyLocation)refreshTrackMenus();});}else{m_pendingYouTubeUrl.clear();if(m_reconnectTimer)m_reconnectTimer->stop();m_reconnectSuppressed=true;m_reconnectAttempts=3;m_currentMediaLocation=previousLocation;const QUrl failedUrl(p);if((failedUrl.scheme()==QStringLiteral("http")||failedUrl.scheme()==QStringLiteral("https"))&&failedUrl.path().toLower().endsWith(QStringLiteral(".m3u8")))QMessageBox::warning(this,tr("IPTV playback"),tr("The HLS stream could not be opened. Check the URL and network connection, then try again."));}
 }
 void MainWindow::refreshTrackMenus(){
  if(!m_media||!m_videoTracks||!m_audioTracks||!m_subtitleTracks)return;
@@ -2369,7 +2446,7 @@ void MainWindow::resizeEvent(QResizeEvent *e){
   m_auroraBackdrop->setGeometry(m_auroraBackdrop->parentWidget()->rect());
  if(m_videoSurface&&m_media&&!m_miniPlayer)m_media->setVideoWindow(m_videoSurface->winId());
 }
-void MainWindow::closeEvent(QCloseEvent *e){savePlaybackResume(true);if(m_miniPlayer)m_miniPlayer->close();QSettings settings;settings.setValue("window/geometry",saveGeometry());settings.setValue("window/dockState",saveState());savePlaylist();QMainWindow::closeEvent(e);}
+void MainWindow::closeEvent(QCloseEvent *e){savePlaybackResume(true);if(m_eqTestSignalActive){if(m_media)m_media->stop();cleanupEqualizerTestSignal(0);}if(m_miniPlayer)m_miniPlayer->close();QSettings settings;settings.setValue("window/geometry",saveGeometry());settings.setValue("window/dockState",saveState());savePlaylist();QMainWindow::closeEvent(e);}
 
 void MainWindow::addPlaylistEntry(const QString &path,const QString &title,const QString &group,const QString &logo,const QString &tvgId){
  if(path.trimmed().isEmpty()||m_playlistPaths.contains(path))return;
