@@ -1197,7 +1197,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  connect(quality,qOverload<int>(&QComboBox::currentIndexChanged),this,[this,quality](int){m_youtubeMaxHeight=quality->currentData().toInt();QSettings().setValue(QStringLiteral("online/youtubeMaxHeight"),m_youtubeMaxHeight);});
  auto *onlinePlay=new QPushButton(tr("Play video"),onlinePage);auto *onlinePlaylist=new QPushButton(tr("Import YouTube playlist"),onlinePage);auto *onlineShow=new QPushButton(tr("Show queue"),onlinePage);onlineRow->addWidget(quality);onlineRow->addWidget(onlinePlay);onlineRow->addWidget(onlinePlaylist);onlineRow->addWidget(onlineShow);onlineCardLayout->addLayout(onlineRow);
  auto *captionsBox=new QCheckBox(tr("Auto captions · prefer Hindi, then English"),onlinePage);captionsBox->setChecked(m_youtubeCaptionsEnabled);captionsBox->setToolTip(tr("Fetch subtitle text only; no video file is downloaded."));connect(captionsBox,&QCheckBox::toggled,this,[this](bool enabled){m_youtubeCaptionsEnabled=enabled;QSettings().setValue(QStringLiteral("online/youtubeCaptions"),enabled);});onlineCardLayout->addWidget(captionsBox);onlineLayout->addWidget(onlineCard,0);
- auto *onlineHelp=new QLabel(tr("Import YouTube playlist adds up to 500 entries to the shared queue. Use Show queue to review the selected playlist entries."),onlinePage);onlineHelp->setObjectName(QStringLiteral("pageDescription"));onlineHelp->setWordWrap(true);onlineLayout->addWidget(onlineHelp);onlineLayout->addStretch();
+ auto *onlineHelp=new QLabel(tr("Import YouTube playlist adds up to 500 entries to the shared queue and saves a profile-scoped video playlist. Find it under Playlists → Video; use Show queue to review the imported entries."),onlinePage);onlineHelp->setObjectName(QStringLiteral("pageDescription"));onlineHelp->setWordWrap(true);onlineLayout->addWidget(onlineHelp);onlineLayout->addStretch();
  connect(onlinePlay,&QPushButton::clicked,this,[this,onlineUrl]{if(!onlineUrl->text().trimmed().isEmpty())openFile(onlineUrl->text().trimmed());});
  connect(onlinePlaylist,&QPushButton::clicked,this,[this,onlineUrl]{const QString link=onlineUrl->text().trimmed();if(link.isEmpty()){QMessageBox::information(this,tr("YouTube playlist"),tr("Paste a YouTube playlist URL first."));return;}resolveYouTubePlaylist(link);});
  connect(onlineShow,&QPushButton::clicked,this,[this]{showNowPlaying();m_playlistDock->show();});m_pages->addWidget(onlinePage);
@@ -2106,9 +2106,45 @@ void MainWindow::resolveYouTubePlaylist(const QString &url){
   if(status!=QProcess::NormalExit||exitCode!=0||parseError.error!=QJsonParseError::NoError||!doc.isObject()){
    QMessageBox::warning(this,tr("YouTube playlist"),tr("Could not read this YouTube playlist. It may be private, unavailable or region-restricted.\n\nDetails: %1").arg(errors.left(1600)));return;
   }
-  const QJsonArray entries=doc.object().value(QStringLiteral("entries")).toArray();int added=0;
-  for(const QJsonValue &value:entries){if(!value.isObject()||m_playlistPaths.size()>=500)continue;const QJsonObject entry=value.toObject();QString videoUrl=entry.value(QStringLiteral("webpage_url")).toString();const QString id=entry.value(QStringLiteral("id")).toString();if(videoUrl.isEmpty()&&!id.isEmpty())videoUrl=QStringLiteral("https://www.youtube.com/watch?v=")+id;if(videoUrl.isEmpty()||m_playlistPaths.contains(videoUrl))continue;const QUrl video(videoUrl);if(video.host().isEmpty())continue;const QString title=entry.value(QStringLiteral("title")).toString();addPlaylistEntry(videoUrl,title);++added;}
-  savePlaylist();showNowPlaying();if(m_playlistDock)m_playlistDock->show();m_status->setText(tr("%1 YouTube playlist entries imported (maximum 500).").arg(added));
+  const QJsonArray entries=doc.object().value(QStringLiteral("entries")).toArray();
+  QString playlistTitle=doc.object().value(QStringLiteral("title")).toString().trimmed();
+  if(playlistTitle.isEmpty())playlistTitle=QStringLiteral("Playlist");
+  QString safePlaylistTitle;
+  for(const QChar character:playlistTitle){
+   if(character.category()==QChar::Other_Control||character==QLatin1Char('/')||character==QLatin1Char('\\'))continue;
+   safePlaylistTitle.append(character);
+  }
+  safePlaylistTitle=safePlaylistTitle.trimmed();
+  if(safePlaylistTitle.isEmpty())safePlaylistTitle=QStringLiteral("Playlist");
+  const QString playlistBaseName=QStringLiteral("YouTube - ")+safePlaylistTitle.left(54);
+  QJsonArray savedEntries;int added=0;
+  for(const QJsonValue &value:entries){
+   if(!value.isObject()||savedEntries.size()>=500)continue;
+   const QJsonObject entry=value.toObject();QString videoUrl=entry.value(QStringLiteral("webpage_url")).toString();
+   const QString id=entry.value(QStringLiteral("id")).toString();
+   if(videoUrl.isEmpty()&&!id.isEmpty())videoUrl=QStringLiteral("https://www.youtube.com/watch?v=")+id;
+   if(videoUrl.isEmpty())continue;
+   const QUrl video(videoUrl);
+   const QString host=video.host().toLower();
+   if(!video.isValid()||(host!=QStringLiteral("youtube.com")&&!host.endsWith(QStringLiteral(".youtube.com"))&&host!=QStringLiteral("youtu.be")&&!host.endsWith(QStringLiteral(".youtu.be"))))continue;
+   const QString title=entry.value(QStringLiteral("title")).toString().left(2048);
+   QJsonObject savedEntry;savedEntry.insert(QStringLiteral("url"),videoUrl);savedEntry.insert(QStringLiteral("title"),title);savedEntries.append(savedEntry);
+   if(m_playlistPaths.size()>=500||m_playlistPaths.contains(videoUrl))continue;
+   addPlaylistEntry(videoUrl,title);++added;
+  }
+  QString savedPlaylistName=playlistBaseName;
+  const QStringList existingVideoPlaylists=m_library.savedPlaylistNames(true);
+  auto playlistNameExists=[&existingVideoPlaylists](const QString &candidate){
+   return std::any_of(existingVideoPlaylists.cbegin(),existingVideoPlaylists.cend(),[&candidate](const QString &existing){return existing.compare(candidate,Qt::CaseInsensitive)==0;});
+  };
+  for(int suffix=2;playlistNameExists(savedPlaylistName);++suffix){
+   const QString tail=QStringLiteral(" (%1)").arg(suffix);
+   savedPlaylistName=playlistBaseName.left(64-tail.size())+tail;
+  }
+  const bool saved=!savedEntries.isEmpty()&&m_library.saveNamedPlaylist(savedPlaylistName,true,savedEntries);
+  savePlaylist();showNowPlaying();if(m_playlistDock)m_playlistDock->show();
+  if(saved)m_status->setText(tr("%1 new queue item(s); saved %2 item(s) as “%3” in Saved Playlists > Video.").arg(added).arg(savedEntries.size()).arg(savedPlaylistName));
+  else m_status->setText(tr("%1 YouTube queue item(s) imported; the named video playlist could not be saved.").arg(added));
  });
  connect(process,&QProcess::errorOccurred,this,[this,process](QProcess::ProcessError error){if(error==QProcess::FailedToStart&&m_ytdlpProcess==process){m_ytdlpProcess=nullptr;QMessageBox::warning(this,tr("YouTube playlist"),tr("The bundled yt-dlp helper could not be started."));process->deleteLater();}});
  m_status->setText(tr("Loading YouTube playlist…"));process->start(executable,QStringList{QStringLiteral("--no-warnings"),QStringLiteral("--js-runtimes"),QStringLiteral("deno"),QStringLiteral("--flat-playlist"),QStringLiteral("--playlist-end"),QStringLiteral("500"),QStringLiteral("--dump-single-json"),QStringLiteral("--no-cache-dir"),QStringLiteral("--socket-timeout"),QStringLiteral("20"),QStringLiteral("--retries"),QStringLiteral("1"),QStringLiteral("--fragment-retries"),QStringLiteral("1"),QStringLiteral("--extractor-retries"),QStringLiteral("1"),url});
