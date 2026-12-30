@@ -1493,7 +1493,7 @@ void MainWindow::applyNativeTheme(){
 }
 void MainWindow::openMiniPlayer(){
  if(m_miniPlayer){m_miniPlayer->showNormal();m_miniPlayer->raise();m_miniPlayer->activateWindow();return;}
- const bool miniPlayerAlwaysOnTop=QSettings().value(QStringLiteral("window/miniPlayerAlwaysOnTop"),true).toBool();const Qt::WindowFlags miniPlayerFlags=Qt::Tool|(miniPlayerAlwaysOnTop?Qt::WindowStaysOnTopHint:Qt::WindowFlags());auto *dialog=new QDialog(this,miniPlayerFlags);m_miniPlayer=dialog;dialog->setWindowTitle(tr("Infinity Player · Mini Player"));dialog->resize(520,360);dialog->setMinimumSize(360,250);
+ const bool miniPlayerAlwaysOnTop=QSettings().value(QStringLiteral("window/miniPlayerAlwaysOnTop"),true).toBool();Qt::WindowFlags miniPlayerFlags=Qt::Tool;if(miniPlayerAlwaysOnTop)miniPlayerFlags|=Qt::WindowStaysOnTopHint;auto *dialog=new QDialog(this,miniPlayerFlags);m_miniPlayer=dialog;dialog->setWindowTitle(tr("Infinity Player · Mini Player"));dialog->resize(520,360);dialog->setMinimumSize(360,250);
  auto *layout=new QVBoxLayout(dialog);layout->setContentsMargins(10,10,10,10);layout->setSpacing(8);
  auto *heading=new QLabel(m_currentMediaLocation.isEmpty()?tr("Infinity Player"):QFileInfo(m_currentMediaLocation).fileName(),dialog);heading->setObjectName(QStringLiteral("brand"));layout->addWidget(heading);
  auto *surface=new QWidget(dialog);surface->setObjectName(QStringLiteral("videoSurface"));surface->setAttribute(Qt::WA_NativeWindow);surface->setMinimumHeight(160);layout->addWidget(surface,1);m_miniVideoSurface=surface;
