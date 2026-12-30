@@ -20,13 +20,9 @@ MediaController::MediaController(QObject *parent) : QObject(parent) {
  const bool softwareOnly=decoderSettings.value(QStringLiteral("video/h264DecodeMode"),legacyDecodeMode).toString()==QStringLiteral("software")
      ||decoderSettings.value(QStringLiteral("video/hevcDecodeMode"),legacyDecodeMode).toString()==QStringLiteral("software");
  m_hardwareDecodingEnabled=!softwareOnly;
- const char *hardwareOption=m_hardwareDecodingEnabled?"--hw-dec":"--no-hw-dec";
- const bool preservePitch=decoderSettings.value(QStringLiteral("audio/preservePitch"),true).toBool();
- const char *pitchOption=preservePitch?"--audio-time-stretch":"--no-audio-time-stretch";
- const QString pluginDirectory=QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("vlc-plugins"));
- const QByteArray pluginPathOption=QStringLiteral("--plugin-path=%1").arg(QDir::toNativeSeparators(pluginDirectory)).toUtf8();
- const char * const args[]={"--no-video-title-show","--quiet",hardwareOption,pitchOption,pluginPathOption.constData()};
- m_instance=libvlc_new(5,args);
+ m_preservePitch=decoderSettings.value(QStringLiteral("audio/preservePitch"),true).toBool();
+ const char * const args[]={"--no-video-title-show","--quiet"};
+ m_instance=libvlc_new(2,args);
  if(m_instance){
   const QString logDirectory=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)+QStringLiteral("/logs");
   QDir().mkpath(logDirectory);m_logPath=logDirectory+QStringLiteral("/libvlc.log");
@@ -86,7 +82,8 @@ bool MediaController::open(const QString &location,const QString &httpReferer,co
  if(!localInfo.exists()&&!url.isLocalFile()){const QByteArray networkCache=QStringLiteral(":network-caching=%1").arg(m_networkCachingMs).toUtf8();const QByteArray liveCache=QStringLiteral(":live-caching=%1").arg(m_networkCachingMs).toUtf8();libvlc_media_add_option(media,networkCache.constData());libvlc_media_add_option(media,liveCache.constData());}
  if(!httpReferer.isEmpty()){const QByteArray referer=httpReferer.toUtf8();libvlc_media_add_option(media,QStringLiteral(":http-referrer=%1").arg(QString::fromUtf8(referer)).toUtf8().constData());libvlc_media_add_option(media,":http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36");}
  if(!audioSlave.isEmpty()){const QUrl slaveUrl(audioSlave);if(slaveUrl.isValid()&&(slaveUrl.scheme()==QStringLiteral("https")||slaveUrl.scheme()==QStringLiteral("http"))){const QByteArray slaveOption=QStringLiteral(":input-slave=%1").arg(slaveUrl.toString(QUrl::FullyEncoded)).toUtf8();libvlc_media_add_option(media,slaveOption.constData());}}
- if(!m_hardwareDecodingEnabled)libvlc_media_add_option(media,":no-hw-dec");
+ if(!m_hardwareDecodingEnabled)libvlc_media_add_option(media,":avcodec-hw=none");
+ libvlc_media_add_option(media,m_preservePitch?":audio-time-stretch":":no-audio-time-stretch");
  if(m_visualizerEnabled){libvlc_media_add_option(media,":audio-visual=visual");libvlc_media_add_option(media,":effect-list=spectrum");}
  m_artworkParseStarted=false;libvlc_media_player_set_media(m_player,media);libvlc_media_release(media);
  if(m_equalizerEnabled&&m_equalizer)libvlc_media_player_set_equalizer(m_player,m_equalizer);
@@ -101,6 +98,7 @@ bool MediaController::playAuxiliaryTestAudio(const QString &path,int volume){
  libvlc_media_t *media=libvlc_media_new_location(m_instance,encoded.constData());
  if(!media)return false;
  libvlc_media_add_option(media,":no-video");
+ libvlc_media_add_option(media,m_preservePitch?":audio-time-stretch":":no-audio-time-stretch");
  m_testPlayer=libvlc_media_player_new(m_instance);
  if(!m_testPlayer){libvlc_media_release(media);return false;}
  libvlc_media_player_set_media(m_testPlayer,media);

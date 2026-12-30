@@ -71,6 +71,7 @@ private:
     QString m_audioOutputDeviceId;
     bool m_visualizerEnabled = false;
     bool m_hardwareDecodingEnabled = true;
+    bool m_preservePitch = true;
     int m_networkCachingMs = 4000;
     QString m_logPath;
     QMutex m_logMutex;

@@ -29,8 +29,8 @@ $vlcImportAudit = Get-Content (Join-Path $SourceRoot "scripts/Audit-VlcPluginImp
 $workflow = Get-Content (Join-Path $repoRoot ".github/workflows/native-windows.yml") -Raw
 $windows11Acceptance = Get-Content (Join-Path $SourceRoot "scripts/Invoke-Windows11Acceptance.ps1") -Raw
 $checks = @(
-  @{ Name="Software-only decode is passed to each new VLC media with no-hw-dec"; Pattern='(?s)if\(!m_hardwareDecodingEnabled\).*libvlc_media_add_option\(media,":no-hw-dec"\)'; Text=$media },
-  @{ Name="LibVLC instance starts with persisted H.264 and HEVC hardware policy"; Pattern='(?s)QSettings decoderSettings.*video/h264DecodeMode.*video/hevcDecodeMode.*m_hardwareDecodingEnabled=!softwareOnly.*hw-dec.*no-hw-dec.*plugin-path=.*libvlc_new\(5,args\)'; Text=$media },
+  @{ Name="Software-only decode is passed to each new VLC media with avcodec-hw=none"; Pattern='(?s)if\(!m_hardwareDecodingEnabled\).*libvlc_media_add_option\(media,":avcodec-hw=none"\)'; Text=$media },
+  @{ Name="LibVLC instance starts without unsupported libVLC command options"; Pattern='(?s)QSettings decoderSettings.*video/h264DecodeMode.*video/hevcDecodeMode.*m_hardwareDecodingEnabled=!softwareOnly.*libvlc_new\(2,args\)'; Text=$media },
   @{ Name="Decoder setting tells user restart is needed for LibVLC instance policy"; Pattern='(?s)Restart Infinity Player after changing these preferences.*shared libVLC instance policy'; Text=$main },
   @{ Name="Settings has separate General and Video Decoder tabs"; Pattern='(?s)settingsTabs.*addTab\(generalSettingsPage,tr\("General"\)\).*addTab\(decoderSettingsPage,tr\("Video Decoder"\)\)'; Text=$main },
   @{ Name="Settings mirrors original General, Music and Profile tabs and retains Video Decoder"; Pattern='(?s)addTab\(generalSettingsPage,tr\("General"\)\).*addTab\(decoderSettingsPage,tr\("Video Decoder"\)\).*insertTab\(1,musicSettingsPage.*insertTab\(2,profileSettingsPage'; Text=$main },
@@ -323,7 +323,7 @@ $checks = @(
   @{ Name="UI click feedback uses native byte-buffer audio playback without wide-string pointer conversion"; Pattern='PlaySoundA\(reinterpret_cast<LPCSTR>\(wave.constData\(\)\),nullptr,SND_MEMORY'; Text=$main },
   @{ Name="Sub-bass boost is persisted"; Pattern='audio/subBassBoostDb'; Text=$main },
   @{ Name="Sub-bass boost modifies the libVLC 60 Hz equalizer band"; Pattern='m_equalizerBaseBands\[0\].*m_subBassBoostDb'; Text=$media },
-  @{ Name="Pitch preservation preference selects VLC audio time stretch"; Pattern='--audio-time-stretch'; Text=$media },
+  @{ Name="Pitch preservation preference selects VLC audio time stretch"; Pattern=':audio-time-stretch.*:no-audio-time-stretch'; Text=$media },
   @{ Name="Pitch preservation setting is saved"; Pattern='audio/preservePitch'; Text=$main },
   @{ Name="Video brightness uses libVLC adjustment API"; Pattern='libvlc_video_set_adjust_float'; Text=$media },
   @{ Name="Video player supports horizontal seek gestures"; Pattern='m_gestureMode==QStringLiteral\("seek"\)'; Text=$main },
@@ -427,8 +427,8 @@ foreach ($testPluginGroup in $pluginAllowlist.testOnlyPlugins.PSObject.Propertie
 if ($testOnlyPluginCount -ne 2) { throw "Expected exactly two CI-only VLC dummy output plugins; found $testOnlyPluginCount." }
 $mediaControllerPath = Join-Path $SourceRoot "src/MediaController.cpp"
 $mediaControllerContent = Get-Content $mediaControllerPath -Raw
-if ($mediaControllerContent -notmatch '--plugin-path=%1' -or $mediaControllerContent -notmatch 'vlc-plugins' -or $mediaControllerContent -notmatch 'libvlc_new\(5,args\)') {
-  throw "Native libVLC startup must bind to the application-local plugins directory."
+if ($mediaControllerContent -notmatch 'libvlc_new\(2,args\)' -or $mediaControllerContent -match '--plugin-path=%1|--hw-dec|--no-hw-dec') {
+  throw "Native libVLC startup must use only supported instance options and no removed plugin/hardware flags."
 }
 $workflowPath = Join-Path $repoRoot ".github/workflows/native-windows.yml"
 $workflowContent = Get-Content $workflowPath -Raw
