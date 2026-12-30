@@ -701,6 +701,10 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
   if(mainStage.open(QIODevice::Append|QIODevice::Text)){mainStage.write("settings-and-profile-ready\n");mainStage.close();}
  }
  QSettings resumeMigration;ProfileStateStore::migrateLegacyResume(resumeMigration);m_youtubeMaxHeight=QSettings().value(QStringLiteral("online/youtubeMaxHeight"),0).toInt();m_youtubeCaptionsEnabled=QSettings().value(QStringLiteral("online/youtubeCaptions"),false).toBool();QSettings windowSettings;const QByteArray geometry=windowSettings.value("window/geometry").toByteArray();if(!geometry.isEmpty())restoreGeometry(geometry);
+ {
+  QFile mainStage(QDir::current().filePath(QStringLiteral("main-constructor.txt")));
+  if(mainStage.open(QIODevice::Append|QIODevice::Text)){mainStage.write("resume-geometry-ready\n");mainStage.close();}
+ }
  auto *openShortcut=new QShortcut(QKeySequence::Open,this);connect(openShortcut,&QShortcut::activated,this,&MainWindow::chooseFile);
  auto *urlShortcut=new QShortcut(QKeySequence(QStringLiteral("Ctrl+L")),this);connect(urlShortcut,&QShortcut::activated,this,&MainWindow::openNetworkUrl);
  auto *playShortcut=new QShortcut(QKeySequence(Qt::Key_Space),this);connect(playShortcut,&QShortcut::activated,this,[this]{if(m_media->isPlaying())m_media->pause();else m_media->play();});
@@ -713,6 +717,10 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
   auto *muteShortcut=new QShortcut(QKeySequence(Qt::Key_M),this);connect(muteShortcut,&QShortcut::activated,this,[this,canUsePlayerShortcut]{if(canUsePlayerShortcut())setMasterVolume(m_currentVolume>0?0:m_lastNonZeroVolume);});
   auto *brightnessUpShortcut=new QShortcut(QKeySequence(Qt::Key_E),this);connect(brightnessUpShortcut,&QShortcut::activated,this,[this,canUsePlayerShortcut]{if(canUsePlayerShortcut())setVideoBrightness(m_videoBrightness+5);});
   auto *brightnessDownShortcut=new QShortcut(QKeySequence(Qt::Key_G),this);connect(brightnessDownShortcut,&QShortcut::activated,this,[this,canUsePlayerShortcut]{if(canUsePlayerShortcut())setVideoBrightness(m_videoBrightness-5);});
+ {
+  QFile mainStage(QDir::current().filePath(QStringLiteral("main-constructor.txt")));
+  if(mainStage.open(QIODevice::Append|QIODevice::Text)){mainStage.write("shortcuts-ready\n");mainStage.close();}
+ }
  auto *root=new QWidget(this);auto *layout=new QVBoxLayout(root);layout->setContentsMargins(16,16,16,16);layout->setSpacing(10);
  auto *top=new QHBoxLayout;auto *brandIcon=new QLabel(root);brandIcon->setPixmap(QIcon(QStringLiteral(":/icons/infinity-player-logo.svg")).pixmap(30,30));top->addWidget(brandIcon);auto *brand=new QLabel(tr("INFINITY PLAYER"),root);brand->setObjectName(QStringLiteral("brand"));top->addWidget(brand);top->addStretch();
  auto *open=new QPushButton(tr("Open media"),root);connect(open,&QPushButton::clicked,this,&MainWindow::chooseFile);top->addWidget(open);auto *scanFolder=new QPushButton(tr("Add folder"),root);scanFolder->setToolTip(tr("Scan a folder and its subfolders into the Media Library"));connect(scanFolder,&QPushButton::clicked,this,&MainWindow::addFolderToLibrary);top->addWidget(scanFolder);
