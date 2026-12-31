@@ -3,6 +3,7 @@
 #include "NativeAudioOutput.h"
 #include <cmath>
 #include <cstring>
+#include <cstdint>
 #include <vector>
 #include <QMetaObject>
 #include <QFileInfo>
@@ -52,6 +53,7 @@ MediaController::MediaController(QObject *parent) : QObject(parent) {
                           static_cast<unsigned>(m_audioOutput->channelCount()));
  }
  m_subBassBoostDb=qBound(0.0f,QSettings().value(QStringLiteral("audio/subBassBoostDb"),0.0).toFloat(),12.0f);
+ if(m_customAudioOutputEnabled)m_audioDsp.setBandGain(2,m_subBassBoostDb);
 }
 void MediaController::audioPlayCallback(void *userData,const void *samples,unsigned count,int64_t pts){
  Q_UNUSED(pts);
