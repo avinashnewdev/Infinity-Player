@@ -6,6 +6,7 @@
 #include <QAudioFormat>
 #include <QAudioSink>
 #include <QMediaDevices>
+#include <QMutex>
 #include <QObject>
 #include <QPair>
 #include <QString>
@@ -18,13 +19,13 @@ public:
 
     bool start(const QString &deviceId = QString());
     bool setDevice(const QString &deviceId);
-    bool isReady() const noexcept { return m_sink && m_sampleRate > 0 && m_channelCount > 0; }
+    bool isReady() const noexcept;
     QString selectedDeviceId() const;
     QVector<QPair<QString, QString>> devices() const;
-    const char *vlcSampleFormat() const noexcept { return m_vlcSampleFormat; }
-    int sampleRate() const noexcept { return m_sampleRate; }
-    int channelCount() const noexcept { return m_channelCount; }
-    QAudioFormat::SampleFormat sampleFormat() const noexcept { return m_format.sampleFormat(); }
+    const char *vlcSampleFormat() const noexcept { return "FL32"; }
+    int sampleRate() const noexcept;
+    int channelCount() const noexcept;
+    QAudioFormat::SampleFormat sampleFormat() const noexcept;
     void writeFloatSamples(const float *samples, qsizetype frames);
     void setVolume(int volume);
     void flush();
@@ -40,7 +41,7 @@ private:
     QAudioDevice m_device;
     QAudioFormat m_format;
     QAudioSink *m_sink = nullptr;
-    const char *m_vlcSampleFormat = "FL32";
+    mutable QMutex m_mutex;
     int m_sampleRate = 0;
     int m_channelCount = 0;
     int m_volume = 80;
