@@ -2,53 +2,55 @@ Infinity Player Native Windows Completion Report
 Date: 2026-12-31
 
 RESULT
-Native implementation and automated CI are substantially complete. Public release remains blocked by signing, manual Windows acceptance and legal redistribution clearance.
+Native implementation and automated CI are substantially complete. Native integration is merged to native-windows; public release remains blocked by actual Windows 11 acceptance, third-party licensing/patent clearance, and trusted signing.
 
 COMPLETED AND VERIFIED
-- PR #60 was squash-merged into native-windows as commit 3101dbefeb9f0faeb6d75198d5aae6a8b3a92fd2; main remains unchanged.
-- Latest pre-merge integration CI run 52927552694 passed on code commit 4b48cfde4d71748ef0fdf4971e0bc3abb4b0a95f; the only later PR-head changes before merge were documentation-only.
+- PR #60 was squash-merged into native-windows as 3101dbefeb9f0faeb6d75198d5aae6a8b3a92fd2; main remains unchanged.
+- Post-merge Native Windows CI run #929 (52953830919) completed successfully on merge commit 3101dbef: full Qt/MSVC Release build, CTest, CodeQL analysis/findings review, feature-contract checks, synthetic playback smokes, dependency audit, installer build/install/launch/uninstall, and portable build/extraction/launch.
+- PR #63 (documentation-only .txt files excluded from native CI path filters) passed CI run #931 (52954744782) and was squash-merged to native-windows as 54de392d69b314d8229f34a597423c2aea377367.
+- PR #63 workflow filters prevent report-only .txt updates from restarting/cancelling in-flight native builds. Merge-triggered CI run #932 (52957495709) is in progress.
 - Fixed native startup crash: the IPTV sort/filter proxy was created before the shared playlist model existed.
-- Full Qt/MSVC Release build passes.
-- Native CTest suite passes.
-- CodeQL security analysis and findings review pass.
-- Native feature contracts pass.
-- Synthetic HLS, alternate-audio HLS, HEVC Main/Main10 and local media VLC playback smoke tests pass.
-- Best-effort YouTube extraction smoke test passes.
-- Inno Setup installer builds and passes silent install/normal launch/uninstall smoke.
-- Portable ZIP builds and passes extraction/launch smoke.
+- Qt/MSVC Release build, native CTest, CodeQL and native feature contracts passed in successful post-merge CI run #929.
+- Synthetic HLS, alternate-audio HLS, HEVC Main/Main10 and local media VLC playback smoke tests passed.
+- Best-effort YouTube extraction smoke test passed.
+- Inno Setup installer passed silent install/normal launch/uninstall smoke.
+- Portable ZIP passed extraction/launch smoke.
 - Qt and VLC plugin directories are staged separately.
-- 138-production-plugin VLC engineering candidate and 4-root-DLL candidate remain documented as not legally approved.
-- Web/PWA regression suite passes 12/12.
-- Signing and installer/portable artifact uploads were skipped; no public binaries were published.
-- Post-merge Native Windows push CI run 52953830919 (#929) was triggered for merge commit 3101dbefeb9f0faeb6d75198d5aae6a8b3a92fd2; its final result must be recorded after completion.
+- 138-production-plugin VLC engineering candidate and four-root-DLL candidate remain documented as not legally approved.
+- Web/PWA regression suite passed 12/12.
+- Dependency engineering inventory reports 230 package-manifest files, 138 production VLC plugin candidates, four root runtime DLLs, 140 plugin/core modules, 620 direct imports, zero unresolved direct imports and zero delay-load imports. These are static counts, not runtime-completeness or legal approval.
+- Signing and installer/portable artifact uploads were intentionally skipped; no public native binaries were published.
+- Original main branch remains untouched.
 
 REAL-WINDOWS TESTS STILL REQUIRED
 - Pixel-level UI parity and responsive interaction on Windows 11.
-- Real IPTV provider audio, track switching and reconnection.
-- Live YouTube DASH A/V, quality switching, captions and playlist behavior.
+- Real IPTV provider audio, track switching, subtitles and reconnection.
+- Live YouTube DASH A/V sync, quality switching, captions and playlist behavior.
 - Real GPU HEVC/H264 hardware decode paths.
 - Bluetooth and USB audio routing.
 - Home/fullscreen/mini-player gesture behavior and exact visual behavior.
-- 38-case Windows 11 acceptance harness.
+- Run the 38-case Windows 11 acceptance harness on the target machine and retain its JSON result.
+- Native libVLC currently exposes ten real EQ DSP bands while the original HTML has twenty frequency points; this parity gap must not be marked passed.
 
 SECURITY AND LICENSING BLOCKERS
 - Qt 6.8.3 LGPL/GPL source/relinking and notice review.
 - libVLC 3.0.24 and per-plugin licence/source review.
 - VLC, FFmpeg, yt-dlp, Deno and MSVC redistributable obligations.
-- H264/AAC/HEVC codec patent and territory review.
+- H.264/AAC/HEVC codec patent and territory review.
 - Exact final package manifest and approved allowlist sign-off.
 - Authenticode certificate and trusted signing owner approval.
 
 CURRENT CI EVIDENCE
-Run: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52927552694
-Commit tested: 4b48cfde4d71748ef0fdf4971e0bc3abb4b0a95f
-Post-merge run: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52953830919
-
-PR
-https://github.com/avinashnewdev/Infinity-Player/pull/60
+- Successful post-merge integration run #929: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52953830919
+- PR #63 CI run #931: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52954744782
+- PR #63 merged commit: 54de392d69b314d8229f34a597423c2aea377367
+- Latest merge-triggered CI run #932: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52957495709 (in progress at report update).
+- PR #60: https://github.com/avinashnewdev/Infinity-Player/pull/60
+- PR #63: https://github.com/avinashnewdev/Infinity-Player/pull/63
 
 OWNER ACTIONS
-- Run the 38-case Windows 11 manual acceptance harness.
-- Provide signing credentials only when ready and authorized.
-- Perform or commission legal redistribution/patent clearance.
-- Approve public artifact upload and release publication only after all applicable clearance gates pass.
+- Run the 38-case Windows 11 acceptance harness on the actual target PC:
+  pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Invoke-Windows11Acceptance.ps1
+- Provide an authorized trusted signing certificate only when ready.
+- Perform or commission legal redistribution and codec-patent clearance.
+- Approve public artifact publication only after licensing, patent, signing and device-acceptance gates pass.
