@@ -157,12 +157,17 @@ The app requests --avcodec-hw=any; that is a preference, not proof of GPU decodi
 
 ## Latest automated evidence
 
-GitHub Actions [Native Windows CI #716](https://github.com/avinashnewdev/Infinity-Player/actions/runs/51067717937), run on 2026-12-22 for base commit `0ff18c1ba2874164048ecc90a4e0d3254f77bc13`, passed the Release build, all 12 CTest targets, CodeQL C++ analysis and findings review, native feature contracts, Windows GUI verification, Qt/VLC deployment, HLS/AAC with a two-rendition alternate-audio manifest, HEVC Main and Main10 software decoding, dependency manifest and PE import map, portable ZIP extraction/launch and installer install/launch/uninstall. No CI step failed.
+Post-merge Native Windows CI [run #929](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52953830919) completed successfully on merge commit 3101dbefeb9f0faeb6d75198d5aae6a8b3a92fd2. It passed the Qt/MSVC Release build, all registered native CTest targets, CodeQL C++ analysis and findings review, native feature contracts, synthetic HLS/AAC and alternate-audio HLS playback, HEVC Main/Main10 software decoding, local MP3/FLAC/WAV/MP4 playback smokes, best-effort YouTube extraction, dependency inventory, portable ZIP creation/extraction/launch, and installer creation/install/launch/uninstall.
 
-The non-binary audit artifact is `InfinityPlayer-Dependency-Licensing-Audit` (ID `17552665751`, SHA-256 `fe11372507715cded335f45b1ab1fbfe3fe3fb55f17a92fb79dfc7db1a925d91`). It still reports 360 VLC plugin DLLs, 1,600 direct imports and zero unresolved direct imports; those figures do not establish licence clearance or full transitive dependency resolution.
+CI path-filter correction PR #63 passed [run #931](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52954744782) and was squash-merged to native-windows as commit 54de392d69b314d8229f34a597423c2aea377367. It excludes documentation-only .txt files from push and pull_request native-build triggers. The merge-triggered revalidation [run #932](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52957495709) is in progress; record its final result once complete.
 
-Signing was skipped (no certificate configured) and binary uploads were skipped by the release gate. The workflow used Windows Server 2022, not a physical Windows 11 target.
+The latest engineering audit artifact from the successful post-merge build records 230 package-manifest files, 138 production VLC plugin candidates, four root runtime DLLs, 140 VLC plugin/core modules, 620 direct imports, zero unresolved direct imports and zero delay-load imports. These counts demonstrate the reduced staging candidate and static import checks only; they do not prove runtime dependency completeness, plugin source/licence clearance or codec patent rights.
 
+Signing was skipped because no trusted certificate was configured, and binary uploads were intentionally skipped by the release gate. No public native installer or portable ZIP has been published.
+
+The manual 38-case Windows 11 acceptance has not been run on a physical target PC. The 38-case script is interactive and must be run locally. Actual provider IPTV audio/alternate-track switching, real YouTube DASH sync and caption timing, GPU decoder selection, Bluetooth/USB routing, Windows visual parity and device performance remain unverified. The native libVLC DSP exposes ten actual EQ bands while the original HTML exposes twenty frequency points; twenty-band DSP parity is not passed.
+
+Historical CI entries elsewhere in this file describe earlier snapshots and should not be treated as the newest evidence.
 ## What CI cannot prove
 
 GitHub-hosted Windows runners do not represent the user's GPU, audio device, IPTV provider or clean machine. Real HLS audio, hardware HEVC, and installation acceptance remain pending until tested on a Windows 11 device.
