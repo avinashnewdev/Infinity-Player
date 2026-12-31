@@ -6,10 +6,12 @@ on:
     branches: [native-windows]
     paths-ignore:
       - "**/*.md"
+      - "**/*.txt"
   pull_request:
     branches: [native-windows]
     paths-ignore:
       - "**/*.md"
+      - "**/*.txt"
   workflow_dispatch:
 
 concurrency:
