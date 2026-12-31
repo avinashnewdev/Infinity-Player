@@ -330,7 +330,7 @@ $checks = @(
   @{ Name="UI click sound has a saved user toggle"; Pattern='appearance/uiClickSound'; Text=$main },
   @{ Name="UI click feedback uses native byte-buffer audio playback without wide-string pointer conversion"; Pattern='PlaySoundA\(reinterpret_cast<LPCSTR>\(wave.constData\(\)\),nullptr,SND_MEMORY'; Text=$main },
   @{ Name="Sub-bass boost is persisted"; Pattern='audio/subBassBoostDb'; Text=$main },
-  @{ Name="Sub-bass boost modifies the native 50 Hz DSP band and retains the VLC fallback mapping"; Pattern='(?s)m_equalizerBaseBands\.value\(2,0\.0f\).*m_subBassBoostDb.*m_audioDsp\.setBandGain\(2.*m_equalizerBaseBands\.value\(0,0\.0f\)'; Text=$media },
+  @{ Name="Sub-bass boost modifies the native 50 Hz DSP band and retains the VLC fallback mapping"; Pattern='(?s)m_equalizerBaseBands\.value\(2,0\.0f\).*m_audioDsp\.setBandGain\(2.*m_subBassBoostDb.*m_equalizerBaseBands\.value\(0,0\.0f\)'; Text=$media },
   @{ Name="Pitch preservation preference selects VLC audio time stretch"; Pattern=':audio-time-stretch.*:no-audio-time-stretch'; Text=$media },
   @{ Name="Pitch preservation setting is saved"; Pattern='audio/preservePitch'; Text=$main },
   @{ Name="Video brightness uses libVLC adjustment API"; Pattern='libvlc_video_set_adjust_float'; Text=$media },
