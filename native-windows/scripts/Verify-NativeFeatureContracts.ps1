@@ -439,7 +439,7 @@ Write-Host "PASS: Home does not add an extra Library/History/Favourites stats ro
   @{ Name="Native 20-band DSP regression test is registered with CTest"; Pattern='(?s)AudioDspProcessorTests.*add_test\(NAME AudioDspProcessorTests COMMAND AudioDspProcessorTests\)'; Text=$cmake },
   @{ Name="Qt Multimedia is linked for the native PCM output sink"; Pattern='(?s)find_package\(Qt6 6\.5 REQUIRED COMPONENTS.*Multimedia.*Qt6::Multimedia'; Text=$cmake },
   @{ Name="Windows CI installs the Qt Multimedia module"; Pattern='(?s)install-qt-action@v4.*modules: qtmultimedia'; Text=$workflow },
-  @{ Name="Native audio output sink enumerates devices and starts a Qt audio sink"; Pattern='(?s)QMediaDevices::audioOutputs.*QAudioSink.*start\(&m_ring\).*QAudioFormat::Float.*QAudioFormat::Int16'; Text=$audioOutput },
+  @{ Name="Native audio output sink enumerates devices and starts a Qt audio sink with float or int16 output"; Pattern='(?s)QMediaDevices::audioOutputs.*QAudioFormat::Float.*QAudioFormat::Int16.*QAudioSink.*start\(&m_ring\)'; Text=$audioOutput },
   @{ Name="Native audio output uses a bounded thread-safe PCM ring buffer"; Pattern='(?s)AudioPcmRingBuffer.*m_ring\.enqueue.*QIODevice::ReadOnly'; Text=$ringBuffer },
   @{ Name="LibVLC decoded audio is routed through the native 20-band PCM DSP callback"; Pattern='(?s)libvlc_audio_set_callbacks.*libvlc_audio_set_format.*audioPlayCallback.*m_audioDsp\.process.*writeFloatSamples'; Text=$media },
   @{ Name="Custom audio output exposes twenty actual DSP bands and the fallback keeps ten VLC bands"; Pattern='(?s)m_customAudioOutputEnabled.*AudioDspProcessor::BandCount.*libvlc_audio_equalizer_get_band_count.*nativeNames.*vlcNames'; Text=$media },
