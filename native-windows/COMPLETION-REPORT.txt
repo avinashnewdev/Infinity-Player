@@ -5,8 +5,8 @@ RESULT
 Native implementation and automated CI are substantially complete. Public release remains blocked by signing, manual Windows acceptance and legal redistribution clearance.
 
 COMPLETED AND VERIFIED
-- PR #60 remains open and is on native-windows-integration-20261229.
-- Latest PR CI run 52927552694 passed on commit 4b48cfde4d71748ef0fdf4971e0bc3abb4b0a95f.
+- PR #60 was squash-merged into native-windows as commit 3101dbefeb9f0faeb6d75198d5aae6a8b3a92fd2; main remains unchanged.
+- Latest pre-merge integration CI run 52927552694 passed on code commit 4b48cfde4d71748ef0fdf4971e0bc3abb4b0a95f; the only later PR-head changes before merge were documentation-only.
 - Fixed native startup crash: the IPTV sort/filter proxy was created before the shared playlist model existed.
 - Full Qt/MSVC Release build passes.
 - Native CTest suite passes.
@@ -20,6 +20,7 @@ COMPLETED AND VERIFIED
 - 138-production-plugin VLC engineering candidate and 4-root-DLL candidate remain documented as not legally approved.
 - Web/PWA regression suite passes 12/12.
 - Signing and installer/portable artifact uploads were skipped; no public binaries were published.
+- Post-merge Native Windows push CI run 52953830919 (#929) was triggered for merge commit 3101dbefeb9f0faeb6d75198d5aae6a8b3a92fd2; its final result must be recorded after completion.
 
 REAL-WINDOWS TESTS STILL REQUIRED
 - Pixel-level UI parity and responsive interaction on Windows 11.
@@ -40,7 +41,8 @@ SECURITY AND LICENSING BLOCKERS
 
 CURRENT CI EVIDENCE
 Run: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52927552694
-Commit: 4b48cfde4d71748ef0fdf4971e0bc3abb4b0a95f
+Commit tested: 4b48cfde4d71748ef0fdf4971e0bc3abb4b0a95f
+Post-merge run: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52953830919
 
 PR
 https://github.com/avinashnewdev/Infinity-Player/pull/60
@@ -49,4 +51,4 @@ OWNER ACTIONS
 - Run the 38-case Windows 11 manual acceptance harness.
 - Provide signing credentials only when ready and authorized.
 - Perform or commission legal redistribution/patent clearance.
-- Approve merge, public artifact upload and release publication.
+- Approve public artifact upload and release publication only after all applicable clearance gates pass.
