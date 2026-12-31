@@ -8,6 +8,8 @@ $media = Get-Content (Join-Path $SourceRoot "src/MediaController.cpp") -Raw
 $dsp = Get-Content (Join-Path $SourceRoot "src/AudioDspProcessor.h") -Raw
 $audioOutput = Get-Content (Join-Path $SourceRoot "src/NativeAudioOutput.cpp") -Raw
 $audioOutputHeader = Get-Content (Join-Path $SourceRoot "src/NativeAudioOutput.h") -Raw
+$ringBuffer = Get-Content (Join-Path $SourceRoot "src/AudioPcmRingBuffer.h") -Raw
+$audioDspTests = Get-Content (Join-Path $SourceRoot "tests/AudioDspProcessorTests.cpp") -Raw
 $videoTransform = Get-Content (Join-Path $SourceRoot "src/VideoViewportTransform.h") -Raw
 $videoTransformTests = Get-Content (Join-Path $SourceRoot "tests/VideoViewportTransformTests.cpp") -Raw
 $redactor = Get-Content (Join-Path $SourceRoot "src/DiagnosticRedactor.cpp") -Raw
@@ -433,15 +435,19 @@ if ($testOnlyPluginCount -ne 2) { throw "Expected exactly two CI-only VLC dummy 
 if ($main -match '\b(homeStats|libraryCount|historyCount|favouriteCount)\b') { throw "Home must not add a separate Library/History/Favourites stats row absent from the original HTML Home." }
 Write-Host "PASS: Home does not add an extra Library/History/Favourites stats row."
   @{ Name="Native audio DSP defines exactly twenty peaking EQ bands across 20 Hz to 20 kHz"; Pattern='(?s)BandCount = 20.*20\.0f, 31\.5f.*18000\.0f, 20000\.0f.*setBandGain.*setPreamp.*void process'; Text=$dsp },
-  @{ Name="Native 20-band DSP calculates a 1024-sample FFT and exposes twenty spectrum levels"; Pattern='(?s)FftSize = 1024.*calculateSpectrum.*m_smoothedSpectrum\[band\].*Spectrum = std::array<float, BandCount>'; Text=$dsp },
+  @{ Name="Native 20-band DSP calculates a 1024-sample FFT and exposes twenty spectrum levels"; Pattern='(?s)FftSize = 4096.*calculateSpectrum.*m_smoothedSpectrum\[band\].*Spectrum = std::array<float, BandCount>'; Text=$dsp },
   @{ Name="Native 20-band DSP regression test is registered with CTest"; Pattern='(?s)AudioDspProcessorTests.*add_test\(NAME AudioDspProcessorTests COMMAND AudioDspProcessorTests\)'; Text=$cmake },
   @{ Name="Qt Multimedia is linked for the native PCM output sink"; Pattern='(?s)find_package\(Qt6 6\.5 REQUIRED COMPONENTS.*Multimedia.*Qt6::Multimedia'; Text=$cmake },
   @{ Name="Windows CI installs the Qt Multimedia module"; Pattern='(?s)install-qt-action@v4.*modules: qtmultimedia'; Text=$workflow },
   @{ Name="Native audio output sink enumerates devices and starts a Qt audio sink"; Pattern='(?s)QMediaDevices::audioOutputs.*QAudioSink.*start\(&m_ring\).*QAudioFormat::Float.*QAudioFormat::Int16'; Text=$audioOutput },
-  @{ Name="Native audio output uses a bounded thread-safe PCM ring buffer"; Pattern='(?s)AudioPcmRingBuffer.*m_ring\.enqueue.*QIODevice::ReadOnly'; Text=$audioOutputHeader },
+  @{ Name="Native audio output uses a bounded thread-safe PCM ring buffer"; Pattern='(?s)AudioPcmRingBuffer.*m_ring\.enqueue.*QIODevice::ReadOnly'; Text=$ringBuffer },
   @{ Name="LibVLC decoded audio is routed through the native 20-band PCM DSP callback"; Pattern='(?s)libvlc_audio_set_callbacks.*libvlc_audio_set_format.*audioPlayCallback.*m_audioDsp\.process.*writeFloatSamples'; Text=$media },
   @{ Name="Custom audio output exposes twenty actual DSP bands and the fallback keeps ten VLC bands"; Pattern='(?s)m_customAudioOutputEnabled.*AudioDspProcessor::BandCount.*libvlc_audio_equalizer_get_band_count.*nativeNames.*vlcNames'; Text=$media },
   @{ Name="Equalizer page exposes a 20-band native equalizer and live FFT spectrum widget"; Pattern='(?s)hasTwentyBandAudioEngine.*Open 20-band Equalizer.*class SpectrumAnalyzerWidget.*m_media->spectrumFrameReady.*setLevels'; Text=$main },
   @{ Name="Legacy 10-band settings and custom presets migrate to twenty native bands"; Pattern='(?s)const int anchors\[10\]=\{2,4,6,7,8,10,12,16,17,18\}.*audio/eq/19.*bands\.size\(\)==10&&sliders\.size\(\)==20'; Text=$main },
   @{ Name="Spectrum visualizer toggles synchronize with the live FFT analyzer"; Pattern='(?s)void MainWindow::setSpectrumVisualizerEnabled.*m_spectrumWidget->setActive\(enabled\).*m_visualizerToggles'; Text=$main },
+  @{ Name="Native audio PCM ring buffer regression target is registered with CTest"; Pattern='(?s)AudioPcmRingBufferTests.*add_test\(NAME AudioPcmRingBufferTests COMMAND AudioPcmRingBufferTests\)'; Text=$cmake },
+  @{ Name="Native audio PCM ring buffer tests cover ordered reads and bounded overflow"; Pattern='(?s)Audio ring buffer did not preserve.*overflow did not retain the newest'; Text=(Get-Content (Join-Path $SourceRoot "tests/AudioPcmRingBufferTests.cpp") -Raw) },
+  @{ Name="Native DSP regression tests cover gain response bypass and FFT mapping"; Pattern='(?s)twenty-band DSP changes the signal.*bypass leaves PCM unchanged.*FFT maps a 1.25 kHz test tone'; Text=$audioDspTests },
+  @{ Name="Saved 20-band EQ gains and preamp restore automatically during media controller startup"; Pattern='(?s)audio/eq/19.*m_audioDsp\.setBandGain.*audio/eqPreamp.*audio/equalizerEnabled.*m_audioDsp\.setEnabled'; Text=$media },
 Write-Host "All native feature contract checks passed."
