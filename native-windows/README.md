@@ -58,11 +58,11 @@ Run from the repository root in PowerShell 7 (pwsh):
 
 ## Latest CI validation
 
-GitHub Actions [Native Windows CI #762](https://github.com/avinashnewdev/Infinity-Player/actions/runs/51269076451) is the successful pre-allowlist baseline for merged PR #56. It passed the Qt/MSVC Release build, all 12 CTest targets, CodeQL, source contracts, synthetic HLS/AAC and HEVC Main/Main10 software smoke, installer install/launch/uninstall and portable launch. It predates the reduced VLC staging and the latest responsive UI changes; it is not validation of the integrated candidate.
+GitHub Actions [Native Windows run 52914813502](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52914813502) passed the integrated PR #60 head. It passed Qt/MSVC Release build, CTest, CodeQL security analysis and findings review, native feature contracts, synthetic HLS/alternate-audio/HEVC Main/Main10/MP3/FLAC/WAV/MP4 VLC smoke tests, YouTube resolver setup, portable package creation, Inno Setup installer creation, silent installer launch, five-second normal GUI startup, silent uninstall, and portable launch.
 
-The new integration is tracked in [PR #60](https://github.com/avinashnewdev/Infinity-Player/pull/60). It combines PR #57's 138-production-plugin and four-root-DLL engineering candidates, app-local `vlc-plugins/` path and 38-case Windows 11 harness with PR #58's responsive Home/Search/Audio/Video layouts, searchable IPTV queue browser, separate XMLTV card, YouTube playlist import and current/next lyric cues. The runtime staging fix reuses Qt-deployed D3D/OpenGL fallback DLLs when they are absent from the VLC root, while still requiring libVLC core DLLs from the pinned VLC runtime. Run #795 is validating the latest integrated head; its result has not completed yet. Do not treat the old #762/#763 baselines as final-head proof.
+The integration also fixes the earlier Windows startup crash: the IPTV proxy was constructed before the shared playlist model existed. The model is now initialized before the proxy and the startup smoke verifies normal installed-app execution.
 
-Authenticode signing and installer/portable binary uploads remain disabled. Hosted CI cannot prove real provider IPTV audio, live YouTube A/V/caption sync, Bluetooth/USB output, actual GPU HEVC decoding, visual parity on the target Windows 11 PC or legal/patent clearance. The 38-case acceptance harness remains a manual Windows 11 task.
+Authenticode signing and public native artifact uploads remain disabled. Hosted CI cannot prove real provider IPTV audio, live YouTube A/V/caption sync, Bluetooth/USB output, actual GPU HEVC decoding, visual parity on the target Windows 11 PC or legal/patent clearance. The 38-case acceptance harness remains a manual Windows 11 task.
 
 ## Remaining work and release blockers
 
