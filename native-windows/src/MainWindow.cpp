@@ -1413,6 +1413,18 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
    if(mainStage.open(QIODevice::Append|QIODevice::Text)){mainStage.write("constructor-end\n");mainStage.close();}
   }
 }
+MainWindow::~MainWindow() {
+ {
+  QFile mainStage(QDir::current().filePath(QStringLiteral("main-constructor.txt")));
+  if(mainStage.open(QIODevice::Append|QIODevice::Text)){mainStage.write("main-destructor-start\n");mainStage.close();}
+ }
+ if(m_ytdlpProcess){
+  m_ytdlpProcess->disconnect();
+  m_ytdlpProcess->kill();
+  m_ytdlpProcess->waitForFinished(1000);
+ }
+ if(m_miniPlayer)m_miniPlayer->close();
+}
 void MainWindow::setMasterVolume(int volume){
  m_currentVolume=qBound(0,volume,100);if(m_currentVolume>0)m_lastNonZeroVolume=m_currentVolume;
  QSettings().setValue(QStringLiteral("audio/volume"),m_currentVolume);if(m_media)m_media->setVolume(m_currentVolume);

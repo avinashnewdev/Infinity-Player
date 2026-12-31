@@ -18,6 +18,7 @@ class MediaController; class QStackedWidget; class QNetworkAccessManager; class 
 class MainWindow final:public QMainWindow{
  Q_OBJECT
 public: explicit MainWindow(QWidget *parent=nullptr);void openFile(const QString &path);
+ ~MainWindow() override;
 protected:void resizeEvent(QResizeEvent *event)override;void closeEvent(QCloseEvent *event)override;
 private:
  AuroraBackdrop *m_auroraBackdrop=nullptr;
