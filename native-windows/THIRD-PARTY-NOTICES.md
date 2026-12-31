@@ -10,13 +10,13 @@ For a consolidated review of upstream evidence, licence compatibility choices an
 |---|---|---|---|
 | Qt | Qt 6.8.3, Widgets + Network, dynamic DLL deployment | Qt 6 open-source distribution offers LGPLv3 for eligible modules and GPLv3 for some modules. Exact module notices from the installed Qt package must be archived. | Not cleared: installer currently lacks a complete Qt licence/source/relink package and user relinking/install instructions. |
 | libVLC | VideoLAN VLC 3.0.24 SDK/runtime, dynamic libvlc.dll | VideoLAN states libVLC is LGPLv2-or-later. | Not cleared: exact binary and corresponding source package/notices must be supplied. |
-| VLC plugins | Current workflow copies the entire VLC plugins directory | Some VLC modules are GPLv2. VideoLAN explicitly warns that GPL modules can require the combined result to be GPLv2-compatible. | HIGH RISK: plugin-by-plugin licence inventory has not been completed. Do not ship the current all-plugins package until the applicable GPL/source and notice obligations have been reviewed and approved. |
+| VLC plugins | Playback-focused engineering candidate lists 138 production DLLs; two dummy audio/video output plugins are temporary CI-only and removed before packaging | Some VLC modules may be GPL/LGPL or carry additional upstream obligations. The exact included modules still need per-file source and licence mapping. | NOT CLEARED: candidate staging is not legal approval. Review every retained plugin and dependency, including libavcodec/FFmpeg build flags, before redistribution. |
 | FFmpeg and codec dependencies | Bundled indirectly through VLC plugins | Licences vary by enabled configuration and codec. | Not cleared: inventory actual DLLs/plugins and their corresponding source and licence texts. |
 | Media codecs / patents | H.264, HEVC/H.265 and other formats may be enabled by the VLC build | Copyright licence compliance does not grant patent rights. Patent exposure depends on codec, implementation, distribution territory and use. | Not cleared: obtain jurisdiction-specific patent review before commercial distribution. |
 
 ## Findings from the generated Windows runtime manifest
 
-The latest candidate snapshot is [Native Windows CI #716](https://github.com/avinashnewdev/Infinity-Player/actions/runs/51067717937), non-binary artifact **InfinityPlayer-Dependency-Licensing-Audit** (artifact ID `17552665751`, archive SHA-256 `fe11372507715cded335f45b1ab1fbfe3fe3fb55f17a92fb79dfc7db1a925d91`). It contains 385 runtime records (381 DLLs, 2 EXEs and 2 JARs), including 360 VLC plugin DLLs. The VLC PE import map covers 362 modules (360 plugin DLLs plus `libvlc.dll` and `libvlccore.dll`) and records 1,600 direct imports: 352 to staged DLLs, 1,248 to Windows system DLLs, zero API-set imports and zero unresolved direct imports.
+The pre-allowlist baseline snapshot is [Native Windows CI #762](https://github.com/avinashnewdev/Infinity-Player/actions/runs/51269076451), non-binary artifact **InfinityPlayer-Dependency-Licensing-Audit** (artifact ID `17637151316`, archive SHA-256 `a628308eadaddc6f86a27a3d3de742602c76e3836c2abfd15762c66a7676c327`). It contains the original full-runtime inventory of 385 runtime records, including 360 VLC plugin DLLs. The VLC PE import map covers 362 modules and 1,600 direct imports. PR #57 is producing a fresh report for the reduced 138-plugin and four-root-DLL engineering candidates; the baseline is not a manifest of the reduced package.
 
 The plugin inventory explicitly includes:
 
@@ -26,7 +26,11 @@ The plugin inventory explicitly includes:
 - `plugins/codec/libfaad_plugin.dll`
 - `plugins/codec/libavcodec_plugin.dll`
 
-The Run #716 import map is limited to PE direct imports. A later CI snapshot will also include delay-load imports from `dumpbin /IMPORTS`; neither map reveals runtime `LoadLibrary` calls or each plugin's exact licence, and zero unresolved imports do not imply licence compatibility. The full plugins folder is still deployed; no approved allowlist exists. The package remains test-only and must not be redistributed under the current configuration. See LICENSING-AUDIT.md for individual file hashes, scope and remaining clearance requirements.
+The Run #716 import map is limited to PE direct imports. A later CI snapshot will also include delay-load imports from `dumpbin /IMPORTS`; neither map reveals runtime `LoadLibrary` calls or each plugin's exact licence, and zero unresolved imports do not imply licence compatibility. The source audit of the full runtime identified 360 VLC plugin DLLs. The follow-up candidate allowlist selects 138 production DLLs, excludes x264/x265 encoder modules, FAAD pending separate review, and unused stream-output/mux/GUI/discovery groups; the two dummy output plugins are test-only and removed before packaging. This is a technical scope reduction only, not an approved licence allowlist. The fresh CI artifact must confirm exactly which DLLs are staged, and each retained module still needs upstream source/version/licence mapping. The package remains test-only and must not be redistributed under the current configuration. See LICENSING-AUDIT.md for individual file hashes, scope and remaining clearance requirements.
+
+## VLC runtime root DLL candidate
+
+The native package now stages only `libvlc.dll`, `libvlccore.dll`, `D3Dcompiler_47.dll` and `opengl32sw.dll` through `VLC-RUNTIME-DLL-ALLOWLIST.json`. The unused legacy `axvlc.dll` ActiveX/COM wrapper is excluded from the native Qt package. This is an engineering candidate and does not establish that the four retained files or their transitive dependencies are legally cleared for redistribution. The final runtime manifest must record and review all four files and their source/licence obligations.
 
 ## Required actions before release
 
@@ -47,7 +51,7 @@ The Run #716 import map is limited to PE direct imports. A later CI snapshot wil
 
 ## Current build-specific finding
 
-The current GitHub Actions workflow downloads VLC 3.0.24, verifies its archive SHA-256, deploys libvlc.dll and copies the complete VLC plugins directory. It deploys Qt DLLs with windeployqt. The workflow proves build/package creation, not licence compliance. No binary release should be labelled legally cleared until the exact shipped DLL/plugin manifest and required source/notices are attached.
+The current GitHub Actions workflow downloads VLC 3.0.24, verifies its archive SHA-256, deploys libvlc.dll and stages the playback-focused candidate list through Stage-VlcPluginAllowlist.ps1. CI temporarily adds dummy audio/video output plugins for media smoke tests, then restages production-only plugins before the dependency audit, installer and portable ZIP. It deploys Qt DLLs with windeployqt. The workflow proves build/package creation, not licence compliance. No binary release should be labelled legally cleared until the exact shipped DLL/plugin manifest and required source/notices are attached.
 
 
 ## Additional separately launched YouTube resolver
@@ -70,3 +74,5 @@ The Windows workflow invokes `windeployqt --compiler-runtime` to deploy the MSVC
 The installer includes the official Microsoft-signed x64 Visual C++ Redistributable bootstrapper and installs it silently only when the x64 runtime registry key is not already present. The build verifies the Authenticode signature and Microsoft signer before packaging. The portable package also includes the bootstrapper; users of the portable build must install it if their Windows system does not already have the supported Visual C++ runtime.
 
 Redistribution is subject to the applicable Visual Studio license terms and Microsoft REDIST list. Review the exact terms for the build toolchain before public distribution. Official guidance: https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
+
+VLC plugin modules are kept under `vlc-plugins/`, separate from Qt's `plugins/` directory. The staging script must never remove or overwrite Qt platform/image-format plugins.

@@ -12,7 +12,7 @@ Native target: Qt 6 Widgets + C++ + libVLC. No WebView, Electron, Chromium or br
 
 Set `QT_ROOT` to the Qt MSVC installation, `VLC_SDK` to the SDK root containing `include\\vlc\\vlc.h` and `lib\\libvlc.lib`, and `VLC_ROOT` to the runtime root containing `libvlc.dll`, `libvlccore.dll` and `plugins\\`.
 
-Run from the repository root in PowerShell:
+Run from the repository root in PowerShell 7 (pwsh):
 
 ```powershell
 .\\native-windows\\scripts\\build-windows.ps1
@@ -58,11 +58,11 @@ Run from the repository root in PowerShell:
 
 ## Latest CI validation
 
-GitHub Actions [Native Windows CI #716](https://github.com/avinashnewdev/Infinity-Player/actions/runs/51067717937), run on 2026-12-22 for merged native base commit `0ff18c1ba2874164048ecc90a4e0d3254f77bc13`, completed successfully. It passed the Qt/MSVC Release build and all 12 registered CTest targets (12/12), CodeQL C++ analysis and findings review, native feature-contract checks, the Windows GUI-subsystem check, Qt/VLC runtime deployment, synthetic HLS/AAC playback including two alternate audio renditions, HEVC Main and Main10 software-decoding smoke tests, yt-dlp/Deno and Microsoft Visual C++ verification, dependency inventory/PE import audit, portable ZIP creation/extraction/launch, and installer build/install/launch/uninstall.
+GitHub Actions [Native Windows run 52927552694](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52927552694) passed PR #60 head `4b48cfde4d71748ef0fdf4971e0bc3abb4b0a95f`. It passed Qt/MSVC Release build, CTest, CodeQL security analysis and findings review, native feature contracts, synthetic HLS/alternate-audio/HEVC Main/Main10 and local media VLC playback smoke tests, a best-effort YouTube extraction smoke test, portable package creation, Inno Setup installer creation, silent installer launch, uninstall, and portable extraction/launch. Signing and artifact uploads were intentionally skipped.
 
-The non-binary dependency audit is artifact **InfinityPlayer-Dependency-Licensing-Audit** (artifact ID `17552665751`, generated 2026-12-22 13:36 UTC; ZIP SHA-256 `fe11372507715cded335f45b1ab1fbfe3fe3fb55f17a92fb79dfc7db1a925d91`). The inventory still includes all 360 VLC plugin DLLs; the exact package is not approved for redistribution.
+The integration also fixes the earlier Windows startup crash: the IPTV proxy was constructed before the shared playlist model existed. The model is now initialized before the proxy and the startup smoke verifies normal installed-app execution.
 
-Authenticode signing was skipped because no certificate was configured. Installer and portable binary artifact uploads were skipped by the release gate, so #716 did not publish downloadable packages. This run used GitHub-hosted Windows Server 2022, not the target Windows 11 PC. It does not prove audible physical-device routing, real provider IPTV/EPG playback, live YouTube DASH/caption synchronization, GPU HEVC hardware decoding, clean Windows 11 acceptance, or licensing/patent clearance.
+Authenticode signing and public native artifact uploads remain disabled. Hosted CI cannot prove real provider IPTV audio, live YouTube A/V/caption sync, Bluetooth/USB output, actual GPU HEVC decoding, visual parity on the target Windows 11 PC or legal/patent clearance. The 38-case acceptance harness remains a manual Windows 11 task.
 
 ## Remaining work and release blockers
 
@@ -76,9 +76,9 @@ Authenticode signing was skipped because no certificate was configured. Installe
 
 ## Security and release policy
 
-The workflow runs CodeQL with security-extended queries and blocks high/critical findings. The CI job creates installer and portable test packages, but public artifact uploads are gated by the repository variable `ALLOW_NATIVE_TEST_ARTIFACTS=true`.
+The workflow runs CodeQL with security-extended queries and blocks high/critical findings. The CI job creates installer and portable test packages, but public artifact uploads are gated by the repository variable `ALLOW_NATIVE_TEST_ARTIFACTS=true` and must remain disabled until legal clearance.
 
-**Release status: BLOCKED. Do not publish or distribute the installer or portable ZIP.** The current workflow copies the complete VLC plugins directory; the exact plugin/codec licensing and redistribution obligations have not been cleared. See [LICENSING-AUDIT.md](LICENSING-AUDIT.md), [RELEASE-CLEARANCE.md](RELEASE-CLEARANCE.md) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). CI may expose a separate non-binary dependency manifest, a VLC PE direct-import dependency map and licensing notices as a 14-day workflow artifact; this artifact is publicly readable with the repository and contains no app binaries. Do not enable native installer/portable uploads until the approved minimal plugin allowlist, source/notices, relinking rights, redistribution permissions and patent review are complete.
+**Release status: BLOCKED. Do not publish or distribute the installer or portable ZIP.** The follow-up packaging path stages 138 production plugin candidates through VLC-PLUGIN-ALLOWLIST.json; two dummy output plugins are temporarily included for CI smoke tests and removed before packaging. The candidate is not legally approved: exact plugin/codec licensing and redistribution obligations remain open. See [LICENSING-AUDIT.md](LICENSING-AUDIT.md), [RELEASE-CLEARANCE.md](RELEASE-CLEARANCE.md) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). CI may expose a separate non-binary dependency manifest, a VLC PE direct/delay-load import dependency map and licensing notices as a 14-day workflow artifact; this artifact is publicly readable with the repository and contains no app binaries. Do not enable native installer/portable uploads until the approved minimal plugin allowlist, source/notices, relinking rights, redistribution permissions and patent review are complete.
 
 For playback troubleshooting, open Settings → Open playback diagnostics log. Redact signed URLs, tokens and provider credentials before sharing logs.
 
@@ -92,9 +92,9 @@ On the target Windows 11 PC, run:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\native-windows\scripts\Invoke-Windows11Acceptance.ps1
 ```
 
-To record a specific installed or portable executable and final installer, pass `-PlayerPath "C:\\path\\InfinityPlayer.exe" -InstallerPath "C:\\path\\InfinityPlayerSetup.exe"` (each path is optional). The script inventories OS build, GPU, audio endpoints and Bluetooth devices, then records 34 interactive pass/fail/skip checks covering Home/artwork, folders, search/playlists, local audio/EQ, IPTV/HLS, XMLTV/EPG, YouTube sync/CC, lyrics, video controls, HEVC decoder, Bluetooth/USB, profiles, privacy, diagnostics, installer, portable package and Authenticode signing. The report includes player EXE and installer version, SHA-256, Authenticode status and signer subject; a successful HEVC check also captures the GPU/driver/codec/decoder path. It writes a JSON report to Documents. Review the report before sharing; device names and the selected player path are included, while hardware instance IDs are omitted and URLs/common token-like values in failure notes are redacted.
+To record a specific installed or portable executable and final installer, pass `-PlayerPath "C:\\path\\InfinityPlayer.exe" -InstallerPath "C:\\path\\InfinityPlayerSetup.exe"` (each path is optional). The script inventories OS build, GPU, audio endpoints and Bluetooth devices, then records 35 interactive pass/fail/skip checks covering Home/artwork, folders, search/playlists, local audio/EQ, IPTV/HLS, XMLTV/EPG, YouTube sync/CC, lyrics, video controls, HEVC decoder, Bluetooth/USB, profiles, privacy, diagnostics, installer, portable package and Authenticode signing. The report includes player EXE and installer version, SHA-256, Authenticode status and signer subject; a successful HEVC check also captures the GPU/driver/codec/decoder path. It writes a JSON report to Documents. Review the report before sharing; device names and the selected player path are included, while hardware instance IDs are omitted and URLs/common token-like values in failure notes are redacted.
 
-Do not represent this scaffold as a completed native conversion or release-ready player.
+The Qt/C++ player implementation and automated build/test pipeline are in place, but the native UI parity matrix and real Windows 11 acceptance still contain open checks. Do not describe the player as release-ready until those checks and the separate licensing clearance are complete.
 
 ## UI parity and acceptance tracking
 
@@ -117,3 +117,12 @@ See [UI-PARITY-MATRIX.md](UI-PARITY-MATRIX.md) for the screen-by-screen comparis
 ## License
 
 The original Infinity Player project code remains proprietary. See [../LICENSE](../LICENSE). Third-party components retain their own licences; this notice does not clear native binary redistribution.
+
+- Native responsive layouts now reflow the Home feature cards and Audio/Video artwork grids on resize; Master Search filter chips remain horizontally reachable at narrow widths.
+- IPTV includes a searchable channel browser linked to the shared playback queue and a separate XMLTV guide card. Online Video exposes YouTube playlist import, and synchronized lyrics emphasise the current cue separately from the next cue.
+
+## VLC plugin staging candidate
+
+The local build script and CI use Stage-VlcRuntimeDlls.ps1 with VLC-RUNTIME-DLL-ALLOWLIST.json (four root DLL candidates) and Stage-VlcPluginAllowlist.ps1 with VLC-PLUGIN-ALLOWLIST.json (138 production plugin candidates). The staging report records exact DLL paths, file versions, byte sizes and SHA-256 values. CI-only dummy output plugins are used only during smoke tests and removed before the final installer/portable build. This is an engineering candidate, not a licence grant or approval to redistribute. Read VLC-PLUGIN-ALLOWLIST.md, LICENSING-AUDIT.md and RELEASE-CLEARANCE.md before changing the runtime set or publishing binaries.
+
+Qt deployment keeps its own `plugins/` directory. VLC modules are isolated under `vlc-plugins/`, and libVLC is started with the explicit app-local `--plugin-path` set to that separate directory.

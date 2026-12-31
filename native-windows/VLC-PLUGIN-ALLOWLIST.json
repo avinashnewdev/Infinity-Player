@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 1,
+  "vlcRuntimeVersion": "3.0.24",
+  "status": "engineering-candidate-not-legal-clearance",
+  "purpose": "Playback-focused staging candidate for Infinity Player. This is not an approved redistribution list.",
+  "productionPlugins": {
+    "access": [
+      "libfilesystem_plugin.dll",
+      "libhttp_plugin.dll",
+      "libhttps_plugin.dll",
+      "libtcp_plugin.dll",
+      "libudp_plugin.dll",
+      "librtp_plugin.dll",
+      "liblive555_plugin.dll",
+      "libaccess_concat_plugin.dll",
+      "libaccess_imem_plugin.dll"
+    ],
+    "audio_filter": [
+      "libaudio_format_plugin.dll",
+      "libequalizer_plugin.dll",
+      "libscaletempo_pitch_plugin.dll",
+      "libscaletempo_plugin.dll",
+      "libsimple_channel_mixer_plugin.dll",
+      "libspeex_resampler_plugin.dll",
+      "libtrivial_channel_mixer_plugin.dll"
+    ],
+    "audio_mixer": [
+      "libfloat_mixer_plugin.dll",
+      "libinteger_mixer_plugin.dll"
+    ],
+    "audio_output": [
+      "libdirectsound_plugin.dll",
+      "libmmdevice_plugin.dll",
+      "libwasapi_plugin.dll",
+      "libwaveout_plugin.dll"
+    ],
+    "codec": [
+      "libadpcm_plugin.dll",
+      "libaom_plugin.dll",
+      "libaraw_plugin.dll",
+      "libavcodec_plugin.dll",
+      "libd3d11va_plugin.dll",
+      "libdav1d_plugin.dll",
+      "libdxva2_plugin.dll",
+      "libflac_plugin.dll",
+      "libg711_plugin.dll",
+      "libjpeg_plugin.dll",
+      "liblibass_plugin.dll",
+      "liblpcm_plugin.dll",
+      "libmft_plugin.dll",
+      "libmpg123_plugin.dll",
+      "libopus_plugin.dll",
+      "libpng_plugin.dll",
+      "librawvideo_plugin.dll",
+      "libspdif_plugin.dll",
+      "libspeex_plugin.dll",
+      "libsubsdec_plugin.dll",
+      "libsubstx3g_plugin.dll",
+      "libtextst_plugin.dll",
+      "libtheora_plugin.dll",
+      "libttml_plugin.dll",
+      "libvorbis_plugin.dll",
+      "libvpx_plugin.dll",
+      "libwebvtt_plugin.dll"
+    ],
+    "control": [
+      "libhotkeys_plugin.dll",
+      "libwin_hotkeys_plugin.dll"
+    ],
+    "d3d11": [
+      "libdirect3d11_filters_plugin.dll"
+    ],
+    "d3d9": [
+      "libdirect3d9_filters_plugin.dll"
+    ],
+    "demux": [
+      "libadaptive_plugin.dll",
+      "libaiff_plugin.dll",
+      "libasf_plugin.dll",
+      "libau_plugin.dll",
+      "libavi_plugin.dll",
+      "libcaf_plugin.dll",
+      "libdemux_stl_plugin.dll",
+      "libdirectory_demux_plugin.dll",
+      "libes_plugin.dll",
+      "libflacsys_plugin.dll",
+      "libh26x_plugin.dll",
+      "libimage_plugin.dll",
+      "libmjpeg_plugin.dll",
+      "libmkv_plugin.dll",
+      "libmp4_plugin.dll",
+      "libmpgv_plugin.dll",
+      "libogg_plugin.dll",
+      "libplaylist_plugin.dll",
+      "libps_plugin.dll",
+      "librawaud_plugin.dll",
+      "librawvid_plugin.dll",
+      "libsubtitle_plugin.dll",
+      "libts_plugin.dll",
+      "libtta_plugin.dll",
+      "libwav_plugin.dll"
+    ],
+    "keystore": [
+      "libfile_keystore_plugin.dll",
+      "libmemory_keystore_plugin.dll"
+    ],
+    "logger": [
+      "libfile_logger_plugin.dll"
+    ],
+    "meta_engine": [
+      "libfolder_plugin.dll",
+      "libtaglib_plugin.dll"
+    ],
+    "misc": [
+      "libgnutls_plugin.dll",
+      "liblogger_plugin.dll",
+      "libxml_plugin.dll"
+    ],
+    "packetizer": [
+      "libpacketizer_a52_plugin.dll",
+      "libpacketizer_av1_plugin.dll",
+      "libpacketizer_copy_plugin.dll",
+      "libpacketizer_dts_plugin.dll",
+      "libpacketizer_flac_plugin.dll",
+      "libpacketizer_h264_plugin.dll",
+      "libpacketizer_hevc_plugin.dll",
+      "libpacketizer_mpeg4audio_plugin.dll",
+      "libpacketizer_mpeg4video_plugin.dll",
+      "libpacketizer_mpegaudio_plugin.dll",
+      "libpacketizer_mpegvideo_plugin.dll",
+      "libpacketizer_vc1_plugin.dll"
+    ],
+    "stream_filter": [
+      "libcache_block_plugin.dll",
+      "libcache_read_plugin.dll",
+      "libinflate_plugin.dll",
+      "libprefetch_plugin.dll",
+      "libskiptags_plugin.dll"
+    ],
+    "text_renderer": [
+      "libfreetype_plugin.dll"
+    ],
+    "video_chroma": [
+      "libchain_plugin.dll",
+      "libgrey_yuv_plugin.dll",
+      "libi420_10_p010_plugin.dll",
+      "libi420_nv12_plugin.dll",
+      "libi420_rgb_mmx_plugin.dll",
+      "libi420_rgb_plugin.dll",
+      "libi420_rgb_sse2_plugin.dll",
+      "libi420_yuy2_mmx_plugin.dll",
+      "libi420_yuy2_plugin.dll",
+      "libi420_yuy2_sse2_plugin.dll",
+      "libi422_i420_plugin.dll",
+      "libi422_yuy2_mmx_plugin.dll",
+      "libi422_yuy2_plugin.dll",
+      "libi422_yuy2_sse2_plugin.dll",
+      "librv32_plugin.dll",
+      "libswscale_plugin.dll",
+      "libyuvp_plugin.dll",
+      "libyuy2_i420_plugin.dll",
+      "libyuy2_i422_plugin.dll"
+    ],
+    "video_filter": [
+      "libadjust_plugin.dll",
+      "libcroppadd_plugin.dll",
+      "libdeinterlace_plugin.dll",
+      "libscale_plugin.dll",
+      "libtransform_plugin.dll"
+    ],
+    "video_output": [
+      "libdirect3d11_plugin.dll",
+      "libdirect3d9_plugin.dll",
+      "libglinterop_dxva2_plugin.dll",
+      "libglwin32_plugin.dll",
+      "libwingdi_plugin.dll",
+      "libwgl_plugin.dll",
+      "libyuv_plugin.dll"
+    ],
+    "visualization": [
+      "libglspectrum_plugin.dll",
+      "libgoom_plugin.dll",
+      "libvisual_plugin.dll"
+    ]
+  },
+  "testOnlyPlugins": {
+    "audio_output": [
+      "libadummy_plugin.dll"
+    ],
+    "video_output": [
+      "libvdummy_plugin.dll"
+    ]
+  },
+  "explicitExclusions": [
+    "codec/libx264_plugin.dll",
+    "codec/libx26410b_plugin.dll",
+    "codec/libx265_plugin.dll",
+    "codec/libfaad_plugin.dll",
+    "access_output/*",
+    "mux/*",
+    "stream_out/*",
+    "gui/*",
+    "lua/*",
+    "services_discovery/*",
+    "video_splitter/*"
+  ],
+  "reviewNotes": [
+    "The allowlist is derived from observed player features and the VLC 3.0.24 runtime inventory. CI playback smoke tests must validate it before it is considered technically suitable.",
+    "libavcodec_plugin.dll remains included for broad audio/video decoding and requires an exact upstream FFmpeg build/license review before redistribution.",
+    "AAC decoding is expected through the included libavcodec plugin; libfaad_plugin.dll is excluded pending a separate need and license review.",
+    "x264/x265 encoder plugins and output/streaming/muxing groups are excluded because this app is a player and exposes no media encoding or stream-output workflow.",
+    "Test-only dummy audio/video output plugins are copied only for CI smoke tests and are removed before installer and portable packaging.",
+    "This file does not resolve Qt, libVLC, codec copyright, patent, source-offer, relinking, or Microsoft runtime obligations."
+  ]
+}

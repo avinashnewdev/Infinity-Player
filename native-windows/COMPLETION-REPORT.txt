@@ -1,0 +1,52 @@
+Infinity Player Native Windows Completion Report
+Date: 2026-12-31
+
+RESULT
+Native implementation and automated CI are substantially complete. Public release remains blocked by signing, manual Windows acceptance and legal redistribution clearance.
+
+COMPLETED AND VERIFIED
+- PR #60 remains open and is on native-windows-integration-20261229.
+- Latest PR CI run 52927552694 passed on commit 4b48cfde4d71748ef0fdf4971e0bc3abb4b0a95f.
+- Fixed native startup crash: the IPTV sort/filter proxy was created before the shared playlist model existed.
+- Full Qt/MSVC Release build passes.
+- Native CTest suite passes.
+- CodeQL security analysis and findings review pass.
+- Native feature contracts pass.
+- Synthetic HLS, alternate-audio HLS, HEVC Main/Main10 and local media VLC playback smoke tests pass.
+- Best-effort YouTube extraction smoke test passes.
+- Inno Setup installer builds and passes silent install/normal launch/uninstall smoke.
+- Portable ZIP builds and passes extraction/launch smoke.
+- Qt and VLC plugin directories are staged separately.
+- 138-production-plugin VLC engineering candidate and 4-root-DLL candidate remain documented as not legally approved.
+- Web/PWA regression suite passes 12/12.
+- Signing and installer/portable artifact uploads were skipped; no public binaries were published.
+
+REAL-WINDOWS TESTS STILL REQUIRED
+- Pixel-level UI parity and responsive interaction on Windows 11.
+- Real IPTV provider audio, track switching and reconnection.
+- Live YouTube DASH A/V, quality switching, captions and playlist behavior.
+- Real GPU HEVC/H264 hardware decode paths.
+- Bluetooth and USB audio routing.
+- Home/fullscreen/mini-player gesture behavior and exact visual behavior.
+- 38-case Windows 11 acceptance harness.
+
+SECURITY AND LICENSING BLOCKERS
+- Qt 6.8.3 LGPL/GPL source/relinking and notice review.
+- libVLC 3.0.24 and per-plugin licence/source review.
+- VLC, FFmpeg, yt-dlp, Deno and MSVC redistributable obligations.
+- H264/AAC/HEVC codec patent and territory review.
+- Exact final package manifest and approved allowlist sign-off.
+- Authenticode certificate and trusted signing owner approval.
+
+CURRENT CI EVIDENCE
+Run: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52927552694
+Commit: 4b48cfde4d71748ef0fdf4971e0bc3abb4b0a95f
+
+PR
+https://github.com/avinashnewdev/Infinity-Player/pull/60
+
+OWNER ACTIONS
+- Run the 38-case Windows 11 manual acceptance harness.
+- Provide signing credentials only when ready and authorized.
+- Perform or commission legal redistribution/patent clearance.
+- Approve merge, public artifact upload and release publication.

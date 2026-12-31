@@ -11,7 +11,7 @@ if (-not (Test-Path -LiteralPath $RuntimeDirectory -PathType Container)) {
     throw "Runtime directory not found: $RuntimeDirectory"
 }
 $runtimeRoot = (Resolve-Path -LiteralPath $RuntimeDirectory).Path
-$pluginRoot = Join-Path $runtimeRoot "plugins"
+$pluginRoot = Join-Path $runtimeRoot "vlc-plugins"
 if (-not (Test-Path -LiteralPath $pluginRoot -PathType Container)) {
     throw "VLC plugin directory not found: $pluginRoot"
 }
@@ -263,7 +263,7 @@ $payload = [pscustomobject]@{
     schemaVersion = 1
     generatedUtc = [DateTime]::UtcNow.ToString("o")
     runtimeDirectory = "Release"
-    analysisTool = "Microsoft dumpbin /DEPENDENTS"
+    analysisTool = "Microsoft dumpbin /DEPENDENTS + /IMPORTS"
     scope = "PE direct and delay-load import tables for VLC plugin DLLs and libVLC core DLLs; runtime LoadLibrary dependencies are not fully represented."
     summary = $summary
     modules = @($modules)
