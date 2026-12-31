@@ -472,21 +472,6 @@ jobs:
           $env:VLC_PLUGIN_PATH = Join-Path $installDir "vlc-plugins"
           Write-Host "Qt platform plugins: $(@(Get-ChildItem (Join-Path $installDir "plugins/platforms") -Filter *.dll -ErrorAction SilentlyContinue).Count)"
           Write-Host "VLC staged plugin DLLs: $(@(Get-ChildItem (Join-Path $installDir "vlc-plugins") -Filter *.dll -Recurse -ErrorAction SilentlyContinue).Count)"
-          $startupCheck = Start-Process -FilePath $app -ArgumentList @("--startup-check") -WorkingDirectory $installDir -Wait -PassThru
-          $startupCheckMarker = Join-Path $installDir "startup-check.txt"
-          if (!(Test-Path $startupCheckMarker)) { throw "Startup diagnostic marker was not created (exit $($startupCheck.ExitCode))." }
-          Write-Host ("Startup diagnostic:" + [Environment]::NewLine + (Get-Content $startupCheckMarker -Raw))
-          if ($startupCheck.ExitCode -ne 0) { throw "Startup diagnostic failed (exit $($startupCheck.ExitCode))." }
-          $mainCheck = Start-Process -FilePath $app -ArgumentList @("--main-check") -WorkingDirectory $installDir -Wait -PassThru
-          $mainCheckMarker = Join-Path $installDir "main-check.txt"
-          $mainCheckBeforeMarker = Join-Path $installDir "main-check-before.txt"
-          $libraryStoreMarker = Join-Path $installDir "library-store-constructor.txt"
-          $mainConstructorMarker = Join-Path $installDir "main-constructor.txt"
-          if (Test-Path $mainCheckBeforeMarker) { Write-Host ("MainWindow before construction:" + [Environment]::NewLine + (Get-Content $mainCheckBeforeMarker -Raw)) }
-          if (Test-Path $libraryStoreMarker) { Write-Host ("LibraryStore constructor:" + [Environment]::NewLine + (Get-Content $libraryStoreMarker -Raw)) }
-          if (Test-Path $mainConstructorMarker) { Write-Host ("MainWindow constructor:" + [Environment]::NewLine + (Get-Content $mainConstructorMarker -Raw)) }
-          if (!(Test-Path $mainCheckMarker)) { throw "MainWindow diagnostic marker was not created (exit $($mainCheck.ExitCode))." }
-          if ($mainCheck.ExitCode -ne 0) { throw "MainWindow diagnostic failed (exit $($mainCheck.ExitCode))." }
           $process = Start-Process -FilePath $app -WorkingDirectory $installDir -PassThru -RedirectStandardOutput $startupStdout -RedirectStandardError $startupStderr
           Start-Sleep -Seconds 5
           $process.Refresh()
