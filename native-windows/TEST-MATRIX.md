@@ -157,17 +157,25 @@ The app requests --avcodec-hw=any; that is a preference, not proof of GPU decodi
 
 ## Latest automated evidence
 
-Post-merge Native Windows CI [run #929](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52953830919) completed successfully on merge commit 3101dbefeb9f0faeb6d75198d5aae6a8b3a92fd2. It passed the Qt/MSVC Release build, all registered native CTest targets, CodeQL C++ analysis and findings review, native feature contracts, synthetic HLS/AAC and alternate-audio HLS playback, HEVC Main/Main10 software decoding, local MP3/FLAC/WAV/MP4 playback smokes, best-effort YouTube extraction, dependency inventory, portable ZIP creation/extraction/launch, and installer creation/install/launch/uninstall.
+Native Windows CI [run #932](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52957495709) passed on commit `54de392d69b314d8229f34a597423c2aea377367`. It passed:
+- Qt/MSVC Release build.
+- Native CTest suite: **12/12 passed, 0 failed**.
+- CodeQL C++ analysis and findings review: **0 findings, 0 high/critical findings**.
+- Native source-feature contract suite: **all 326 assertions passed**.
+- Synthetic HLS/AAC and alternate-audio HLS, HEVC Main and Main10 software decode, MP3, FLAC, WAV and MP4/H.264/AAC VLC playback smokes.
+- Best-effort YouTube extraction smoke.
+- Dependency inventory and static PE import audit.
+- Windows installer build, silent install, GUI startup and uninstall.
+- Portable ZIP build, extraction and GUI startup.
 
-CI path-filter correction PR #63 passed [run #931](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52954744782) and was squash-merged to native-windows as commit 54de392d69b314d8229f34a597423c2aea377367. It excludes documentation-only .txt files from push and pull_request native-build triggers. The merge-triggered revalidation [run #932](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52957495709) is in progress; record its final result once complete.
+The reduced-candidate dependency audit artifact is `InfinityPlayer-Dependency-Licensing-Audit` (ID `18328160627`, 42,763 bytes, SHA-256 `a295298361548386ea4460c58ff48aef8f172c0a3bb032ca9bfbf32549e1489d`, expiry 2027-01-14). It reports 230 package-manifest files, 138 production VLC plugin candidates, four root runtime DLL candidates, 140 VLC plugin/core modules, 620 direct imports, zero unresolved direct imports and zero delay-load imports. These are engineering/static import results, not a legal approval or complete runtime dependency graph.
 
-The latest engineering audit artifact from the successful post-merge build records 230 package-manifest files, 138 production VLC plugin candidates, four root runtime DLLs, 140 VLC plugin/core modules, 620 direct imports, zero unresolved direct imports and zero delay-load imports. These counts demonstrate the reduced staging candidate and static import checks only; they do not prove runtime dependency completeness, plugin source/licence clearance or codec patent rights.
+Signing and public installer/portable artifact uploads were skipped because the certificate and legal release gates are not cleared. No public native binary release has been published.
 
-Signing was skipped because no trusted certificate was configured, and binary uploads were intentionally skipped by the release gate. No public native installer or portable ZIP has been published.
+The manual 38-case Windows 11 acceptance has not been run on a physical target PC. Real IPTV provider audio and alternate-track switching, YouTube DASH A/V and caption timing, GPU decoder selection, Bluetooth/USB routing, exact visual parity and target-device performance remain unverified. The native libVLC DSP exposes ten real EQ bands while the original HTML exposes twenty frequency points; 20-band DSP parity is not passed.
 
-The manual 38-case Windows 11 acceptance has not been run on a physical target PC. The 38-case script is interactive and must be run locally. Actual provider IPTV audio/alternate-track switching, real YouTube DASH sync and caption timing, GPU decoder selection, Bluetooth/USB routing, Windows visual parity and device performance remain unverified. The native libVLC DSP exposes ten actual EQ bands while the original HTML exposes twenty frequency points; twenty-band DSP parity is not passed.
+Historical CI entries elsewhere in this file refer to earlier commits and are not the latest proof.
 
-Historical CI entries elsewhere in this file describe earlier snapshots and should not be treated as the newest evidence.
 ## What CI cannot prove
 
 GitHub-hosted Windows runners do not represent the user's GPU, audio device, IPTV provider or clean machine. Real HLS audio, hardware HEVC, and installation acceptance remain pending until tested on a Windows 11 device.
