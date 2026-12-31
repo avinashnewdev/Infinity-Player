@@ -1418,12 +1418,10 @@ MainWindow::~MainWindow() {
   QFile mainStage(QDir::current().filePath(QStringLiteral("main-constructor.txt")));
   if(mainStage.open(QIODevice::Append|QIODevice::Text)){mainStage.write("main-destructor-start\n");mainStage.close();}
  }
- if(m_ytdlpProcess){
-  m_ytdlpProcess->disconnect();
-  m_ytdlpProcess->kill();
-  m_ytdlpProcess->waitForFinished(1000);
+ {
+  QFile mainStage(QDir::current().filePath(QStringLiteral("main-constructor.txt")));
+  if(mainStage.open(QIODevice::Append|QIODevice::Text)){mainStage.write("main-destructor-end\n");mainStage.close();}
  }
- if(m_miniPlayer)m_miniPlayer->close();
 }
 void MainWindow::setMasterVolume(int volume){
  m_currentVolume=qBound(0,volume,100);if(m_currentVolume>0)m_lastNonZeroVolume=m_currentVolume;
