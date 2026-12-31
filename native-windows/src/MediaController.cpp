@@ -52,8 +52,36 @@ MediaController::MediaController(QObject *parent) : QObject(parent) {
                           static_cast<unsigned>(m_audioOutput->sampleRate()),
                           static_cast<unsigned>(m_audioOutput->channelCount()));
  }
- m_subBassBoostDb=qBound(0.0f,QSettings().value(QStringLiteral("audio/subBassBoostDb"),0.0).toFloat(),12.0f);
- if(m_customAudioOutputEnabled)m_audioDsp.setBandGain(2,m_subBassBoostDb);
+ QSettings audioSettings;
+ m_subBassBoostDb=qBound(0.0f,audioSettings.value(QStringLiteral("audio/subBassBoostDb"),0.0).toFloat(),12.0f);
+ if(m_customAudioOutputEnabled){
+  const int anchors[10]={2,4,6,7,8,10,12,16,17,18};
+  if(!audioSettings.contains(QStringLiteral("audio/eq/19"))){
+   QVector<float> legacy(10,0.0f);
+   for(int i=0;i<10;++i)legacy[i]=qBound(-20.0f,audioSettings.value(QString("audio/eq/%1").arg(i),0).toFloat(),20.0f);
+   for(int i=0;i<20;++i){
+    int upper=0;while(upper<9&&anchors[upper]<i)++upper;
+    float value=legacy.first();
+    if(i>anchors[9])value=legacy.last();
+    else if(upper>0){
+     const int left=upper-1;
+     const float position=static_cast<float>(i-anchors[left])/qMax(1,anchors[upper]-anchors[left]);
+     value=legacy[left]+(legacy[upper]-legacy[left])*position;
+    }
+    audioSettings.setValue(QString("audio/eq/%1").arg(i),qBound(-20.0f,value,20.0f));
+   }
+  }
+  for(int i=0;i<20;++i){
+   const float gain=qBound(-20.0f,audioSettings.value(QString("audio/eq/%1").arg(i),0).toFloat(),20.0f);
+   m_equalizerBaseBands[i]=gain;
+   m_audioDsp.setBandGain(static_cast<std::size_t>(i),gain);
+  }
+  m_audioDsp.setBandGain(2,qBound(-20.0f,m_equalizerBaseBands[2]+m_subBassBoostDb,20.0f));
+  m_audioDsp.setPreamp(audioSettings.value(QStringLiteral("audio/eqPreamp"),0.0f).toFloat());
+  m_equalizerEnabled=audioSettings.value(QStringLiteral("audio/equalizerEnabled"),false).toBool();
+  m_audioDsp.setEnabled(m_equalizerEnabled);
+  m_audioOutput->setVolume(qBound(0,audioSettings.value(QStringLiteral("audio/volume"),80).toInt(),100));
+ }
 }
 void MediaController::audioPlayCallback(void *userData,const void *samples,unsigned count,int64_t pts){
  Q_UNUSED(pts);
