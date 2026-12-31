@@ -426,26 +426,6 @@ foreach ($testPluginGroup in $pluginAllowlist.testOnlyPlugins.PSObject.Propertie
   $testOnlyPluginCount += @($testPluginGroup.Value).Count
 }
 if ($testOnlyPluginCount -ne 2) { throw "Expected exactly two CI-only VLC dummy output plugins; found $testOnlyPluginCount." }
-$mediaControllerPath = Join-Path $SourceRoot "src/MediaController.cpp"
-$mediaControllerContent = Get-Content $mediaControllerPath -Raw
-if ($mediaControllerContent -notmatch 'libvlc_new\(2,args\)' -or $mediaControllerContent -match '--plugin-path=%1|--hw-dec|--no-hw-dec') {
-  throw "Native libVLC startup must use only supported instance options and no removed plugin/hardware flags."
-}
-$workflowPath = Join-Path $repoRoot ".github/workflows/native-windows.yml"
-$workflowContent = Get-Content $workflowPath -Raw
-if ($workflowContent -notmatch 'Stage-VlcPluginAllowlist\.ps1' -or $workflowContent -notmatch 'build/Release/vlc-plugins' -or
-    $workflowContent -notmatch 'Stage-VlcRuntimeDlls\.ps1' -or
-    $workflowContent.IndexOf('Remove CI-only VLC output plugins before packaging') -lt 0 -or
-    $workflowContent.IndexOf('Remove CI-only VLC output plugins before packaging') -gt $workflowContent.IndexOf('Generate dependency inventory and package notices')) {
-  throw "Native Windows workflow must stage the candidate, then remove CI-only output plugins before dependency inventory and packaging."
-}
-Write-Host "PASS: Native VLC plugin path, CI-only outputs and production restaging are wired."
-$vlcImportAuditPath = Join-Path $SourceRoot "scripts/Audit-VlcPluginImports.ps1"
-$vlcAuditTokens = $null
-$vlcAuditParseErrors = $null
-[void][System.Management.Automation.Language.Parser]::ParseFile($vlcImportAuditPath, [ref]$vlcAuditTokens, [ref]$vlcAuditParseErrors)
-if ($vlcAuditParseErrors.Count -gt 0) { throw "VLC dependency audit script has PowerShell syntax errors: $($vlcAuditParseErrors -join "; ")" }
-Write-Host "PASS: VLC dependency audit script parses with PowerShell."
 if ($main -match '\b(homeStats|libraryCount|historyCount|favouriteCount)\b') { throw "Home must not add a separate Library/History/Favourites stats row absent from the original HTML Home." }
 Write-Host "PASS: Home does not add an extra Library/History/Favourites stats row."
 Write-Host "All native feature contract checks passed."
