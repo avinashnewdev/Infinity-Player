@@ -1,6 +1,10 @@
 #include "MediaController.h"
 #include "DiagnosticRedactor.h"
+#include "NativeAudioOutput.h"
 #include <cmath>
+#include <cstring>
+#include <vector>
+#include <QMetaObject>
 #include <QFileInfo>
 #include <QUrl>
 #include <QDateTime>
@@ -34,8 +38,58 @@ MediaController::MediaController(QObject *parent) : QObject(parent) {
  if(m_player){auto *events=libvlc_media_player_event_manager(m_player);libvlc_event_attach(events,libvlc_MediaPlayerPlaying,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerEndReached,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerESAdded,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerESDeleted,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerEncounteredError,&MediaController::handlePlayerEvent,this);}
  connect(this,&MediaController::playbackStarted,this,&MediaController::reapplyAudioOutputDevice,Qt::QueuedConnection);
  m_equalizer=libvlc_audio_equalizer_new();
- m_equalizerBaseBands.fill(0.0f,10);
+ m_equalizerBaseBands.fill(0.0f,20);
+ m_audioOutput=std::make_unique<NativeAudioOutput>();
+ if(m_player&&m_audioOutput->start()){
+  m_customAudioOutputEnabled=true;
+  m_audioDsp.prepare(m_audioOutput->sampleRate(),m_audioOutput->channelCount());
+  m_audioOutput->setVolume(80);
+  libvlc_audio_set_callbacks(m_player,&MediaController::audioPlayCallback,&MediaController::audioPauseCallback,
+                             &MediaController::audioResumeCallback,&MediaController::audioFlushCallback,
+                             &MediaController::audioDrainCallback,this);
+  libvlc_audio_set_format(m_player,m_audioOutput->vlcSampleFormat(),
+                          static_cast<unsigned>(m_audioOutput->sampleRate()),
+                          static_cast<unsigned>(m_audioOutput->channelCount()));
+ }
  m_subBassBoostDb=qBound(0.0f,QSettings().value(QStringLiteral("audio/subBassBoostDb"),0.0).toFloat(),12.0f);
+}
+void MediaController::audioPlayCallback(void *userData,const void *samples,unsigned count,int64_t pts){
+ Q_UNUSED(pts);
+ auto *self=static_cast<MediaController*>(userData);
+ if(!self||!self->m_audioOutput||!self->m_customAudioOutputEnabled||!samples||count==0)return;
+ const int channels=self->m_audioOutput->channelCount();
+ const std::size_t sampleCount=static_cast<std::size_t>(count)*static_cast<std::size_t>(channels);
+ std::vector<float> pcm(sampleCount);
+ if(std::strcmp(self->m_audioOutput->vlcSampleFormat(),"FL32")==0){
+  std::memcpy(pcm.data(),samples,sampleCount*sizeof(float));
+ }else{
+  const auto *input=static_cast<const std::int16_t*>(samples);
+  for(std::size_t i=0;i<sampleCount;++i)pcm[i]=static_cast<float>(input[i])/32768.0f;
+ }
+ AudioDspProcessor::Spectrum spectrum{};
+ bool spectrumReady=false;
+ self->m_audioDsp.process(pcm.data(),count,channels,self->m_visualizerEnabled,&spectrum,&spectrumReady);
+ self->m_audioOutput->writeFloatSamples(pcm.data(),count);
+ if(spectrumReady&&self->m_visualizerEnabled){
+  QVector<float> levels;levels.reserve(static_cast<qsizetype>(spectrum.size()));
+  for(float level:spectrum)levels.append(level);
+  emit self->spectrumFrameReady(levels);
+ }
+}
+void MediaController::audioPauseCallback(void *userData,int64_t pts){
+ Q_UNUSED(pts);auto *self=static_cast<MediaController*>(userData);
+ if(self&&self->m_audioOutput)self->m_audioOutput->suspend();
+}
+void MediaController::audioResumeCallback(void *userData,int64_t pts){
+ Q_UNUSED(pts);auto *self=static_cast<MediaController*>(userData);
+ if(self&&self->m_audioOutput)self->m_audioOutput->resume();
+}
+void MediaController::audioFlushCallback(void *userData,int64_t pts){
+ Q_UNUSED(pts);auto *self=static_cast<MediaController*>(userData);
+ if(self&&self->m_audioOutput)self->m_audioOutput->flush();
+}
+void MediaController::audioDrainCallback(void *userData){
+ Q_UNUSED(userData);
 }
 void MediaController::handleLibVlcLog(void *userData,int level,const libvlc_log_t *context,const char *format,va_list args){
  Q_UNUSED(context);if(!userData||level<LIBVLC_WARNING||!format)return;
@@ -84,9 +138,9 @@ bool MediaController::open(const QString &location,const QString &httpReferer,co
  if(!audioSlave.isEmpty()){const QUrl slaveUrl(audioSlave);if(slaveUrl.isValid()&&(slaveUrl.scheme()==QStringLiteral("https")||slaveUrl.scheme()==QStringLiteral("http"))){const QByteArray slaveOption=QStringLiteral(":input-slave=%1").arg(slaveUrl.toString(QUrl::FullyEncoded)).toUtf8();libvlc_media_add_option(media,slaveOption.constData());}}
  if(!m_hardwareDecodingEnabled)libvlc_media_add_option(media,":avcodec-hw=none");
  libvlc_media_add_option(media,m_preservePitch?":audio-time-stretch":":no-audio-time-stretch");
- if(m_visualizerEnabled){libvlc_media_add_option(media,":audio-visual=visual");libvlc_media_add_option(media,":effect-list=spectrum");}
+ if(m_visualizerEnabled&&!m_customAudioOutputEnabled){libvlc_media_add_option(media,":audio-visual=visual");libvlc_media_add_option(media,":effect-list=spectrum");}
  m_artworkParseStarted=false;libvlc_media_player_set_media(m_player,media);libvlc_media_release(media);
- if(m_equalizerEnabled&&m_equalizer)libvlc_media_player_set_equalizer(m_player,m_equalizer);
+ if(m_equalizerEnabled&&m_equalizer&&!m_customAudioOutputEnabled)libvlc_media_player_set_equalizer(m_player,m_equalizer);
  if(libvlc_media_player_play(m_player)<0){emit playbackError(tr("libVLC failed to start playback."));return false;}
  reapplyAudioOutputDevice();
  return true;
@@ -126,7 +180,12 @@ bool MediaController::auxiliaryTestAudioFailed()const{
 void MediaController::play(){if(m_player)libvlc_media_player_play(m_player);}
 void MediaController::pause(){if(m_player)libvlc_media_player_set_pause(m_player,1);}
 void MediaController::stop(){if(m_player)libvlc_media_player_stop(m_player);stopAuxiliaryTestAudio();}
-void MediaController::setVolume(int volume){const int bounded=qBound(0,volume,100);if(m_player)libvlc_audio_set_volume(m_player,bounded);if(m_testPlayer)libvlc_audio_set_volume(m_testPlayer,qMin(bounded,50));}
+void MediaController::setVolume(int volume){
+ const int bounded=qBound(0,volume,100);
+ if(m_customAudioOutputEnabled&&m_audioOutput)m_audioOutput->setVolume(bounded);
+ else if(m_player)libvlc_audio_set_volume(m_player,bounded);
+ if(m_testPlayer)libvlc_audio_set_volume(m_testPlayer,qMin(bounded,50));
+}
 void MediaController::seek(qint64 ms){if(m_player&&libvlc_media_player_is_seekable(m_player))libvlc_media_player_set_time(m_player,ms);}
 qint64 MediaController::duration()const{return m_player?libvlc_media_player_get_length(m_player):0;}
 qint64 MediaController::currentTime()const{return m_player?libvlc_media_player_get_time(m_player):0;}
@@ -146,7 +205,10 @@ void MediaController::selectSubtitleTrack(int id){if(m_player)libvlc_video_set_s
 void MediaController::selectVideoTrack(int id){if(m_player)libvlc_video_set_track(m_player,id);}
 bool MediaController::loadExternalSubtitle(const QString &path){if(!m_player)return false;const QByteArray p=QFileInfo(path).absoluteFilePath().toUtf8();return libvlc_video_set_subtitle_file(m_player,p.constData())==0;}
 void MediaController::setPlaybackRate(float rate){if(m_player)libvlc_media_player_set_rate(m_player,rate);}
-void MediaController::setVisualizerEnabled(bool enabled){m_visualizerEnabled=enabled;}
+void MediaController::setVisualizerEnabled(bool enabled){
+ m_visualizerEnabled=enabled;
+ if(!enabled)emit spectrumFrameReady(QVector<float>(20,0.0f));
+}
 void MediaController::setHardwareDecodingEnabled(bool enabled){m_hardwareDecodingEnabled=enabled;}
 void MediaController::setNetworkCaching(int milliseconds){m_networkCachingMs=qBound(1000,milliseconds,15000);}
 void MediaController::setVideoScale(float scale){if(m_player)libvlc_video_set_scale(m_player,qBound(0.0f,scale,4.0f));}
@@ -158,54 +220,101 @@ void MediaController::setVideoBrightness(int percent){
  libvlc_video_set_adjust_int(m_player,libvlc_adjust_Enable,1);
  libvlc_video_set_adjust_float(m_player,libvlc_adjust_Brightness,brightness);
 }
-int MediaController::equalizerBandCount()const{return m_equalizer?static_cast<int>(libvlc_audio_equalizer_get_band_count()):0;}
-QString MediaController::equalizerBandName(int index){
- static const char *names[]={"60 Hz","170 Hz","310 Hz","600 Hz","1 kHz","3 kHz","6 kHz","12 kHz","14 kHz","16 kHz"};
- return index>=0&&index<10?QString::fromLatin1(names[index]):QString();
+int MediaController::equalizerBandCount()const{
+ if(m_customAudioOutputEnabled)return static_cast<int>(AudioDspProcessor::BandCount);
+ return m_equalizer?static_cast<int>(libvlc_audio_equalizer_get_band_count()):0;
+}
+QString MediaController::equalizerBandName(int index)const{
+ static const char *nativeNames[]={"20 Hz","31.5 Hz","50 Hz","80 Hz","125 Hz","200 Hz","315 Hz","500 Hz","800 Hz","1.25 kHz","2 kHz","3.15 kHz","5 kHz","6.3 kHz","8 kHz","10 kHz","12.5 kHz","16 kHz","18 kHz","20 kHz"};
+ static const char *vlcNames[]={"60 Hz","170 Hz","310 Hz","600 Hz","1 kHz","3 kHz","6 kHz","12 kHz","14 kHz","16 kHz"};
+ if(index<0)return {};
+ if(m_customAudioOutputEnabled)return index<20?QString::fromLatin1(nativeNames[index]):QString();
+ return index<10?QString::fromLatin1(vlcNames[index]):QString();
 }
 void MediaController::setEqualizerEnabled(bool enabled){
  m_equalizerEnabled=enabled;
- if(m_player)libvlc_media_player_set_equalizer(m_player,enabled?m_equalizer:nullptr);
+ if(m_customAudioOutputEnabled)m_audioDsp.setEnabled(enabled);
+ if(m_player&&!m_customAudioOutputEnabled)libvlc_media_player_set_equalizer(m_player,enabled?m_equalizer:nullptr);
  if(m_testPlayer)libvlc_media_player_set_equalizer(m_testPlayer,enabled?m_equalizer:nullptr);
 }
 bool MediaController::setEqualizerBand(int index,float gainDb){
- if(!m_equalizer||index<0||index>=equalizerBandCount())return false;
- if(m_equalizerBaseBands.size()!=equalizerBandCount())m_equalizerBaseBands.fill(0.0f,equalizerBandCount());
- m_equalizerBaseBands[index]=qBound(-20.0f,gainDb,20.0f);
- const float effectiveGain=index==0?m_equalizerBaseBands[index]+m_subBassBoostDb:m_equalizerBaseBands[index];
+ if(index<0||index>=equalizerBandCount())return false;
+ if(m_equalizerBaseBands.size()!=20)m_equalizerBaseBands.fill(0.0f,20);
+ const float bounded=qBound(-20.0f,gainDb,20.0f);
+ m_equalizerBaseBands[index]=bounded;
+ if(m_customAudioOutputEnabled){
+  const float effectiveGain=index==2?bounded+m_subBassBoostDb:bounded;
+  if(!m_audioDsp.setBandGain(static_cast<std::size_t>(index),effectiveGain))return false;
+  // Keep the auxiliary Live Wave Test on the legacy VLC output approximately aligned.
+  if(m_equalizer){
+   static const int legacyToNative[10]={2,4,6,7,8,10,12,16,17,18};
+   for(int legacy=0;legacy<10;++legacy){
+    const int nativeIndex=legacyToNative[legacy];
+    float gain=m_equalizerBaseBands.value(nativeIndex,0.0f);
+    if(nativeIndex==2)gain+=m_subBassBoostDb;
+    libvlc_audio_equalizer_set_amp_at_index(m_equalizer,qBound(-20.0f,gain,20.0f),static_cast<unsigned>(legacy));
+   }
+   if(m_testPlayer&&m_equalizerEnabled)libvlc_media_player_set_equalizer(m_testPlayer,m_equalizer);
+  }
+  return true;
+ }
+ if(!m_equalizer||index>=equalizerBandCount())return false;
+ const float effectiveGain=index==0?bounded+m_subBassBoostDb:bounded;
  if(libvlc_audio_equalizer_set_amp_at_index(m_equalizer,qBound(-20.0f,effectiveGain,20.0f),static_cast<unsigned>(index))!=0)return false;
  if(m_player&&m_equalizerEnabled)libvlc_media_player_set_equalizer(m_player,m_equalizer);
  if(m_testPlayer&&m_equalizerEnabled)libvlc_media_player_set_equalizer(m_testPlayer,m_equalizer);
  return true;
 }
 bool MediaController::setEqualizerPreamp(float gainDb){
- if(!m_equalizer||!std::isfinite(gainDb))return false;
- if(libvlc_audio_equalizer_set_preamp(m_equalizer,qBound(-20.0f,gainDb,20.0f))!=0)return false;
- if(m_player&&m_equalizerEnabled)libvlc_media_player_set_equalizer(m_player,m_equalizer);
+ if(!std::isfinite(gainDb))return false;
+ const float bounded=qBound(-20.0f,gainDb,20.0f);
+ if(m_customAudioOutputEnabled)m_audioDsp.setPreamp(bounded);
+ if(m_equalizer&&libvlc_audio_equalizer_set_preamp(m_equalizer,bounded)!=0)return false;
+ if(m_player&&m_equalizerEnabled&&!m_customAudioOutputEnabled)libvlc_media_player_set_equalizer(m_player,m_equalizer);
  if(m_testPlayer&&m_equalizerEnabled)libvlc_media_player_set_equalizer(m_testPlayer,m_equalizer);
  return true;
 }
 void MediaController::setSubBassBoost(float gainDb){
  m_subBassBoostDb=qBound(0.0f,gainDb,12.0f);
+ if(m_customAudioOutputEnabled){
+  const float base=m_equalizerBaseBands.value(2,0.0f);
+  m_audioDsp.setBandGain(2,qBound(-20.0f,base+m_subBassBoostDb,20.0f));
+  if(m_equalizer){
+   libvlc_audio_equalizer_set_amp_at_index(m_equalizer,qBound(-20.0f,base+m_subBassBoostDb,20.0f),0);
+   if(m_testPlayer&&m_equalizerEnabled)libvlc_media_player_set_equalizer(m_testPlayer,m_equalizer);
+  }
+  return;
+ }
  if(!m_equalizer||equalizerBandCount()<=0)return;
- if(m_equalizerBaseBands.size()!=equalizerBandCount())m_equalizerBaseBands.fill(0.0f,equalizerBandCount());
- const float effectiveGain=qBound(-20.0f,m_equalizerBaseBands[0]+m_subBassBoostDb,20.0f);
+ const float effectiveGain=qBound(-20.0f,m_equalizerBaseBands.value(0,0.0f)+m_subBassBoostDb,20.0f);
  libvlc_audio_equalizer_set_amp_at_index(m_equalizer,effectiveGain,0);
  if(m_player&&m_equalizerEnabled)libvlc_media_player_set_equalizer(m_player,m_equalizer);
  if(m_testPlayer&&m_equalizerEnabled)libvlc_media_player_set_equalizer(m_testPlayer,m_equalizer);
 }
 float MediaController::equalizerPreamp()const{
+ if(m_customAudioOutputEnabled)return m_audioDsp.preamp();
  return m_equalizer?libvlc_audio_equalizer_get_preamp(m_equalizer):0.0f;
 }
 void MediaController::resetEqualizer(){
+ if(m_customAudioOutputEnabled){
+  m_audioDsp.reset();
+  m_equalizerBaseBands.fill(0.0f,20);
+  m_audioDsp.setBandGain(2,m_subBassBoostDb);
+ }else{
+  m_equalizerBaseBands.fill(0.0f,20);
+ }
  if(!m_equalizer)return;
  libvlc_audio_equalizer_set_preamp(m_equalizer,0.0f);
- m_equalizerBaseBands.fill(0.0f,equalizerBandCount());
- for(int i=0;i<equalizerBandCount();++i){
-  const float gain=i==0?m_subBassBoostDb:0.0f;
-  libvlc_audio_equalizer_set_amp_at_index(m_equalizer,gain,static_cast<unsigned>(i));
+ for(int i=0;i<10;++i){
+  float gain=0.0f;
+  if(m_customAudioOutputEnabled){
+   static const int legacyToNative[10]={2,4,6,7,8,10,12,16,17,18};
+   gain=m_equalizerBaseBands.value(legacyToNative[i],0.0f);
+   if(legacyToNative[i]==2)gain+=m_subBassBoostDb;
+  }else if(i==0)gain=m_subBassBoostDb;
+  libvlc_audio_equalizer_set_amp_at_index(m_equalizer,qBound(-20.0f,gain,20.0f),static_cast<unsigned>(i));
  }
- if(m_player&&m_equalizerEnabled)libvlc_media_player_set_equalizer(m_player,m_equalizer);
+ if(m_player&&m_equalizerEnabled&&!m_customAudioOutputEnabled)libvlc_media_player_set_equalizer(m_player,m_equalizer);
  if(m_testPlayer&&m_equalizerEnabled)libvlc_media_player_set_equalizer(m_testPlayer,m_equalizer);
 }
 
@@ -226,6 +335,7 @@ QString MediaController::embeddedArtworkUrl(){
 }
 
 QVector<QPair<QString,QString>> MediaController::audioOutputDevices() const {
+ if(m_customAudioOutputEnabled&&m_audioOutput)return m_audioOutput->devices();
  QVector<QPair<QString,QString>> result;
  if(!m_player)return result;
  libvlc_audio_output_device_t *devices=libvlc_audio_output_device_enum(m_player);
@@ -240,11 +350,20 @@ QVector<QPair<QString,QString>> MediaController::audioOutputDevices() const {
 }
 bool MediaController::setAudioOutputDevice(const QString &deviceId) {
  if(!m_player)return false;
+ if(m_customAudioOutputEnabled&&m_audioOutput){
+  if(!m_audioOutput->setDevice(deviceId))return false;
+  m_audioOutputDeviceId=m_audioOutput->selectedDeviceId();
+  return true;
+ }
  m_audioOutputDeviceId=deviceId;
  reapplyAudioOutputDevice();
  return true;
 }
 void MediaController::reapplyAudioOutputDevice(){
+ if(m_customAudioOutputEnabled&&m_audioOutput){
+  m_audioOutput->setDevice(m_audioOutputDeviceId);
+  return;
+ }
  if(!m_player&&!m_testPlayer)return;
  const QByteArray encoded=m_audioOutputDeviceId.toUtf8();
  const char *deviceId=m_audioOutputDeviceId.isEmpty()?nullptr:encoded.constData();
