@@ -70,11 +70,11 @@ protected:
         const qsizetype secondPart = available - firstPart;
         if (secondPart > 0)
             std::memcpy(destination + firstPart, m_buffer.constData(), static_cast<std::size_t>(secondPart));
-        if (available < requested)
-            std::memset(destination + available, 0, static_cast<std::size_t>(requested - available));
+        // Return only bytes actually queued. Zero-filling short sequential reads can
+        // leave stale silence in QIODevice's internal read-ahead buffer.
         m_readPosition = (m_readPosition + available) % capacity;
         m_size -= available;
-        return maxSize;
+        return static_cast<qint64>(available);
     }
 
     qint64 writeData(const char *, qint64) override { return -1; }
