@@ -45,6 +45,7 @@ This matrix separates automated build checks from real playback checks. A green 
 | MUSIC-03 | Set 15/30/60/90 minute sleep timer | Timer stops active playback at the selected time; Off cancels it | Not run on target PC |
 | MUSIC-04 | Change Sub-Bass Boost from 0 to 6 and 12 dB while playing a known audio file | The 60 Hz equalizer band changes by the requested boost, preference persists after restart and playback remains free of obvious clipping | Native EQ wiring/source contract added; listening test pending |
 | MUSIC-05 | Toggle Preserve Pitch, restart, then test 0.5x, 1x and 2x on speech/music | VLC time-stretch option is created from saved preference; vocal pitch remains stable when enabled; preference persists | Native startup option/source contract added; listening test pending |
+| MUSIC-06 | Toggle the VLC Spectrum Visualizer from both Settings and Equalizer pages | Both switches stay synchronized immediately, the shared preference persists after restart, and the visualizer applies to the next audio track | Shared handler and source-feature contract added; Windows 11 UI/playback acceptance pending |
 
 ## Settings and profile UI parity checks
 | Test ID | Action | Pass condition | State |
