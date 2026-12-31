@@ -2,6 +2,7 @@
 
 #include <QMetaObject>
 #include <QThread>
+#include <QMutexLocker>
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -37,8 +38,29 @@ QVector<QPair<QString, QString>> NativeAudioOutput::devices() const {
     return result;
 }
 
+bool NativeAudioOutput::isReady() const noexcept {
+    QMutexLocker lock(&m_mutex);
+    return m_sink && m_sampleRate > 0 && m_channelCount > 0;
+}
+
 QString NativeAudioOutput::selectedDeviceId() const {
+    QMutexLocker lock(&m_mutex);
     return m_device.isNull() ? QString() : encodeDeviceId(m_device.id());
+}
+
+int NativeAudioOutput::sampleRate() const noexcept {
+    QMutexLocker lock(&m_mutex);
+    return m_sampleRate;
+}
+
+int NativeAudioOutput::channelCount() const noexcept {
+    QMutexLocker lock(&m_mutex);
+    return m_channelCount;
+}
+
+QAudioFormat::SampleFormat NativeAudioOutput::sampleFormat() const noexcept {
+    QMutexLocker lock(&m_mutex);
+    return m_format.sampleFormat();
 }
 
 bool NativeAudioOutput::start(const QString &deviceId) {
@@ -81,13 +103,19 @@ bool NativeAudioOutput::setDevice(const QString &deviceId) {
 }
 
 bool NativeAudioOutput::configure(const QAudioDevice &device) {
+    QMutexLocker lock(&m_mutex);
     QAudioFormat chosen;
-    chosen.setSampleRate(48000);
-    chosen.setChannelCount(device.maximumChannelCount() >= 2 ? 2 : 1);
+    // Keep the decoded PCM format stable after LibVLC callbacks are registered.
+    // Device switches may change Float/Int16 output storage, but not LibVLC's FL32 input.
+    chosen.setSampleRate(m_sampleRate > 0 ? m_sampleRate : 48000);
+    chosen.setChannelCount(m_channelCount > 0 ? m_channelCount
+                                              : (device.maximumChannelCount() >= 2 ? 2 : 1));
     chosen.setSampleFormat(QAudioFormat::Float);
     if (!device.isFormatSupported(chosen))
         chosen.setSampleFormat(QAudioFormat::Int16);
     if (!device.isFormatSupported(chosen)) {
+        if (m_sampleRate > 0 || m_channelCount > 0)
+            return false;
         const QAudioFormat preferred = device.preferredFormat();
         if (preferred.sampleFormat() != QAudioFormat::Float
             && preferred.sampleFormat() != QAudioFormat::Int16)
@@ -95,6 +123,8 @@ bool NativeAudioOutput::configure(const QAudioDevice &device) {
         chosen = preferred;
         if (chosen.channelCount() <= 0 || chosen.channelCount() > 2)
             chosen.setChannelCount(2);
+        if (!device.isFormatSupported(chosen))
+            return false;
     }
     if (chosen.sampleRate() < 8000 || chosen.channelCount() < 1 || chosen.channelCount() > 2)
         return false;
@@ -109,7 +139,7 @@ bool NativeAudioOutput::configure(const QAudioDevice &device) {
     m_format = chosen;
     m_sampleRate = chosen.sampleRate();
     m_channelCount = chosen.channelCount();
-    m_vlcSampleFormat = chosen.sampleFormat() == QAudioFormat::Float ? "FL32" : "S16N";
+
     m_selectedDeviceId = encodeDeviceId(device.id());
 
     m_sink = new QAudioSink(m_device, m_format, this);
@@ -129,7 +159,10 @@ bool NativeAudioOutput::configure(const QAudioDevice &device) {
 }
 
 void NativeAudioOutput::writeFloatSamples(const float *samples, qsizetype frames) {
-    if (!isReady() || !samples || frames <= 0)
+    if (!samples || frames <= 0)
+        return;
+    QMutexLocker lock(&m_mutex);
+    if (!m_sink || m_sampleRate <= 0 || m_channelCount <= 0)
         return;
     const qsizetype sampleCount = frames * m_channelCount;
     if (m_format.sampleFormat() == QAudioFormat::Float) {
@@ -146,6 +179,7 @@ void NativeAudioOutput::writeFloatSamples(const float *samples, qsizetype frames
 }
 
 void NativeAudioOutput::setVolume(int volume) {
+    QMutexLocker lock(&m_mutex);
     m_volume = std::clamp(volume, 0, 100);
     if (m_sink)
         m_sink->setVolume(static_cast<qreal>(m_volume) / 100.0);
@@ -159,16 +193,16 @@ void NativeAudioOutput::suspend() {
     if (!m_sink)
         return;
     if (QThread::currentThread() == thread())
-        m_sink->suspend();
+        { QMutexLocker lock(&m_mutex); if (m_sink) m_sink->suspend(); }
     else
-        QMetaObject::invokeMethod(this, [this] { if (m_sink) m_sink->suspend(); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, [this] { QMutexLocker lock(&m_mutex); if (m_sink) m_sink->suspend(); }, Qt::QueuedConnection);
 }
 
 void NativeAudioOutput::resume() {
     if (!m_sink)
         return;
     if (QThread::currentThread() == thread())
-        m_sink->resume();
+        { QMutexLocker lock(&m_mutex); if (m_sink) m_sink->resume(); }
     else
-        QMetaObject::invokeMethod(this, [this] { if (m_sink) m_sink->resume(); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, [this] { QMutexLocker lock(&m_mutex); if (m_sink) m_sink->resume(); }, Qt::QueuedConnection);
 }
