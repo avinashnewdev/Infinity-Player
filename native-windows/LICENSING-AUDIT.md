@@ -1,6 +1,6 @@
 # Native Windows licensing audit — evidence and release decision
 
-Audit date: 2026-12-22  
+Audit date: 2026-12-31  
 Scope: current native-windows packaging configuration for proprietary Infinity Player distribution and separately licensed bundled components.  
 Status: BLOCKED — preliminary engineering review complete; legal and exact-binary clearance incomplete.
 
@@ -18,7 +18,7 @@ The current Windows workflow:
 - deploys the MSVC runtime and the official Microsoft Visual C++ Redistributable bootstrapper;
 - builds an installer and portable ZIP, while public artifact uploads are gated.
 
-The CI candidate snapshot recorded 385 runtime files and 360 VLC plugin DLLs, including libx264_plugin.dll, libx26410b_plugin.dll, libx265_plugin.dll, libfaad_plugin.dll and libavcodec_plugin.dll. See Section 2A for the exact artifact and hashes; this is still a candidate inventory, not licence clearance.
+The earlier 385-runtime-file / 360-VLC-plugin inventory is a historical full-runtime baseline, not the current package candidate. The current merged integration stages 138 production VLC plugin candidates and four root runtime DLL candidates. The latest post-merge engineering audit is summarized in Section 2B; this is still not legal clearance.
 
 ## 2. Component findings
 
@@ -54,6 +54,20 @@ The manifest reports:
 
 The JSON manifest records path, byte size, Windows file version/product (where available) and SHA-256 per file. The audit script now records direct imports from Microsoft `dumpbin /DEPENDENTS` and separately parses delay-load import tables from `dumpbin /IMPORTS` into `delayLoadImports` with their own resolution counts. The Run #762 artifact contains the newer direct and delay-load reporting schema. Its baseline was generated before allowlist staging, so a follow-up CI run must regenerate the import map against the reduced candidate set. This remains useful evidence for staging and triage, but it is **not a complete transitive runtime graph**: runtime `LoadLibrary`, COM activation and other dynamically discovered dependencies may not appear. Zero unresolved direct or delay-load imports does not prove licensing compatibility, completeness of the runtime dependency graph or successful playback. Neither file maps every plugin to its exact licence/source revision, so per-file legal review is still required. The package remains a candidate, not approved for redistribution.
 
+## 2B. Latest reduced-candidate engineering audit
+
+Native Windows CI [run #929](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52953830919) completed successfully after PR #60 was merged. Its dependency audit artifact reports:
+
+- 230 package-manifest files.
+- 138 production VLC plugin candidates staged by the reduced playback-focused allowlist.
+- Four root runtime DLL candidates.
+- 140 VLC plugin/core modules included in the static PE import audit.
+- 620 direct imports, zero unresolved direct imports and zero delay-load imports.
+
+These are engineering inventory and static-import results from the reduced candidate. They do not prove that every runtime-loaded dependency is present, that every plugin has compatible redistribution terms, or that patent rights are cleared. Runtime LoadLibrary/COM dependencies and exact plugin source revisions still require review. The historical 360-plugin full-runtime inventory in Section 2A is retained for comparison only and must not be presented as the current staged candidate.
+
+PR #63 added .txt documentation paths to both native CI ignore filters, passed [run #931](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52954744782), and merged as 54de392d69b314d8229f34a597423c2aea377367. Merge-triggered revalidation [run #932](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52957495709) was in progress when this audit was updated.
+
 ## 3. Non-negotiable release blockers
 
 1. Freeze a candidate package. Generate the final installer and portable ZIP from one commit. Produce a machine-readable manifest containing every EXE, DLL, Qt plugin, VLC plugin, codec library, version, SHA-256, source URL and licence.
@@ -70,7 +84,7 @@ The JSON manifest records path, byte size, Windows file version/product (where a
 - The historical all-VLC-plugins baseline is NOT approved for public binary redistribution. The reduced candidate is also NOT legally cleared until every retained plugin, its linked/runtime dependencies and all GPL/LGPL/source/notices obligations have been reviewed.
 - ALLOW_NATIVE_TEST_ARTIFACTS must remain disabled for public distribution; test artifacts must not be described as cleared releases.
 - Code signing is a separate trust/integrity control. It does not cure any copyright, copyleft, source-offer or patent issue.
-- The current release gate remains BLOCKED. PR #60 integrates the 138-production-plugin candidate and four-root-DLL candidate with the newer UI work. Run #795 is the fresh integrated CI validation and has not completed yet. The prior Run #762 artifact is the full-runtime pre-allowlist baseline, not evidence for the reduced staged package. Per-plugin source/licence/dependency mapping, Qt/libVLC/FFmpeg/yt-dlp/MSVC obligations and territory-specific patent clearance remain outstanding.
+- The current release gate remains BLOCKED. PR #60 was merged into native-windows as 3101dbefeb9f0faeb6d75198d5aae6a8b3a92fd2 and its post-merge CI run #929 passed. PR #63 path-filter correction passed run #931 and merged as 54de392d69b314d8229f34a597423c2aea377367; the merge-triggered run #932 is current revalidation. The old Run #762 artifact remains the historical full-runtime pre-allowlist baseline; the latest reduced-candidate engineering counts are in Section 2B. Per-plugin source/licence/dependency mapping, Qt/libVLC/FFmpeg/yt-dlp/MSVC obligations and territory-specific patent clearance remain outstanding.
 
 ## 5. Primary upstream references
 
