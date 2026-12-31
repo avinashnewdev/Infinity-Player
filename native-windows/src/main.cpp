@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFile>
 #include <QIcon>
+#include <cstdlib>
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
@@ -40,7 +41,7 @@ int main(int argc, char *argv[])
             stage.write("main-window-constructed\n");
             stage.close();
         }
-        return 0;
+        std::_Exit(0);
     }
     MainWindow window;
     window.show();
