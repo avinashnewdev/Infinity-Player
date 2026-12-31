@@ -6,17 +6,20 @@ Native implementation and automated CI are substantially complete. Public releas
 
 COMPLETED AND VERIFIED
 - PR #60 remains open and is on native-windows-integration-20261229.
+- Latest PR CI run 52927552694 passed on commit 4b48cfde4d71748ef0fdf4971e0bc3abb4b0a95f.
 - Fixed native startup crash: the IPTV sort/filter proxy was created before the shared playlist model existed.
 - Full Qt/MSVC Release build passes.
 - Native CTest suite passes.
 - CodeQL security analysis and findings review pass.
 - Native feature contracts pass.
-- HLS, alternate-audio HLS, HEVC Main/Main10, MP3, FLAC, WAV and H264/AAC smoke tests pass.
+- Synthetic HLS, alternate-audio HLS, HEVC Main/Main10 and local media VLC playback smoke tests pass.
+- Best-effort YouTube extraction smoke test passes.
 - Inno Setup installer builds and passes silent install/normal launch/uninstall smoke.
-- Portable ZIP builds and passes launch smoke.
+- Portable ZIP builds and passes extraction/launch smoke.
 - Qt and VLC plugin directories are staged separately.
 - 138-production-plugin VLC engineering candidate and 4-root-DLL candidate remain documented as not legally approved.
 - Web/PWA regression suite passes 12/12.
+- Signing and installer/portable artifact uploads were skipped; no public binaries were published.
 
 REAL-WINDOWS TESTS STILL REQUIRED
 - Pixel-level UI parity and responsive interaction on Windows 11.
@@ -36,8 +39,8 @@ SECURITY AND LICENSING BLOCKERS
 - Authenticode certificate and trusted signing owner approval.
 
 CURRENT CI EVIDENCE
-Run: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52914813502
-Commit: 481a2514d1b970fe8c4fd24ade6bba78d466138b
+Run: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52927552694
+Commit: 4b48cfde4d71748ef0fdf4971e0bc3abb4b0a95f
 
 PR
 https://github.com/avinashnewdev/Infinity-Player/pull/60

@@ -58,7 +58,7 @@ Run from the repository root in PowerShell 7 (pwsh):
 
 ## Latest CI validation
 
-GitHub Actions [Native Windows run 52914813502](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52914813502) passed the integrated PR #60 head. It passed Qt/MSVC Release build, CTest, CodeQL security analysis and findings review, native feature contracts, synthetic HLS/alternate-audio/HEVC Main/Main10/MP3/FLAC/WAV/MP4 VLC smoke tests, YouTube resolver setup, portable package creation, Inno Setup installer creation, silent installer launch, five-second normal GUI startup, silent uninstall, and portable launch.
+GitHub Actions [Native Windows run 52927552694](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52927552694) passed PR #60 head `4b48cfde4d71748ef0fdf4971e0bc3abb4b0a95f`. It passed Qt/MSVC Release build, CTest, CodeQL security analysis and findings review, native feature contracts, synthetic HLS/alternate-audio/HEVC Main/Main10 and local media VLC playback smoke tests, a best-effort YouTube extraction smoke test, portable package creation, Inno Setup installer creation, silent installer launch, uninstall, and portable extraction/launch. Signing and artifact uploads were intentionally skipped.
 
 The integration also fixes the earlier Windows startup crash: the IPTV proxy was constructed before the shared playlist model existed. The model is now initialized before the proxy and the startup smoke verifies normal installed-app execution.
 
