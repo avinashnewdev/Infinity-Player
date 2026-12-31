@@ -579,6 +579,57 @@ private:
  QTimer *m_timer=nullptr;QString m_mode=QStringLiteral("full");qreal m_phase=0.0;
 };
 
+class SpectrumAnalyzerWidget final : public QWidget {
+public:
+ explicit SpectrumAnalyzerWidget(QWidget *parent=nullptr):QWidget(parent),m_levels(20,0.0f){
+  setObjectName(QStringLiteral("liveFftSpectrum"));
+  setMinimumHeight(108);
+  setMaximumHeight(150);
+  setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
+  setToolTip(tr("Live 20-band FFT spectrum from decoded audio"));
+ }
+ void setLevels(const QVector<float> &levels){
+  if(levels.size()!=20)return;
+  m_levels=levels;
+  update();
+ }
+ void setActive(bool active){
+  m_active=active;
+  if(!active)m_levels.fill(0.0f);
+  update();
+ }
+protected:
+ void paintEvent(QPaintEvent *) override{
+  QPainter painter(this);
+  painter.setRenderHint(QPainter::Antialiasing,true);
+  const QRectF area=QRectF(rect()).adjusted(8,8,-8,-8);
+  painter.setPen(Qt::NoPen);
+  painter.setBrush(palette().color(QPalette::Base).darker(112));
+  painter.drawRoundedRect(area,10,10);
+  const qreal gap=4.0;
+  const qreal barWidth=(area.width()-gap*19.0)/20.0;
+  if(barWidth<=0)return;
+  QLinearGradient gradient(area.left(),area.bottom(),area.left(),area.top());
+  gradient.setColorAt(0.0,QColor(QStringLiteral("#65E6C4")));
+  gradient.setColorAt(0.58,QColor(QStringLiteral("#A78BFA")));
+  gradient.setColorAt(1.0,QColor(QStringLiteral("#EC86C4")));
+  painter.setBrush(gradient);
+  for(int i=0;i<20;++i){
+   const qreal level=m_active?qBound<qreal>(0.0,m_levels.value(i),1.0):0.0;
+   const qreal height=qMax<qreal>(2.0,level*qMax<qreal>(4.0,area.height()-14.0));
+   const qreal x=area.left()+i*(barWidth+gap);
+   painter.drawRoundedRect(QRectF(x,area.bottom()-height-5,barWidth,height),3,3);
+  }
+  painter.setPen(palette().color(QPalette::Mid));
+  QFont labelFont=font();labelFont.setPointSizeF(qMax(7.0,labelFont.pointSizeF()-2.0));painter.setFont(labelFont);
+  painter.drawText(area.adjusted(8,2,-8,-2),Qt::AlignLeft|Qt::AlignTop,
+                   m_active?tr("LIVE FFT · 20 BANDS"):tr("FFT SPECTRUM OFF"));
+ }
+private:
+ QVector<float> m_levels;
+ bool m_active=false;
+};
+
 class AuroraBackdrop final : public QWidget {
 public:
  explicit AuroraBackdrop(QWidget *parent)
@@ -1162,7 +1213,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  auto *historyPage=makeMediaListPage(tr("Recently Played"),[this]{return m_library.historyItems();},[](const QString &){return true;});
  auto *favouritesPage=makeMediaListPage(tr("Favourites"),[this]{return m_library.favouriteItems();},[](const QString &){return true;});
  Q_UNUSED(historyPage);Q_UNUSED(favouritesPage);
- auto *eqPage=new QWidget(m_pages);auto *eqLayout=new QVBoxLayout(eqPage);auto *eqTitle=new QLabel(tr("Equalizer & Audio Effects"),eqPage);eqTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));eqLayout->addWidget(eqTitle);auto *openEq=new QPushButton(tr("Open 10-band Equalizer"),eqPage);eqLayout->addWidget(openEq);connect(openEq,&QPushButton::clicked,this,&MainWindow::openEqualizer);auto *viz=new QCheckBox(tr("Enable VLC Spectrum Visualizer for next track"),eqPage);viz->setChecked(QSettings().value("audio/visualizerEnabled",false).toBool());m_media->setVisualizerEnabled(viz->isChecked());m_visualizerToggles.append(viz);connect(viz,&QCheckBox::toggled,this,&MainWindow::setSpectrumVisualizerEnabled);eqLayout->addWidget(viz);eqLayout->addStretch();m_pages->addWidget(eqPage);
+ auto *eqPage=new QWidget(m_pages);auto *eqLayout=new QVBoxLayout(eqPage);auto *eqTitle=new QLabel(tr("Equalizer & Audio Effects"),eqPage);eqTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));eqLayout->addWidget(eqTitle);auto *openEq=new QPushButton(m_media->hasTwentyBandAudioEngine()?tr("Open 20-band Equalizer"):tr("Open 10-band VLC fallback Equalizer"),eqPage);eqLayout->addWidget(openEq);connect(openEq,&QPushButton::clicked,this,&MainWindow::openEqualizer);auto *viz=new QCheckBox(tr("Enable live 20-band FFT spectrum"),eqPage);viz->setChecked(QSettings().value("audio/visualizerEnabled",false).toBool());m_media->setVisualizerEnabled(viz->isChecked());m_visualizerToggles.append(viz);connect(viz,&QCheckBox::toggled,this,&MainWindow::setSpectrumVisualizerEnabled);eqLayout->addWidget(viz);auto *spectrum=new SpectrumAnalyzerWidget(eqPage);m_spectrumWidget=spectrum;spectrum->setActive(viz->isChecked());connect(m_media,&MediaController::spectrumFrameReady,spectrum,[spectrum](const QVector<float> &levels){spectrum->setLevels(levels);},Qt::QueuedConnection);eqLayout->addWidget(spectrum);eqLayout->addStretch();m_pages->addWidget(eqPage);
  auto *settingsPage=new QWidget(m_pages);auto *settingsPageLayout=new QVBoxLayout(settingsPage);auto *settingsTabs=new QTabWidget(settingsPage);settingsTabs->setObjectName(QStringLiteral("settingsTabs"));settingsPageLayout->addWidget(settingsTabs);auto *generalSettingsPage=new QWidget(settingsTabs);auto *settingsLayout=new QVBoxLayout(generalSettingsPage);settingsTabs->addTab(generalSettingsPage,tr("General"));auto *decoderSettingsPage=new QWidget(settingsTabs);auto *decoderLayout=new QVBoxLayout(decoderSettingsPage);settingsTabs->addTab(decoderSettingsPage,tr("Video Decoder"));auto *settingsTitle=new QLabel(tr("Settings"),generalSettingsPage);settingsTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));settingsLayout->addWidget(settingsTitle);settingsLayout->addWidget(new QLabel(tr("Appearance"),settingsPage));auto *themeBox=new QComboBox(settingsPage);themeBox->addItem(tr("Dark"),"dark");themeBox->addItem(tr("Light"),"light");themeBox->setCurrentIndex(themeBox->findData(QSettings().value("appearance/theme","dark").toString()));settingsLayout->addWidget(themeBox);connect(themeBox,qOverload<int>(&QComboBox::activated),this,[this,themeBox](int i){QSettings().setValue("appearance/theme",themeBox->itemData(i).toString());applyNativeTheme();});settingsLayout->addWidget(new QLabel(tr("Glass surface"),settingsPage));auto *glassBox=new QComboBox(settingsPage);glassBox->addItem(tr("Full glass"),"full");glassBox->addItem(tr("Reduced transparency"),"reduced");glassBox->addItem(tr("Solid panels"),"solid");glassBox->setCurrentIndex(qMax(0,glassBox->findData(QSettings().value("appearance/glass","full").toString())));settingsLayout->addWidget(glassBox);connect(glassBox,qOverload<int>(&QComboBox::activated),this,[this,glassBox](int i){QSettings().setValue("appearance/glass",glassBox->itemData(i).toString());applyNativeTheme();});settingsLayout->addWidget(new QLabel(tr("Accent color"),settingsPage));auto *accentBox=new QComboBox(settingsPage);accentBox->addItem(tr("Aurora Purple"),"purple");accentBox->addItem(tr("Mint"),"mint");accentBox->addItem(tr("Rose"),"pink");accentBox->setCurrentIndex(qMax(0,accentBox->findData(QSettings().value("appearance/accent","purple").toString())));settingsLayout->addWidget(accentBox);connect(accentBox,qOverload<int>(&QComboBox::activated),this,[this,accentBox](int i){QSettings settings;settings.setValue("appearance/accent",accentBox->itemData(i).toString());settings.remove("appearance/customAccent");settings.remove("appearance/customAccentCompanion");applyNativeTheme();});auto *customAccentButton=new QPushButton(tr("Choose custom accent colour…"),generalSettingsPage);settingsLayout->addWidget(customAccentButton);connect(customAccentButton,&QPushButton::clicked,this,[this]{const QColor initial(QSettings().value(QStringLiteral("appearance/customAccent"),QStringLiteral("#A78BFA")).toString());const QColor picked=QColorDialog::getColor(initial,this,tr("Custom accent colour"));if(!picked.isValid())return;QSettings().setValue(QStringLiteral("appearance/customAccent"),picked.name(QColor::HexRgb));applyNativeTheme();});auto *companionAccentButton=new QPushButton(tr("Choose companion accent colour…"),generalSettingsPage);settingsLayout->addWidget(companionAccentButton);connect(companionAccentButton,&QPushButton::clicked,this,[this]{const QColor initial(QSettings().value(QStringLiteral("appearance/customAccentCompanion"),QStringLiteral("#65E6C4")).toString());const QColor picked=QColorDialog::getColor(initial,this,tr("Companion accent colour"));if(!picked.isValid())return;QSettings().setValue(QStringLiteral("appearance/customAccentCompanion"),picked.name(QColor::HexRgb));applyNativeTheme();});
   settingsLayout->addWidget(new QLabel(tr("Quick Hue Harmony · Accent Pair"),generalSettingsPage));auto *accentHue=new QSlider(Qt::Horizontal,generalSettingsPage);accentHue->setRange(0,359);const QColor initialAccent(QSettings().value(QStringLiteral("appearance/customAccent"),QStringLiteral("#A78BFA")).toString());accentHue->setValue(initialAccent.isValid()?qMax(0,initialAccent.hsvHue()):265);accentHue->setToolTip(tr("Generate a matching primary and companion accent pair from one hue."));settingsLayout->addWidget(accentHue);connect(accentHue,&QSlider::valueChanged,this,[this](int hue){const QColor primary=QColor::fromHsv(hue,185,235);const QColor companion=QColor::fromHsv((hue+48)%360,165,230);QSettings settings;settings.setValue(QStringLiteral("appearance/customAccent"),primary.name(QColor::HexRgb));settings.setValue(QStringLiteral("appearance/customAccentCompanion"),companion.name(QColor::HexRgb));settings.setValue(QStringLiteral("appearance/accent"),QStringLiteral("purple"));applyNativeTheme();});auto *backgroundColourButton=new QPushButton(tr("Choose custom background colour…"),generalSettingsPage);settingsLayout->addWidget(backgroundColourButton);connect(backgroundColourButton,&QPushButton::clicked,this,[this]{const QColor initial(QSettings().value(QStringLiteral("appearance/customBackground"),QStringLiteral("#0b0d16")).toString());const QColor picked=QColorDialog::getColor(initial,this,tr("Custom background colour"));if(!picked.isValid())return;QSettings().setValue(QStringLiteral("appearance/customBackground"),picked.name(QColor::HexRgb));applyNativeTheme();});auto *backgroundSurfaceButton=new QPushButton(tr("Choose background surface colour…"),generalSettingsPage);settingsLayout->addWidget(backgroundSurfaceButton);connect(backgroundSurfaceButton,&QPushButton::clicked,this,[this]{const QColor initial(QSettings().value(QStringLiteral("appearance/customBackgroundSurface"),QStringLiteral("#161A26")).toString());const QColor picked=QColorDialog::getColor(initial,this,tr("Background surface colour"));if(!picked.isValid())return;QSettings().setValue(QStringLiteral("appearance/customBackgroundSurface"),picked.name(QColor::HexRgb));applyNativeTheme();});
   settingsLayout->addWidget(new QLabel(tr("Quick Hue Harmony · Background Gradient"),generalSettingsPage));auto *backgroundHue=new QSlider(Qt::Horizontal,generalSettingsPage);backgroundHue->setRange(0,359);backgroundHue->setValue(QSettings().value(QStringLiteral("appearance/backgroundHue"),230).toInt());backgroundHue->setToolTip(tr("Generate a coordinated dark background and lighter surface colour."));settingsLayout->addWidget(backgroundHue);connect(backgroundHue,&QSlider::valueChanged,this,[this](int hue){const QColor primary=QColor::fromHsv(hue,155,72);const QColor surface=QColor::fromHsv((hue+38)%360,135,105);QSettings settings;settings.setValue(QStringLiteral("appearance/backgroundHue"),hue);settings.setValue(QStringLiteral("appearance/customBackground"),primary.name(QColor::HexRgb));settings.setValue(QStringLiteral("appearance/customBackgroundSurface"),surface.name(QColor::HexRgb));applyNativeTheme();});auto *wallpaperButton=new QPushButton(tr("Choose wallpaper image…"),generalSettingsPage);settingsLayout->addWidget(wallpaperButton);connect(wallpaperButton,&QPushButton::clicked,this,[this]{const QString path=QFileDialog::getOpenFileName(this,tr("Choose app wallpaper"),QString(),tr("Images (*.png *.jpg *.jpeg *.webp *.bmp)"));if(path.isEmpty())return;const QFileInfo info(path);if(!info.isFile()||info.size()<=0||info.size()>20*1024*1024){QMessageBox::warning(this,tr("Wallpaper"),tr("Choose an image file no larger than 20 MB."));return;}QImageReader reader(path);const QSize size=reader.size();if(!size.isValid()||size.width()<=0||size.height()<=0||size.width()>8192||size.height()>8192||static_cast<qint64>(size.width())*size.height()>20000000){QMessageBox::warning(this,tr("Wallpaper"),tr("This image has unsupported or oversized dimensions. Maximum: 8192 × 8192 and 20 megapixels."));return;}QSettings().setValue(QStringLiteral("appearance/backgroundImage"),info.absoluteFilePath());applyNativeTheme();});auto *resetBackgroundButton=new QPushButton(tr("Reset background"),generalSettingsPage);settingsLayout->addWidget(resetBackgroundButton);connect(resetBackgroundButton,&QPushButton::clicked,this,[this]{QSettings settings;settings.remove(QStringLiteral("appearance/customBackground"));settings.remove(QStringLiteral("appearance/customBackgroundSurface"));settings.remove(QStringLiteral("appearance/backgroundImage"));settings.remove(QStringLiteral("appearance/backgroundHue"));applyNativeTheme();});settingsLayout->addWidget(new QLabel(tr("Visual effects"),settingsPage));auto *visualizerBox=new QCheckBox(tr("Audio spectrum visualizer"),settingsPage);visualizerBox->setToolTip(tr("Enable spectrum visualization for the next audio track"));visualizerBox->setChecked(QSettings().value("audio/visualizerEnabled",false).toBool());m_media->setVisualizerEnabled(visualizerBox->isChecked());m_visualizerToggles.append(visualizerBox);connect(visualizerBox,&QCheckBox::toggled,this,&MainWindow::setSpectrumVisualizerEnabled);settingsLayout->addWidget(visualizerBox);
@@ -1194,7 +1245,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  connect(h264Mode,qOverload<int>(&QComboBox::activated),this,[applyCodecDecodePreferences](int){applyCodecDecodePreferences();});
  connect(hevcMode,qOverload<int>(&QComboBox::activated),this,[applyCodecDecodePreferences](int){applyCodecDecodePreferences();});
  applyCodecDecodePreferences();decoderLayout->addStretch();settingsLayout->addWidget(new QLabel(tr("Audio output device"),settingsPage));auto *audioDeviceRow=new QHBoxLayout;auto *audioDeviceBox=new QComboBox(settingsPage);auto *refreshAudioDevices=new QPushButton(tr("Refresh devices"),settingsPage);audioDeviceRow->addWidget(audioDeviceBox,1);audioDeviceRow->addWidget(refreshAudioDevices);settingsLayout->addLayout(audioDeviceRow);auto refreshOutputDevices=[this,audioDeviceBox]{const QString preferred=QSettings().value(QStringLiteral("audio/outputDevice")).toString();QSignalBlocker blocker(audioDeviceBox);audioDeviceBox->clear();audioDeviceBox->addItem(tr("System default"),QString());for(const auto &device:m_media->audioOutputDevices())audioDeviceBox->addItem(device.second,device.first);int index=audioDeviceBox->findData(preferred);if(index<0)index=0;audioDeviceBox->setCurrentIndex(index);m_media->setAudioOutputDevice(audioDeviceBox->currentData().toString());};refreshOutputDevices();connect(refreshAudioDevices,&QPushButton::clicked,this,refreshOutputDevices);connect(audioDeviceBox,qOverload<int>(&QComboBox::activated),this,[this,audioDeviceBox]{const QString id=audioDeviceBox->currentData().toString();if(m_media->setAudioOutputDevice(id)){QSettings().setValue(QStringLiteral("audio/outputDevice"),id);m_status->setText(id.isEmpty()?tr("Audio output: system default requested."):tr("Audio output device selection requested."));}});settingsLayout->addWidget(new QLabel(tr("Select the Windows output device for playback. Refresh after connecting or disconnecting Bluetooth/USB headphones."),settingsPage));settingsLayout->addWidget(new QLabel(tr("Network / IPTV buffering"),settingsPage));auto *cacheBox=new QComboBox(settingsPage);cacheBox->addItem(tr("Low latency · 2 seconds"),2000);cacheBox->addItem(tr("Balanced · 4 seconds"),4000);cacheBox->addItem(tr("Stable · 8 seconds"),8000);cacheBox->setCurrentIndex(qMax(0,cacheBox->findData(QSettings().value(QStringLiteral("network/bufferMs"),4000).toInt())));m_media->setNetworkCaching(cacheBox->currentData().toInt());connect(cacheBox,qOverload<int>(&QComboBox::activated),this,[this,cacheBox](int i){const int milliseconds=cacheBox->itemData(i).toInt();QSettings().setValue(QStringLiteral("network/bufferMs"),milliseconds);m_media->setNetworkCaching(milliseconds);});settingsLayout->addWidget(cacheBox);settingsLayout->addWidget(new QLabel(tr("Buffer changes apply to newly opened network streams. Higher buffering can reduce interruptions but adds startup delay."),settingsPage));settingsLayout->addWidget(new QLabel(tr("Player settings such as volume, equalizer, playlist and window layout are saved automatically."),settingsPage));auto *diagnosticsButton=new QPushButton(tr("Open playback diagnostics log"),settingsPage);diagnosticsButton->setToolTip(tr("Opens the private local libVLC warning/error log. Review and redact signed URLs or account tokens before sharing it."));connect(diagnosticsButton,&QPushButton::clicked,this,[this]{QDesktopServices::openUrl(QUrl::fromLocalFile(m_media->diagnosticsLogPath()));});settingsLayout->addWidget(diagnosticsButton);settingsLayout->addStretch();m_pages->addWidget(settingsPage);
- auto *musicSettingsPage=new QWidget(settingsTabs);auto *musicLayout=new QVBoxLayout(musicSettingsPage);auto *musicTitle=new QLabel(tr("Music Settings"),musicSettingsPage);musicTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));musicLayout->addWidget(musicTitle);musicLayout->addWidget(new QLabel(tr("Audio processing controls that are supported by the native libVLC engine."),musicSettingsPage));musicLayout->addWidget(new QLabel(tr("Default equalizer preset"),musicSettingsPage));auto *musicPreset=new QComboBox(musicSettingsPage);for(const QString &name:{QStringLiteral("Custom"),QStringLiteral("Flat"),QStringLiteral("Bass Boost"),QStringLiteral("Vocal"),QStringLiteral("Rock"),QStringLiteral("Pop"),QStringLiteral("Classical"),QStringLiteral("Night Mode")})musicPreset->addItem(name,name);const QString savedMusicPreset=QSettings().value(QStringLiteral("audio/defaultPreset"),QStringLiteral("Custom")).toString();musicPreset->setCurrentIndex(qMax(0,musicPreset->findData(savedMusicPreset)));musicLayout->addWidget(musicPreset);connect(musicPreset,qOverload<int>(&QComboBox::activated),this,[this,musicPreset](int index){const QString name=musicPreset->itemData(index).toString();QSettings().setValue(QStringLiteral("audio/defaultPreset"),name);if(name!=QStringLiteral("Custom"))this->applyMusicPreset(name);});if(savedMusicPreset!=QStringLiteral("Custom"))this->applyMusicPreset(savedMusicPreset);musicLayout->addWidget(new QLabel(tr("Sleep timer"),musicSettingsPage));auto *sleepTimerBox=new QComboBox(musicSettingsPage);sleepTimerBox->addItem(tr("Off"),0);sleepTimerBox->addItem(tr("15 minutes"),15);sleepTimerBox->addItem(tr("30 minutes"),30);sleepTimerBox->addItem(tr("60 minutes"),60);sleepTimerBox->addItem(tr("90 minutes"),90);musicLayout->addWidget(sleepTimerBox);m_sleepTimer=new QTimer(this);m_sleepTimer->setSingleShot(true);connect(m_sleepTimer,&QTimer::timeout,this,[this]{m_media->stop();if(m_eqTestSignalActive)cleanupEqualizerTestSignal(500);if(m_status)m_status->setText(tr("Sleep timer stopped playback."));});connect(sleepTimerBox,qOverload<int>(&QComboBox::activated),this,[this,sleepTimerBox](int index){const int minutes=sleepTimerBox->itemData(index).toInt();m_sleepTimer->stop();if(minutes>0)m_sleepTimer->start(minutes*60*1000);});musicLayout->addWidget(new QLabel(tr("Sleep timer applies to the current app session. Crossfade and advanced pitch controls are not exposed until the native engine can guarantee their behavior."),musicSettingsPage));musicLayout->addStretch();auto *bassTitle=new QLabel(tr("Sub-Bass Boost · 60 Hz"),musicSettingsPage);musicLayout->addWidget(bassTitle);auto *bassValue=new QLabel(musicSettingsPage);const double savedBass=qBound(0.0,QSettings().value(QStringLiteral("audio/subBassBoostDb"),0.0).toDouble(),12.0);bassValue->setText(QStringLiteral("%1 dB").arg(savedBass,0,'f',1));auto *bassSlider=new QSlider(Qt::Horizontal,musicSettingsPage);bassSlider->setRange(0,24);bassSlider->setValue(qRound(savedBass*2.0));musicLayout->addWidget(bassValue);musicLayout->addWidget(bassSlider);connect(bassSlider,&QSlider::valueChanged,this,[this,bassValue](int value){const float db=static_cast<float>(value)/2.0f;const QString label=QStringLiteral("%1 dB").arg(db,0,'f',1);bassValue->setText(label);QSettings().setValue(QStringLiteral("audio/subBassBoostDb"),db);if(m_media)m_media->setSubBassBoost(db);});
+ auto *musicSettingsPage=new QWidget(settingsTabs);auto *musicLayout=new QVBoxLayout(musicSettingsPage);auto *musicTitle=new QLabel(tr("Music Settings"),musicSettingsPage);musicTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));musicLayout->addWidget(musicTitle);musicLayout->addWidget(new QLabel(tr("Audio processing controls that are supported by the native libVLC engine."),musicSettingsPage));musicLayout->addWidget(new QLabel(tr("Default equalizer preset"),musicSettingsPage));auto *musicPreset=new QComboBox(musicSettingsPage);for(const QString &name:{QStringLiteral("Custom"),QStringLiteral("Flat"),QStringLiteral("Bass Boost"),QStringLiteral("Vocal"),QStringLiteral("Rock"),QStringLiteral("Pop"),QStringLiteral("Classical"),QStringLiteral("Night Mode")})musicPreset->addItem(name,name);const QString savedMusicPreset=QSettings().value(QStringLiteral("audio/defaultPreset"),QStringLiteral("Custom")).toString();musicPreset->setCurrentIndex(qMax(0,musicPreset->findData(savedMusicPreset)));musicLayout->addWidget(musicPreset);connect(musicPreset,qOverload<int>(&QComboBox::activated),this,[this,musicPreset](int index){const QString name=musicPreset->itemData(index).toString();QSettings().setValue(QStringLiteral("audio/defaultPreset"),name);if(name!=QStringLiteral("Custom"))this->applyMusicPreset(name);});if(savedMusicPreset!=QStringLiteral("Custom"))this->applyMusicPreset(savedMusicPreset);musicLayout->addWidget(new QLabel(tr("Sleep timer"),musicSettingsPage));auto *sleepTimerBox=new QComboBox(musicSettingsPage);sleepTimerBox->addItem(tr("Off"),0);sleepTimerBox->addItem(tr("15 minutes"),15);sleepTimerBox->addItem(tr("30 minutes"),30);sleepTimerBox->addItem(tr("60 minutes"),60);sleepTimerBox->addItem(tr("90 minutes"),90);musicLayout->addWidget(sleepTimerBox);m_sleepTimer=new QTimer(this);m_sleepTimer->setSingleShot(true);connect(m_sleepTimer,&QTimer::timeout,this,[this]{m_media->stop();if(m_eqTestSignalActive)cleanupEqualizerTestSignal(500);if(m_status)m_status->setText(tr("Sleep timer stopped playback."));});connect(sleepTimerBox,qOverload<int>(&QComboBox::activated),this,[this,sleepTimerBox](int index){const int minutes=sleepTimerBox->itemData(index).toInt();m_sleepTimer->stop();if(minutes>0)m_sleepTimer->start(minutes*60*1000);});musicLayout->addWidget(new QLabel(tr("Sleep timer applies to the current app session. Crossfade and advanced pitch controls are not exposed until the native engine can guarantee their behavior."),musicSettingsPage));musicLayout->addStretch();auto *bassTitle=new QLabel(m_media->hasTwentyBandAudioEngine()?tr("Sub-Bass Boost · 50 Hz"):tr("Sub-Bass Boost · 60 Hz"),musicSettingsPage);musicLayout->addWidget(bassTitle);auto *bassValue=new QLabel(musicSettingsPage);const double savedBass=qBound(0.0,QSettings().value(QStringLiteral("audio/subBassBoostDb"),0.0).toDouble(),12.0);bassValue->setText(QStringLiteral("%1 dB").arg(savedBass,0,'f',1));auto *bassSlider=new QSlider(Qt::Horizontal,musicSettingsPage);bassSlider->setRange(0,24);bassSlider->setValue(qRound(savedBass*2.0));musicLayout->addWidget(bassValue);musicLayout->addWidget(bassSlider);connect(bassSlider,&QSlider::valueChanged,this,[this,bassValue](int value){const float db=static_cast<float>(value)/2.0f;const QString label=QStringLiteral("%1 dB").arg(db,0,'f',1);bassValue->setText(label);QSettings().setValue(QStringLiteral("audio/subBassBoostDb"),db);if(m_media)m_media->setSubBassBoost(db);});
   auto *pitchBox=new QCheckBox(tr("Preserve pitch when playback speed changes"),musicSettingsPage);pitchBox->setChecked(QSettings().value(QStringLiteral("audio/preservePitch"),true).toBool());musicLayout->addWidget(pitchBox);connect(pitchBox,&QCheckBox::toggled,this,[this](bool enabled){QSettings().setValue(QStringLiteral("audio/preservePitch"),enabled);if(m_status)m_status->setText(tr("Pitch preservation preference saved. Restart Infinity Player to recreate the VLC audio engine."));});musicLayout->addWidget(new QLabel(tr("Pitch preservation uses VLC audio time-stretching and takes effect after restarting the app. Stereo balance, overlapping crossfade and true gapless transitions remain unavailable in the current single-player audio pipeline; no non-working switches are shown."),musicSettingsPage));
   settingsTabs->insertTab(1,musicSettingsPage,tr("Music Settings"));
   auto *profileSettingsPage=new QWidget(settingsTabs);auto *profileLayout=new QVBoxLayout(profileSettingsPage);auto *profileHeading=new QLabel(tr("Offline Profile"),profileSettingsPage);profileHeading->setStyleSheet(QStringLiteral("font-size:20px;font-weight:800;"));profileLayout->addWidget(profileHeading);auto *profileNameLabel=new QLabel(profileSettingsPage);profileNameLabel->setStyleSheet(QStringLiteral("font-size:16px;font-weight:800;"));profileLayout->addWidget(profileNameLabel);auto *profileBioLabel=new QLabel(profileSettingsPage);profileBioLabel->setWordWrap(true);profileLayout->addWidget(profileBioLabel);auto refreshProfileSummary=[this,profileNameLabel,profileBioLabel]{const QString active=m_library.activeProfile();QSettings metadata;metadata.beginGroup(QStringLiteral("profiles/metadata/")+active);const QString display=metadata.value(QStringLiteral("displayName"),active).toString().trimmed();const QString bio=metadata.value(QStringLiteral("bio")).toString().trimmed();metadata.endGroup();profileNameLabel->setText(display.isEmpty()?active:display+QStringLiteral("  ·  ")+active);profileBioLabel->setText(bio.isEmpty()?tr("No profile bio is set. This profile and its Library data are stored locally on this PC."):bio);};refreshProfileSummary();connect(profileBox,&QComboBox::currentTextChanged,this,[refreshProfileSummary](const QString &){refreshProfileSummary();});auto *profileActions=new QHBoxLayout;auto *manageProfilesButton=new QPushButton(tr("Manage profiles & backups"),profileSettingsPage);auto *manageFoldersButton=new QPushButton(tr("Manage Library folders"),profileSettingsPage);auto *addFolderButton=new QPushButton(tr("Add folder & scan"),profileSettingsPage);profileActions->addWidget(manageProfilesButton);profileActions->addWidget(manageFoldersButton);profileActions->addWidget(addFolderButton);profileActions->addStretch();profileLayout->addLayout(profileActions);connect(manageProfilesButton,&QPushButton::clicked,this,[newProfile,refreshProfileSummary]{newProfile->click();refreshProfileSummary();});connect(manageFoldersButton,&QPushButton::clicked,this,&MainWindow::manageLibraryFolders);connect(addFolderButton,&QPushButton::clicked,this,&MainWindow::addFolderToLibrary);profileLayout->addWidget(new QLabel(tr("Profile switching, editing, avatar and bio changes, and .ipprofile export/import are available in the profile manager. Folder registrations are isolated per profile; forgetting a folder never deletes the underlying media files."),profileSettingsPage));
@@ -1775,6 +1826,7 @@ void MainWindow::openNetworkUrl(){bool ok=false;const QString u=QInputDialog::ge
 void MainWindow::chooseSubtitle(){const QString p=QFileDialog::getOpenFileName(this,tr("Load subtitle"),QString(),tr("Subtitles (*.srt *.ass *.ssa *.sub *.vtt);;All files (*)"));if(!p.isEmpty()&&!m_media->loadExternalSubtitle(p))QMessageBox::warning(this,tr("Subtitle"),tr("Could not load selected subtitle."));}
 void MainWindow::setSpectrumVisualizerEnabled(bool enabled){
  if(m_media)m_media->setVisualizerEnabled(enabled);
+ if(m_spectrumWidget)m_spectrumWidget->setActive(enabled);
  QSettings().setValue(QStringLiteral("audio/visualizerEnabled"),enabled);
  for(QCheckBox *toggle:m_visualizerToggles){
   if(!toggle)continue;
@@ -1795,7 +1847,25 @@ void MainWindow::applyMusicPreset(const QString &name){
  };
  const auto preset=presets.constFind(name);if(preset==presets.cend())return;
  m_media->setEqualizerPreamp(0.0f);QSettings().setValue(QStringLiteral("audio/eqPreamp"),0);
- for(int i=0;i<m_media->equalizerBandCount()&&i<preset.value().size();++i){m_media->setEqualizerBand(i,preset.value().at(i));QSettings().setValue(QStringLiteral("audio/eq/%1").arg(i),qRound(preset.value().at(i)));}
+ QVector<float> values=preset.value();
+ if(m_media->equalizerBandCount()==20&&values.size()==10){
+  const int anchors[10]={2,4,6,7,8,10,12,16,17,18};
+  QVector<float> expanded(20,values.first());
+  for(int i=0;i<20;++i){
+   int upper=0;while(upper<9&&anchors[upper]<i)++upper;
+   if(upper==0)expanded[i]=values.first();
+   else if(upper>=10)expanded[i]=values.last();
+   else{
+    const int left=upper-1;const float position=static_cast<float>(i-anchors[left])/qMax(1,anchors[upper]-anchors[left]);
+    expanded[i]=values[left]+(values[upper]-values[left])*position;
+   }
+  }
+  values=expanded;
+ }
+ for(int i=0;i<m_media->equalizerBandCount()&&i<values.size();++i){
+  m_media->setEqualizerBand(i,values.at(i));
+  QSettings().setValue(QStringLiteral("audio/eq/%1").arg(i),qRound(values.at(i)));
+ }
  m_media->setEqualizerEnabled(true);QSettings().setValue(QStringLiteral("audio/equalizerEnabled"),true);QSettings().setValue(QStringLiteral("audio/defaultPreset"),name);
 }
 void MainWindow::savePlaybackResume(bool force){
@@ -2023,12 +2093,34 @@ void MainWindow::openEqualizer(){
  connect(preampSlider,&QSlider::valueChanged,&dialog,[this,preampValue](int value){preampValue->setText(QStringLiteral("%1 dB").arg(value));m_media->setEqualizerPreamp(static_cast<float>(value));QSettings().setValue(QStringLiteral("audio/eqPreamp"),value);});
  preampRow->addWidget(preampName);preampRow->addWidget(preampSlider,1);preampRow->addWidget(preampValue);layout->addLayout(preampRow);
 
- const int count=m_media->equalizerBandCount();QVector<int> initialBands;initialBands.reserve(count);
- for(int i=0;i<count;++i)initialBands.append(qBound(-20,QSettings().value(QString("audio/eq/%1").arg(i),0).toInt(),20));
+ const int count=m_media->equalizerBandCount();QVector<int> initialBands(count,0);
+ if(count==20){
+  QSettings settings;
+  if(!settings.contains(QStringLiteral("audio/eq/19"))){
+   const int anchors[10]={2,4,6,7,8,10,12,16,17,18};
+   QVector<float> legacy(10,0.0f);
+   for(int i=0;i<10;++i)legacy[i]=qBound(-20,settings.value(QString("audio/eq/%1").arg(i),0).toInt(),20);
+   for(int i=0;i<20;++i){
+    int upper=0;while(upper<9&&anchors[upper]<i)++upper;
+    float value=legacy.first();
+    if(upper>0){
+     const int left=upper-1;
+     const float position=static_cast<float>(i-anchors[left])/qMax(1,anchors[upper]-anchors[left]);
+     value=legacy[left]+(legacy[upper]-legacy[left])*position;
+    }else if(i>anchors[9])value=legacy.last();
+    initialBands[i]=qBound(-20,qRound(value),20);
+   }
+   for(int i=0;i<20;++i)settings.setValue(QString("audio/eq/%1").arg(i),initialBands[i]);
+  }else{
+   for(int i=0;i<20;++i)initialBands[i]=qBound(-20,settings.value(QString("audio/eq/%1").arg(i),0).toInt(),20);
+  }
+ }else{
+  for(int i=0;i<count;++i)initialBands[i]=qBound(-20,QSettings().value(QString("audio/eq/%1").arg(i),0).toInt(),20);
+ }
  auto *curve=new EqualizerCurveWidget(&dialog);curve->setObjectName(QStringLiteral("equalizerResponseCurve"));curve->setBandValues(initialBands);layout->addWidget(curve);
  QVector<QSlider*> sliders;
  for(int i=0;i<count;++i){
-  auto *row=new QHBoxLayout;auto *name=new QLabel(MediaController::equalizerBandName(i),&dialog);name->setMinimumWidth(62);
+  auto *row=new QHBoxLayout;auto *name=new QLabel(m_media->equalizerBandName(i),&dialog);name->setMinimumWidth(62);
   auto *slider=new QSlider(Qt::Horizontal,&dialog);slider->setRange(-20,20);slider->setValue(initialBands.value(i,0));
   auto *value=new QLabel(QString("%1 dB").arg(slider->value()),&dialog);value->setMinimumWidth(52);
   m_media->setEqualizerBand(i,static_cast<float>(slider->value()));
@@ -2050,8 +2142,24 @@ void MainWindow::openEqualizer(){
   if(saved.isArray())bands=saved.toArray();
   else if(saved.isObject()){const QJsonObject preset=saved.toObject();if(!preset.value(QStringLiteral("bands")).isArray()||!preset.value(QStringLiteral("preamp")).isDouble())return;bands=preset.value(QStringLiteral("bands")).toArray();preamp=preset.value(QStringLiteral("preamp")).toInt();}
   else return;
-  if(bands.size()!=sliders.size()||preamp < -20||preamp > 20)return;
+  if(preamp < -20||preamp > 20)return;
   for(const QJsonValue &band:bands)if(!band.isDouble()||band.toInt() < -20||band.toInt() > 20)return;
+  if(bands.size()==10&&sliders.size()==20){
+   const int anchors[10]={2,4,6,7,8,10,12,16,17,18};
+   QJsonArray expanded;
+   for(int i=0;i<20;++i){
+    int upper=0;while(upper<9&&anchors[upper]<i)++upper;
+    float value=bands.first().toInt();
+    if(upper>0){
+     const int left=upper-1;
+     const float position=static_cast<float>(i-anchors[left])/qMax(1,anchors[upper]-anchors[left]);
+     value=bands.at(left).toInt()+(bands.at(upper).toInt()-bands.at(left).toInt())*position;
+    }else if(i>anchors[9])value=bands.last().toInt();
+    expanded.append(qRound(value));
+   }
+   bands=expanded;
+  }
+  if(bands.size()!=sliders.size())return;
   preampSlider->setValue(preamp);bypass->setChecked(false);
   for(int i=0;i<sliders.size();++i)sliders.at(i)->setValue(bands.at(i).toInt());
   QSettings().setValue(QStringLiteral("audio/defaultPreset"),QStringLiteral("Custom"));
