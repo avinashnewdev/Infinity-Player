@@ -435,7 +435,7 @@ if ($testOnlyPluginCount -ne 2) { throw "Expected exactly two CI-only VLC dummy 
 if ($main -match '\b(homeStats|libraryCount|historyCount|favouriteCount)\b') { throw "Home must not add a separate Library/History/Favourites stats row absent from the original HTML Home." }
 Write-Host "PASS: Home does not add an extra Library/History/Favourites stats row."
   @{ Name="Native audio DSP defines exactly twenty peaking EQ bands across 20 Hz to 20 kHz"; Pattern='(?s)BandCount = 20.*20\.0f, 31\.5f.*18000\.0f, 20000\.0f.*setBandGain.*setPreamp.*void process'; Text=$dsp },
-  @{ Name="Native 20-band DSP calculates a 1024-sample FFT and exposes twenty spectrum levels"; Pattern='(?s)FftSize = 4096.*calculateSpectrum.*m_smoothedSpectrum\[band\].*Spectrum = std::array<float, BandCount>'; Text=$dsp },
+  @{ Name="Native 20-band DSP calculates a 4096-sample FFT and exposes twenty spectrum levels"; Pattern='(?s)FftSize = 4096.*calculateSpectrum.*m_smoothedSpectrum\[band\].*Spectrum = std::array<float, BandCount>'; Text=$dsp },
   @{ Name="Native 20-band DSP regression test is registered with CTest"; Pattern='(?s)AudioDspProcessorTests.*add_test\(NAME AudioDspProcessorTests COMMAND AudioDspProcessorTests\)'; Text=$cmake },
   @{ Name="Qt Multimedia is linked for the native PCM output sink"; Pattern='(?s)find_package\(Qt6 6\.5 REQUIRED COMPONENTS.*Multimedia.*Qt6::Multimedia'; Text=$cmake },
   @{ Name="Windows CI installs the Qt Multimedia module"; Pattern='(?s)install-qt-action@v4.*modules: qtmultimedia'; Text=$workflow },
