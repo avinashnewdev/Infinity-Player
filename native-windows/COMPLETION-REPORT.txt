@@ -13,6 +13,8 @@ COMPLETED AND VERIFIED
 - Native CTest suite passed 12/12 (0 failed).
 - CodeQL C++ analysis and findings review passed with 0 findings and 0 high/critical findings.
 - All 326 native source-feature contract assertions passed.
+- Follow-up UI consistency fix commit `a9e6629ef3959013aef41c1efc24a97112942d31` synchronizes the Spectrum Visualizer checkbox on the Equalizer page with the Settings checkbox using a shared handler.
+- A new source-feature contract verifies both visualizer controls stay synchronized, increasing the static contract suite from 326 to 327 checks. Follow-up CI run #935 (`52959991891`) is validating that fix; Release compilation is in progress with no failed steps reported yet.
 - Synthetic HLS/AAC and alternate-audio HLS playback passed.
 - HEVC Main and Main10 10-bit software-decoding smoke tests passed.
 - Local MP3, FLAC, WAV and MP4/H.264/AAC playback smoke tests passed.
