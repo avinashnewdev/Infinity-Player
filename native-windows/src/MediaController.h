@@ -4,7 +4,6 @@
 #include <QString>
 #include <QVector>
 #include <QMutex>
-#include <QVector>
 #include <cstdarg>
 #include <memory>
 #include <vlc/vlc.h>
