@@ -56,7 +56,7 @@ The JSON manifest records path, byte size, Windows file version/product (where a
 
 ## 2B. Latest reduced-candidate engineering audit
 
-Native Windows CI [run #929](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52953830919) completed successfully after PR #60 was merged. Its dependency audit artifact reports:
+Native Windows CI [run #932](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52957495709) completed successfully after PR #63's path-filter fix was merged. Its dependency audit artifact (ID 18328160627; SHA-256 a295298361548386ea4460c58ff48aef8f172c0a3bb032ca9bfbf32549e1489d) reports:
 
 - 230 package-manifest files.
 - 138 production VLC plugin candidates staged by the reduced playback-focused allowlist.
@@ -66,7 +66,7 @@ Native Windows CI [run #929](https://github.com/avinashnewdev/Infinity-Player/ac
 
 These are engineering inventory and static-import results from the reduced candidate. They do not prove that every runtime-loaded dependency is present, that every plugin has compatible redistribution terms, or that patent rights are cleared. Runtime LoadLibrary/COM dependencies and exact plugin source revisions still require review. The historical 360-plugin full-runtime inventory in Section 2A is retained for comparison only and must not be presented as the current staged candidate.
 
-PR #63 added .txt documentation paths to both native CI ignore filters, passed [run #931](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52954744782), and merged as 54de392d69b314d8229f34a597423c2aea377367. Merge-triggered revalidation [run #932](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52957495709) was in progress when this audit was updated.
+PR #63 added .txt documentation paths to both native CI ignore filters, passed [run #931](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52954744782), and merged as 54de392d69b314d8229f34a597423c2aea377367. Merge-triggered revalidation [run #932](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52957495709) then passed all configured automated steps.
 
 ## 3. Non-negotiable release blockers
 
@@ -84,7 +84,7 @@ PR #63 added .txt documentation paths to both native CI ignore filters, passed [
 - The historical all-VLC-plugins baseline is NOT approved for public binary redistribution. The reduced candidate is also NOT legally cleared until every retained plugin, its linked/runtime dependencies and all GPL/LGPL/source/notices obligations have been reviewed.
 - ALLOW_NATIVE_TEST_ARTIFACTS must remain disabled for public distribution; test artifacts must not be described as cleared releases.
 - Code signing is a separate trust/integrity control. It does not cure any copyright, copyleft, source-offer or patent issue.
-- The current release gate remains BLOCKED. PR #60 was merged into native-windows as 3101dbefeb9f0faeb6d75198d5aae6a8b3a92fd2 and its post-merge CI run #929 passed. PR #63 path-filter correction passed run #931 and merged as 54de392d69b314d8229f34a597423c2aea377367; the merge-triggered run #932 is current revalidation. The old Run #762 artifact remains the historical full-runtime pre-allowlist baseline; the latest reduced-candidate engineering counts are in Section 2B. Per-plugin source/licence/dependency mapping, Qt/libVLC/FFmpeg/yt-dlp/MSVC obligations and territory-specific patent clearance remain outstanding.
+- The current release gate remains BLOCKED. PR #60 integration and PR #63 path-filter correction are merged, and the post-merge validation run #932 passed. The old Run #762 artifact remains the historical full-runtime pre-allowlist baseline; the latest reduced-candidate engineering counts and artifact digest are in Section 2B. Per-plugin source/licence/dependency mapping, Qt/libVLC/FFmpeg/yt-dlp/MSVC obligations and territory-specific patent clearance remain outstanding.
 
 ## 5. Primary upstream references
 
