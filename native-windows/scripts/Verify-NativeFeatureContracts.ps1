@@ -52,7 +52,7 @@ $checks = @(
   @{ Name="Qt and VLC plugin directories stay separate"; Pattern='(?s)QT_PLUGIN_PATH.*plugins.*VLC_PLUGIN_PATH.*vlc-plugins'; Text=$workflow },
   @{ Name="VLC plugin audit scans the isolated VLC plugin directory"; Pattern='Join-Path \$runtimeRoot "vlc-plugins"'; Text=$vlcImportAudit },
   @{ Name="VLC plugin staging manifest records the real app-local vlc-plugins path"; Pattern='path = "vlc-plugins/" \+ \$entry'; Text=(Get-Content (Join-Path $SourceRoot "scripts/Stage-VlcPluginAllowlist.ps1") -Raw) },
-  @{ Name="Installer and portable packages require both Qt and VLC plugin folders"; Pattern='(?s)"plugins","vlc-plugins".*"plugins","vlc-plugins"'; Text=$workflow },
+  @{ Name="Installer and portable packages require Qt, Multimedia and VLC plugin folders"; Pattern='(?s)"plugins","plugins/multimedia","vlc-plugins".*"plugins","plugins/multimedia","vlc-plugins"'; Text=$workflow },
   @{ Name="Music Settings navigation opens the matching Settings tab and preserves shifted page routing"; Pattern='(?s)pageMap\[\].*10,10,11,12.*settingsTabs->setCurrentIndex\(row==11\?1:0\)'; Text=$main },
   @{ Name="Custom accent picker validates, persists and applies the selected colour"; Pattern='(?s)QColorDialog::getColor.*appearance/customAccent.*applyNativeTheme\(\)'; Text=$main },
   @{ Name="Profile and folder Settings tab opens existing manager and safe folder workflows"; Pattern='(?s)Manage profiles & backups.*Manage Library folders.*Add folder & scan.*newProfile->click.*manageLibraryFolders.*addFolderToLibrary'; Text=$main },
