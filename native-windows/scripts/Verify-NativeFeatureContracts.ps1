@@ -453,5 +453,5 @@ Write-Host "PASS: Home does not add an extra Library/History/Favourites stats ro
   @{ Name="Native audio PCM ring buffer regression target is registered with CTest"; Pattern='(?s)AudioPcmRingBufferTests.*add_test\(NAME AudioPcmRingBufferTests COMMAND AudioPcmRingBufferTests\)'; Text=$cmake },
   @{ Name="Native audio PCM ring buffer tests cover ordered reads and bounded overflow"; Pattern='(?s)Audio ring buffer did not preserve partial sequential PCM reads.*overflow did not retain the newest.*returned bytes after it was drained'; Text=$audioRingTests },
   @{ Name="Native DSP regression tests cover gain response bypass and FFT mapping"; Pattern='(?s)twenty-band DSP changes the signal.*bypass leaves PCM unchanged.*FFT maps a 1.25 kHz test tone'; Text=$audioDspTests },
-  @{ Name="Saved 20-band EQ gains and preamp restore automatically during media controller startup"; Pattern='(?s)audio/eq/19.*m_audioDsp\.setBandGain.*audio/eqPreamp.*audio/equalizerEnabled.*m_audioDsp\.setEnabled'; Text=$media },
+  @{ Name="Saved 20-band EQ gains and preamp restore automatically during media controller startup"; Pattern='(?s)audio/eq/19.*m_audioDsp\.setBandGain.*audio/eqPreamp.*audio/equalizerEnabled.*m_audioDsp\.setEnabled'; Text=$media }
 Write-Host "All native feature contract checks passed."
