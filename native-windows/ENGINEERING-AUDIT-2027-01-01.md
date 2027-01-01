@@ -15,7 +15,7 @@ Observed successful job steps:
 - CMake configure and Release build.
 - CTest: **14/14 passed, 0 failed**; total test time 4.69 seconds.
 - CodeQL C++ security-extended analysis and SARIF findings review completed successfully.
-- Native feature contracts: all 346 baseline checks passed. The current feature branch adds ten checks, for **357 named feature contracts**; the latest six cover the opt-in online artwork lookup and expanded sidecar formats and have not yet run in the full Windows workflow.
+- Native feature contracts: all 346 baseline checks passed. The current feature branch adds eleven checks, for **357 named feature contracts**; the latest six cover the opt-in online artwork lookup and expanded sidecar formats and have not yet run in the full Windows workflow.
 - Windows GUI subsystem verification.
 - HLS, alternate audio, HEVC Main/Main10 and local MP3/FLAC/WAV/MP4-H.264-AAC VLC smoke tests passed.
 - Candidate VLC staging: 140 DLLs during smoke (138 production candidates + 2 CI-only fixtures); CI-only outputs were removed before packaging.
