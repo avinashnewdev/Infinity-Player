@@ -10,6 +10,7 @@
 #include <QUrl>
 #include <QDateTime>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QMutexLocker>
 #include <QStandardPaths>
@@ -26,19 +27,45 @@ MediaController::MediaController(QObject *parent) : QObject(parent) {
      ||decoderSettings.value(QStringLiteral("video/hevcDecodeMode"),legacyDecodeMode).toString()==QStringLiteral("software");
  m_hardwareDecodingEnabled=!softwareOnly;
  m_preservePitch=decoderSettings.value(QStringLiteral("audio/preservePitch"),true).toBool();
- const char * const args[]={"--no-video-title-show","--quiet"};
- m_instance=libvlc_new(2,args);
- if(m_instance){
-  const QString logDirectory=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)+QStringLiteral("/logs");
-  QDir().mkpath(logDirectory);m_logPath=logDirectory+QStringLiteral("/libvlc.log");
-  QFile logFile(m_logPath);if(!logFile.exists()&&logFile.open(QIODevice::WriteOnly|QIODevice::Text)){logFile.write("Infinity Player private libVLC diagnostics log\n");logFile.close();}
+ const QString applicationDirectory=QCoreApplication::applicationDirPath();
+ const QString pluginDirectory=qEnvironmentVariable("VLC_PLUGIN_PATH");
+ const QString logDirectory=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)+QStringLiteral("/logs");
+ QDir().mkpath(logDirectory);
+ m_logPath=logDirectory+QStringLiteral("/libvlc.log");
+ auto appendDiagnostic=[this](const QString &message){
+  QFile file(m_logPath);
+  if(!file.open(QIODevice::WriteOnly|QIODevice::Append|QIODevice::Text))return;
+  const QString line=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)+QStringLiteral(" ")+message+QLatin1Char('\n');
+  file.write(line.toUtf8());
+ };
+ QDirIterator pluginIterator(pluginDirectory,QStringList{QStringLiteral("*.dll")},QDir::Files,QDirIterator::Subdirectories);
+ int stagedPluginCount=0;while(pluginIterator.hasNext()){pluginIterator.next();++stagedPluginCount;}
+ appendDiagnostic(QStringLiteral("Startup preflight: appDir=%1; libvlc.dll=%2; libvlccore.dll=%3; VLC_PLUGIN_PATH=%4; pluginDirExists=%5; pluginDllCount=%6")
+  .arg(QDir::toNativeSeparators(applicationDirectory),
+       QFileInfo(QDir(applicationDirectory).filePath(QStringLiteral("libvlc.dll"))).isFile()?QStringLiteral("present"):QStringLiteral("missing"),
+       QFileInfo(QDir(applicationDirectory).filePath(QStringLiteral("libvlccore.dll"))).isFile()?QStringLiteral("present"):QStringLiteral("missing"),
+       QDir::toNativeSeparators(pluginDirectory),
+       QDir(pluginDirectory).exists()?QStringLiteral("yes"):QStringLiteral("no"),
+       QString::number(stagedPluginCount)));
+ const char * const args[]={"--no-video-title-show","--quiet","--reset-plugins-cache"};
+ m_instance=libvlc_new(3,args);
+ if(!m_instance){
+  const char *lastError=libvlc_errmsg();
+  m_initializationError=tr("libvlc_new() failed: %1").arg(lastError?QString::fromUtf8(lastError):tr("libVLC returned no diagnostic."));
+  appendDiagnostic(QStringLiteral("ERROR: ")+m_initializationError);
+ }else{
   libvlc_log_set(m_instance,&MediaController::handleLibVlcLog,this);
+  m_player=libvlc_media_player_new(m_instance);
+  if(!m_player){
+   const char *lastError=libvlc_errmsg();
+   m_initializationError=tr("libvlc_media_player_new() failed: %1").arg(lastError?QString::fromUtf8(lastError):tr("libVLC returned no diagnostic."));
+   appendDiagnostic(QStringLiteral("ERROR: ")+m_initializationError);
+   libvlc_log_unset(m_instance);libvlc_release(m_instance);m_instance=nullptr;
+  }
  }
- if(m_instance)m_player=libvlc_media_player_new(m_instance);
- if(!m_player&&m_instance){libvlc_log_unset(m_instance);libvlc_release(m_instance);m_instance=nullptr;}
- if(m_player){auto *events=libvlc_media_player_event_manager(m_player);libvlc_event_attach(events,libvlc_MediaPlayerPlaying,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerEndReached,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerESAdded,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerESDeleted,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerEncounteredError,&MediaController::handlePlayerEvent,this);}
+ if(m_player){appendDiagnostic(QStringLiteral("PASS: libVLC instance and media player initialized."));auto *events=libvlc_media_player_event_manager(m_player);libvlc_event_attach(events,libvlc_MediaPlayerPlaying,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerEndReached,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerESAdded,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerESDeleted,&MediaController::handlePlayerEvent,this);libvlc_event_attach(events,libvlc_MediaPlayerEncounteredError,&MediaController::handlePlayerEvent,this);}
  connect(this,&MediaController::playbackStarted,this,&MediaController::reapplyAudioOutputDevice,Qt::QueuedConnection);
- m_equalizer=libvlc_audio_equalizer_new();
+ m_equalizer=m_instance?libvlc_audio_equalizer_new():nullptr;
  m_equalizerBaseBands.fill(0.0f,20);
  m_audioOutput=std::make_unique<NativeAudioOutput>();
  if(m_player&&m_audioOutput->start()){
@@ -153,7 +180,11 @@ void MediaController::setVideoWindow(quintptr id){
 #endif
 }
 bool MediaController::open(const QString &location,const QString &httpReferer,const QString &audioSlave){
- if(!m_player){emit playbackError(tr("libVLC could not be initialized. Check SDK/runtime installation."));return false;}
+ if(!m_player){
+  QString message=m_initializationError.isEmpty()?tr("libVLC could not be initialized. Check the packaged runtime and VLC plugin folder."):m_initializationError;
+  if(!m_logPath.isEmpty())message+=tr("\nDiagnostics log: %1").arg(m_logPath);
+  emit playbackError(message);return false;
+ }
  stopAuxiliaryTestAudio();
  libvlc_media_t *media=nullptr;const QFileInfo localInfo(location);
  const bool windowsDrivePath=location.size()>=3&&location.at(1)==QLatin1Char(':')&&(location.at(2)==QLatin1Char('/')||location.at(2)==QLatin1Char('\\'));
