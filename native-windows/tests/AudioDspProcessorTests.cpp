@@ -1,0 +1,97 @@
+#include "AudioDspProcessor.h"
+
+#include <algorithm>
+#include <cmath>
+#include <iostream>
+#include <vector>
+
+namespace {
+int failures = 0;
+void expect(bool condition, const char *message) {
+    if (!condition) {
+        ++failures;
+        std::cerr << "FAIL: " << message << '\n';
+    }
+}
+double rms(const std::vector<float> &samples) {
+    double sum = 0.0;
+    for (float sample : samples)
+        sum += static_cast<double>(sample) * sample;
+    return samples.empty() ? 0.0 : std::sqrt(sum / samples.size());
+}
+}
+
+int main() {
+    constexpr int sampleRate = 48000;
+    constexpr int channels = 2;
+    constexpr std::size_t frames = 48000;
+    const auto frequencies = AudioDspProcessor::centerFrequencies();
+    expect(frequencies.size() == 20, "the native DSP exposes exactly twenty frequency bands");
+    expect(frequencies.front() == 20.0f && frequencies.back() == 20000.0f,
+           "the twenty-band range covers 20 Hz through 20 kHz");
+
+    AudioDspProcessor processor;
+    processor.prepare(sampleRate, channels);
+    processor.setEnabled(true);
+    expect(processor.setBandGain(9, 12.0f), "band gain can be set");
+    expect(!processor.setBandGain(20, 4.0f), "out-of-range band index is rejected");
+    expect(processor.setBandGain(9, 40.0f) && std::abs(processor.bandGain(9) - 20.0f) < 0.001f,
+           "band gain is clamped to the safe positive limit");
+
+    processor.reset();
+    processor.setEnabled(true);
+    processor.setBandGain(9, 12.0f);
+    std::vector<float> tone(frames * channels);
+    std::vector<float> processed;
+    const float testFrequency = frequencies[9];
+    for (std::size_t frame = 0; frame < frames; ++frame) {
+        const float value = 0.1f * std::sin(2.0f * 3.14159265358979323846f
+                                            * testFrequency * static_cast<float>(frame) / sampleRate);
+        tone[frame * 2] = value;
+        tone[frame * 2 + 1] = value;
+    }
+    processed = tone;
+    processor.process(processed.data(), frames, channels, false);
+    expect(rms(processed) > rms(tone) * 1.2,
+           "the twenty-band DSP changes the signal at the selected band centre");
+
+    processor.reset();
+    processor.setEnabled(false);
+    std::vector<float> bypass = tone;
+    processor.process(bypass.data(), frames, channels, false);
+    expect(std::abs(rms(bypass) - rms(tone)) < 0.0001,
+           "bypass leaves PCM unchanged");
+
+    processor.setPreamp(6.0f);
+    expect(std::abs(processor.preamp() - 6.0f) < 0.001f,
+           "preamp gain is retained");
+    processor.setPreamp(99.0f);
+    expect(std::abs(processor.preamp() - 20.0f) < 0.001f,
+           "preamp is clamped to the safe positive limit");
+
+    processor.reset();
+    processor.setEnabled(false);
+    std::vector<float> fftInput(AudioDspProcessor::FftSize * channels);
+    const float fftFrequency = 1250.0f;
+    for (std::size_t frame = 0; frame < AudioDspProcessor::FftSize; ++frame) {
+        const float value = 0.5f * std::sin(2.0f * 3.14159265358979323846f
+                                            * fftFrequency * static_cast<float>(frame) / sampleRate);
+        fftInput[frame * 2] = value;
+        fftInput[frame * 2 + 1] = value;
+    }
+    AudioDspProcessor::Spectrum spectrum{};
+    bool spectrumReady = false;
+    processor.process(fftInput.data(), AudioDspProcessor::FftSize, channels, true,
+                      &spectrum, &spectrumReady);
+    expect(spectrumReady, "FFT produces a spectrum frame after 1024 samples");
+    const auto peak = std::max_element(spectrum.begin(), spectrum.end());
+    expect(peak != spectrum.end() && static_cast<std::size_t>(peak - spectrum.begin()) == 9,
+           "FFT maps a 1.25 kHz test tone to the matching spectrum band");
+
+    if (failures == 0) {
+        std::cout << "Audio DSP tests passed\n";
+        return 0;
+    }
+    std::cerr << failures << " Audio DSP test(s) failed\n";
+    return 1;
+}

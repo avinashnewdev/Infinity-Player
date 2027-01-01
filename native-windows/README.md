@@ -6,7 +6,7 @@ Native target: Qt 6 Widgets + C++ + libVLC. No WebView, Electron, Chromium or br
 
 - Windows 10/11 x64
 - Visual Studio 2022 C++ workload
-- Qt 6.5+ MSVC 2022 with Widgets and Network
+- Qt 6.5+ MSVC 2022 with Widgets, Network, Concurrent, Gui and Multimedia
 - Matching VLC/libVLC SDK and runtime with plugins
 - CMake 3.21+
 
@@ -120,6 +120,10 @@ The original Infinity Player project code remains proprietary. See [../LICENSE](
 
 - Native responsive layouts now reflow the Home feature cards and Audio/Video artwork grids on resize; Master Search filter chips remain horizontally reachable at narrow widths.
 - IPTV includes a searchable channel browser linked to the shared playback queue and a separate XMLTV guide card. Online Video exposes YouTube playlist import, and synchronized lyrics emphasise the current cue separately from the next cue.
+
+## Native 20-band audio engine (PR #64 — pending Windows CI)
+
+The `feature/20-band-dsp-audio` pull request adds a decoded-PCM path using LibVLC callbacks and a Qt Multimedia `QAudioSink`. When a compatible audio output initializes, it exposes twenty actual peaking-EQ DSP bands from 20 Hz to 20 kHz and a 4096-sample live FFT spectrum. Existing ten-band settings and saved presets are migrated to the 20-band frequency layout. If the Qt audio output cannot initialize, the player explicitly falls back to the ten actual libVLC bands rather than displaying a false 20-band control. The PR adds dedicated DSP and PCM ring-buffer CTest targets and requires the Qt `plugins/multimedia` backend in both installer and portable packages. This feature is not merged until its Windows Release build, all CTest targets, source contracts, CodeQL and package smoke tests pass; physical Windows 11 audio/latency and device-switching acceptance remains separate.
 
 ## VLC plugin staging candidate
 

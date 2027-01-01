@@ -5,6 +5,12 @@ $ErrorActionPreference = "Stop"
 $main = Get-Content (Join-Path $SourceRoot "src/MainWindow.cpp") -Raw
 $header = Get-Content (Join-Path $SourceRoot "src/MainWindow.h") -Raw
 $media = Get-Content (Join-Path $SourceRoot "src/MediaController.cpp") -Raw
+$dsp = Get-Content (Join-Path $SourceRoot "src/AudioDspProcessor.h") -Raw
+$audioOutput = Get-Content (Join-Path $SourceRoot "src/NativeAudioOutput.cpp") -Raw
+$audioOutputHeader = Get-Content (Join-Path $SourceRoot "src/NativeAudioOutput.h") -Raw
+$ringBuffer = Get-Content (Join-Path $SourceRoot "src/AudioPcmRingBuffer.h") -Raw
+$audioDspTests = Get-Content (Join-Path $SourceRoot "tests/AudioDspProcessorTests.cpp") -Raw
+$audioRingTests = Get-Content (Join-Path $SourceRoot "tests/AudioPcmRingBufferTests.cpp") -Raw
 $videoTransform = Get-Content (Join-Path $SourceRoot "src/VideoViewportTransform.h") -Raw
 $videoTransformTests = Get-Content (Join-Path $SourceRoot "tests/VideoViewportTransformTests.cpp") -Raw
 $redactor = Get-Content (Join-Path $SourceRoot "src/DiagnosticRedactor.cpp") -Raw
@@ -46,7 +52,7 @@ $checks = @(
   @{ Name="Qt and VLC plugin directories stay separate"; Pattern='(?s)QT_PLUGIN_PATH.*plugins.*VLC_PLUGIN_PATH.*vlc-plugins'; Text=$workflow },
   @{ Name="VLC plugin audit scans the isolated VLC plugin directory"; Pattern='Join-Path \$runtimeRoot "vlc-plugins"'; Text=$vlcImportAudit },
   @{ Name="VLC plugin staging manifest records the real app-local vlc-plugins path"; Pattern='path = "vlc-plugins/" \+ \$entry'; Text=(Get-Content (Join-Path $SourceRoot "scripts/Stage-VlcPluginAllowlist.ps1") -Raw) },
-  @{ Name="Installer and portable packages require both Qt and VLC plugin folders"; Pattern='(?s)"plugins","vlc-plugins".*"plugins","vlc-plugins"'; Text=$workflow },
+  @{ Name="Installer and portable packages require Qt, Multimedia and VLC plugin folders"; Pattern='(?s)"plugins","plugins/multimedia","vlc-plugins".*"plugins","plugins/multimedia","vlc-plugins"'; Text=$workflow },
   @{ Name="Music Settings navigation opens the matching Settings tab and preserves shifted page routing"; Pattern='(?s)pageMap\[\].*10,10,11,12.*settingsTabs->setCurrentIndex\(row==11\?1:0\)'; Text=$main },
   @{ Name="Custom accent picker validates, persists and applies the selected colour"; Pattern='(?s)QColorDialog::getColor.*appearance/customAccent.*applyNativeTheme\(\)'; Text=$main },
   @{ Name="Profile and folder Settings tab opens existing manager and safe folder workflows"; Pattern='(?s)Manage profiles & backups.*Manage Library folders.*Add folder & scan.*newProfile->click.*manageLibraryFolders.*addFolderToLibrary'; Text=$main },
@@ -299,7 +305,7 @@ $checks = @(
   @{ Name="Custom equalizer preset count is bounded"; Pattern='customPresets\.size\(\)>=32'; Text=$main },
   @{ Name="Equalizer preamp uses libVLC and persists"; Pattern='setEqualizerPreamp.*audio/eqPreamp'; Text=$main },
   @{ Name="Equalizer preamp restores at startup"; Pattern='setEqualizerPreamp\(static_cast<float>\(saved\.value\(QStringLiteral\("audio/eqPreamp"\)'; Text=$main },
-  @{ Name="Native equalizer displays a live draggable 10-band response curve connected to the actual sliders"; Pattern='(?s)class EqualizerCurveWidget.*setEditCallback.*mousePressEvent.*mouseMoveEvent.*drawPath\(response\).*void MainWindow::openEqualizer.*curve->setEditCallback.*sliders\.at\(index\)->setValue'; Text=$main },
+  @{ Name="Native equalizer displays a live draggable response curve connected to all available DSP bands"; Pattern='(?s)class EqualizerCurveWidget.*setEditCallback.*mousePressEvent.*mouseMoveEvent.*drawPath\(response\).*void MainWindow::openEqualizer.*curve->setEditCallback.*sliders\.at\(index\)->setValue'; Text=$main },
   @{ Name="Equalizer dialog uses a scroll area so all controls remain reachable on short windows"; Pattern='(?s)void MainWindow::openEqualizer.*QScrollArea.*equalizerSettingsScroll.*setWidgetResizable\(true\).*scroll->setWidget\(content\).*dialogLayout->addWidget\(scroll\)'; Text=$main },
   @{ Name="Live Wave Test writes a bounded 20-frequency WAV and mixes it alongside the existing track"; Pattern='(?s)void MainWindow::playEqualizerTestSignal.*frequencies\{20\.0,31\.5,50\.0,80\.0.*20000\.0\}.*QDataStream.*QSaveFile.*playAuxiliaryTestAudio\(testPath,m_currentVolume\).*m_eqTestSignalTimer.*auxiliaryTestAudioFinished.*cleanupEqualizerTestSignal'; Text=$main },
   @{ Name="Live Wave Test has a hard ten-second timeout that releases its auxiliary player and temporary file"; Pattern='(?s)playEqualizerTestSignal.*QTimer::singleShot\(10000.*activeTestPath.*cleanupEqualizerTestSignal\(250\)'; Text=$main },
@@ -324,7 +330,7 @@ $checks = @(
   @{ Name="UI click sound has a saved user toggle"; Pattern='appearance/uiClickSound'; Text=$main },
   @{ Name="UI click feedback uses native byte-buffer audio playback without wide-string pointer conversion"; Pattern='PlaySoundA\(reinterpret_cast<LPCSTR>\(wave.constData\(\)\),nullptr,SND_MEMORY'; Text=$main },
   @{ Name="Sub-bass boost is persisted"; Pattern='audio/subBassBoostDb'; Text=$main },
-  @{ Name="Sub-bass boost modifies the libVLC 60 Hz equalizer band"; Pattern='m_equalizerBaseBands\[0\].*m_subBassBoostDb'; Text=$media },
+  @{ Name="Sub-bass boost modifies the native 50 Hz DSP band and retains the VLC fallback mapping"; Pattern='(?s)m_equalizerBaseBands\.value\(2,0\.0f\).*m_audioDsp\.setBandGain\(2.*m_subBassBoostDb.*m_equalizerBaseBands\.value\(0,0\.0f\)'; Text=$media },
   @{ Name="Pitch preservation preference selects VLC audio time stretch"; Pattern=':audio-time-stretch.*:no-audio-time-stretch'; Text=$media },
   @{ Name="Pitch preservation setting is saved"; Pattern='audio/preservePitch'; Text=$main },
   @{ Name="Video brightness uses libVLC adjustment API"; Pattern='libvlc_video_set_adjust_float'; Text=$media },
@@ -355,7 +361,26 @@ $checks = @(
   @{ Name="Video viewport transform clamps zoom and four independent edges"; Pattern='(?s)qBound<qreal>\(0.5.*qBound<qreal>\(-50.0'; Text=$videoTransform },
   @{ Name="Video viewport transform prevents zero-sized geometry"; Pattern='(?s)viewport.width\(\) <= 0.*return \{\}'; Text=$videoTransform },
   @{ Name="Video viewport transform tests cover zoom edges clamping and empty bounds"; Pattern='(?s)default fit.*2x zoom.*left-edge stretch.*asymmetric horizontal stretch.*clamped.*empty viewport'; Text=$videoTransformTests },
-  @{ Name="Video viewport transform regression test is registered in CTest"; Pattern='(?s)VideoViewportTransformTests.*add_test\(NAME VideoViewportTransformTests'; Text=$cmake }
+  @{ Name="Video viewport transform regression test is registered in CTest"; Pattern='(?s)VideoViewportTransformTests.*add_test\(NAME VideoViewportTransformTests'; Text=$cmake },
+  @{ Name="Native audio DSP defines exactly twenty peaking EQ bands across 20 Hz to 20 kHz"; Pattern='(?s)BandCount = 20.*20\.0f, 31\.5f.*18000\.0f, 20000\.0f.*setBandGain.*setPreamp.*void process'; Text=$dsp },
+  @{ Name="Native 20-band DSP calculates a 4096-sample FFT and exposes twenty spectrum levels"; Pattern='(?s)FftSize = 4096.*Spectrum = std::array<float, BandCount>.*calculateSpectrum.*m_smoothedSpectrum\[band\]'; Text=$dsp },
+  @{ Name="Native 20-band DSP regression test is registered with CTest"; Pattern='(?s)AudioDspProcessorTests.*add_test\(NAME AudioDspProcessorTests COMMAND AudioDspProcessorTests\)'; Text=$cmake },
+  @{ Name="Qt Multimedia is linked for the native PCM output sink"; Pattern='(?s)find_package\(Qt6 6\.5 REQUIRED COMPONENTS.*Multimedia.*Qt6::Multimedia'; Text=$cmake },
+  @{ Name="Windows CI installs the Qt Multimedia module"; Pattern='(?s)install-qt-action@v4.*modules: qtmultimedia'; Text=$workflow },
+  @{ Name="Qt Multimedia backend plugin is staged and required by installer and portable packages"; Pattern='(?s)multimediaPluginDirectory.*multimediaPluginCount.*Qt Multimedia audio backend plugin is missing.*plugins/multimedia.*plugins/multimedia'; Text=$workflow },
+  @{ Name="Native audio output sink enumerates devices and starts a Qt audio sink with stable LibVLC float PCM"; Pattern='(?s)QMediaDevices::audioOutputs.*QAudioFormat::Float.*QAudioFormat::Int16.*QAudioSink.*start\(&m_ring\)'; Text=$audioOutput },
+  @{ Name="Native audio output uses a bounded thread-safe PCM ring buffer with partial sequential reads"; Pattern='(?s)class AudioPcmRingBuffer.*QIODevice::ReadOnly.*void enqueue.*bytesAvailable.*readData.*return static_cast<qint64>\(available\)'; Text=$ringBuffer },
+  @{ Name="LibVLC callback input remains FL32 when audio devices use Float or Int16 output"; Pattern='vlcSampleFormat\(\) const noexcept \{ return "FL32"; \}'; Text=$audioOutputHeader },
+  @{ Name="LibVLC decoded audio is routed through the native 20-band PCM DSP callback"; Pattern='(?s)libvlc_audio_set_callbacks.*libvlc_audio_set_format.*audioPlayCallback.*m_audioDsp\.process.*writeFloatSamples'; Text=$media },
+  @{ Name="Custom audio output exposes twenty actual DSP bands and the fallback keeps ten VLC bands"; Pattern='(?s)m_customAudioOutputEnabled.*AudioDspProcessor::BandCount.*libvlc_audio_equalizer_get_band_count.*nativeNames.*vlcNames'; Text=$media },
+  @{ Name="Equalizer page selects the native 20-band engine when Qt audio output is available"; Pattern='(?s)hasTwentyBandAudioEngine.*Open 20-band Equalizer.*Open 10-band VLC fallback Equalizer'; Text=$main },
+  @{ Name="Equalizer page exposes the live FFT spectrum widget and audio signal"; Pattern='(?s)class SpectrumAnalyzerWidget.*setNativeFftSupported.*Open 20-band Equalizer.*m_media,&MediaController::spectrumFrameReady.*spectrum->setLevels'; Text=$main },
+  @{ Name="Legacy 10-band settings and custom presets migrate to twenty native bands"; Pattern='(?s)const int anchors\[10\]=\{2,4,6,7,8,10,12,16,17,18\}.*audio/eq/19.*bands\.size\(\)==10&&sliders\.size\(\)==20'; Text=$main },
+  @{ Name="Spectrum visualizer toggles synchronize with the live FFT analyzer"; Pattern='(?s)void MainWindow::setSpectrumVisualizerEnabled.*m_spectrumWidget->setActive\(enabled\).*m_visualizerToggles'; Text=$main },
+  @{ Name="Native audio PCM ring buffer regression target is registered with CTest"; Pattern='(?s)AudioPcmRingBufferTests.*add_test\(NAME AudioPcmRingBufferTests COMMAND AudioPcmRingBufferTests\)'; Text=$cmake },
+  @{ Name="Native audio PCM ring buffer tests cover ordered reads and bounded overflow"; Pattern='(?s)Audio ring buffer did not preserve partial sequential PCM reads.*overflow did not retain the newest.*returned bytes after it was drained'; Text=$audioRingTests },
+  @{ Name="Native DSP regression tests cover gain response bypass and FFT mapping"; Pattern='(?s)twenty-band DSP changes the signal.*bypass leaves PCM unchanged.*FFT maps a 1.25 kHz test tone'; Text=$audioDspTests },
+  @{ Name="Saved 20-band EQ gains and preamp restore automatically during media controller startup"; Pattern='(?s)audio/eq/19.*m_audioDsp\.setBandGain.*audio/eqPreamp.*audio/equalizerEnabled.*m_audioDsp\.setEnabled'; Text=$media }
 )
 $failed = @()
 foreach ($check in $checks) {

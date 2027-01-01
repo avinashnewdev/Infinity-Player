@@ -68,3 +68,13 @@ OWNER ACTIONS
 - Supply a trusted code-signing certificate only when authorized and ready.
 - Obtain legal redistribution and codec-patent clearance before public packaging.
 - Main branch remains untouched; native work is kept on native-windows.
+
+20-BAND AUDIO FOLLOW-UP — PR #64
+- PR #64: https://github.com/avinashnewdev/Infinity-Player/pull/64 (feature/20-band-dsp-audio → native-windows; not merged at report update).
+- Added a native Qt Multimedia QAudioSink PCM output and LibVLC decoded-audio callbacks, a bounded ring buffer, twenty actual peaking EQ filters spanning 20 Hz–20 kHz and a 4096-sample FFT spectrum widget.
+- Existing ten-band EQ values and presets are migrated to the twenty-band layout; if the Qt audio sink cannot initialize, the UI explicitly uses the real ten-band libVLC fallback.
+- Added AudioDspProcessorTests and AudioPcmRingBufferTests, bringing the expected CTest suite from 12 to 14; added source-contract checks, Qt Multimedia runtime staging checks and an updated 38-case EQ acceptance prompt.
+- Latest feature CI run #939: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52965891496. Setup, Qt Multimedia install, VLC SDK/runtime verification, CodeQL initialization and CMake configure passed; Release build was still running, with no failed step reported at update.
+- Feature contract assertions: 346 expected; targeted checks for DSP filters, FFT, callback routing, ring buffer, output format, analyzer UI, preset migration and package backend were locally matched against source. This local source match is not a substitute for the pending PowerShell feature-contract CI run.
+- Do not merge PR #64 until Windows Release build, 14/14 CTest, 346 source contracts, CodeQL, HLS/HEVC/local playback smokes, Qt Multimedia packaging, installer and portable smoke tests all pass.
+- Real Windows 11 listening, A/V sync, Bluetooth/USB output switching, latency and spectrum presentation still need physical acceptance. 20-band DSP is not considered released until those tests pass.
