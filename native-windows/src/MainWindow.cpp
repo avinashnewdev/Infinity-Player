@@ -1585,7 +1585,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
       if(subtitle.isEmpty())subtitle=mediaUrl.host();
       if(!subtitle.isEmpty())title+=QStringLiteral("\n")+subtitle;
       auto *item=new QListWidgetItem(title,rightRecent);
-      item->setToolTip(path);
+      item->setToolTip(title);
       item->setData(Qt::UserRole,path);
       item->setSizeHint(QSize(0,58));
       const QIcon artwork=localMediaArtworkIcon(path,QSize(44,44));
