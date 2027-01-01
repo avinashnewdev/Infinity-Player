@@ -49,7 +49,7 @@ REMAINING REAL-WINDOWS ACCEPTANCE
 
 REMAINING IMPLEMENTATION WORK
 - PR #64 has added the native 20-band PCM DSP and 4096-sample FFT path; CI #948 passed. The follow-up branch separates the 20 EQ controls from a 64-bin logarithmic FFT display.
-- PR #66 added native stereo balance and smooth waveform rendering; its full Qt/MSVC Release build, CTest 14/14, CodeQL and all 361 source contracts passed in CI #968. PR #66 is merged as 4876911e6288ea6c4a824d502c8e27ef08b6b895; physical Windows 11 audio/visual acceptance remains pending.
+- PR #66 added native stereo balance and smooth waveform rendering; its full Qt/MSVC Release build, CTest 14/14, CodeQL and all 361 source contracts passed in CI #975. PR #66 is merged as 4876911e6288ea6c4a824d502c8e27ef08b6b895; physical Windows 11 audio/visual acceptance remains pending.
 - Overlapping crossfade, guaranteed gapless transitions and OS-integrated PiP remain unavailable in the current architecture.
 
 SECURITY, LICENSING AND RELEASE BLOCKERS
@@ -92,10 +92,10 @@ FOLLOW-UP IMPLEMENTATION BATCH — PR #66 MERGED / FULL FEATURE CI PASSED
 - Adds saved Left / Centre / Right balance in Music Settings, applies it in decoded PCM even when EQ is bypassed, clamps to -1..+1 and leaves mono input unchanged. The 10-band fallback disables the control.
 - Adds DSP regression cases for centre identity, left/right extremes, clamping and mono pass-through; EQ remains twenty controls while the visual analyzer consumes 64 logarithmic bins from the 4096-sample FFT.
 - Changes the live analyzer from 20 bars to a smooth gradient waveform rendered from 64 spectrum bins.
-- Adds fifteen source-feature contract checks; all 361 total contracts passed in consolidated CI #968.
+- Adds fifteen source-feature contract checks; all 361 total contracts passed in consolidated CI #975.
 - Source-pattern integration checks: 8/8 passed. A numerical FFT simulation placed a 1.25 kHz test tone in logarithmic bin 38 as expected.
 - Post-audit source refinement: native FFT visual bins now use the original HTML's 20 Hz–18 kHz logarithmic range and asymmetric attack/release smoothing; the QPainter waveform uses the matching bottom baseline, 76% height response, tinted multi-stop fill and 4 px gradient stroke. The test expectation uses the same 18 kHz range.
-- Native Windows CI #968 passed on PR #66 head `6ed88de45a269badb3eafd76c0dde77c86a047a2`: Qt/MSVC Release build, CTest 14/14, CodeQL, 361/361 contracts, synthetic HLS/HEVC/VLC playback, YouTube extraction probe, dependency inventory, installer build/install/launch/uninstall and portable ZIP extraction/launch. Authenticode signing and public binary uploads were skipped. The 39-case Windows 11 acceptance and physical device checks remain manual.
+- Native Windows CI #975 passed on PR #66 source head `e12d9827c69efe1b5b10fd4b69c9a28219a90e9b`: Qt/MSVC Release build, CTest 14/14, CodeQL 0 findings, 361/361 contracts, synthetic HLS/HEVC/VLC playback, YouTube extraction probe, dependency inventory, installer build/install/launch/uninstall and portable ZIP extraction/launch. Authenticode signing and public binary uploads were skipped. The 39-case Windows 11 acceptance and physical device checks remain manual.
 - Full Qt/MSVC Release build and complete CTest are verified for this branch; CTest passed 14/14. Physical Windows audio, visual parity and Bluetooth/USB tests remain pending.
 - `main` remains untouched. PR #65 audit/SBOM changes and PR #66 native stereo-balance/64-bin source changes are merged into `native-windows`; PR #66 merge commit is `4876911e6288ea6c4a824d502c8e27ef08b6b895`.
 
