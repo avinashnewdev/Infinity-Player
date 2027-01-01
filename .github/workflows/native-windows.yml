@@ -272,6 +272,25 @@ jobs:
         run: |
           pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Stage-VlcPluginAllowlist.ps1 -SourcePluginDirectory "$env:VLC_ROOT/plugins" -DestinationPluginDirectory "native-windows/build/Release/vlc-plugins" -AllowlistFile "native-windows/VLC-PLUGIN-ALLOWLIST.json" -ReportFile "native-windows/build/Release/VLC-PLUGIN-ALLOWLIST-REPORT.json"
           if ($LASTEXITCODE -ne 0) { throw "Production-only VLC plugin restaging failed." }
+ 
+      - name: Verify packaged libVLC initialization before packaging
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path "native-windows/build/Release/InfinityPlayer.exe").Path
+          $env:VLC_PLUGIN_PATH = (Resolve-Path "native-windows/build/Release/vlc-plugins").Path
+          $stdout = Join-Path $env:RUNNER_TEMP "InfinityPlayer-libvlc-selftest.stdout.log"
+          $stderr = Join-Path $env:RUNNER_TEMP "InfinityPlayer-libvlc-selftest.stderr.log"
+          $test = Start-Process -FilePath $exe -ArgumentList @("--self-test-vlc") -WorkingDirectory (Split-Path $exe) -Wait -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          $output = (if (Test-Path $stdout) { Get-Content $stdout -Raw } else { "" }) + [Environment]::NewLine + (if (Test-Path $stderr) { Get-Content $stderr -Raw } else { "" })
+          if ($test.ExitCode -ne 0 -or $output -notmatch "PASS: packaged libVLC instance and media player initialized") {
+            Write-Host "libVLC self-test output:"
+            Write-Host $output
+            $logMatch = [regex]::Match($output, "Diagnostics log:\\s*(.+)")
+            if ($logMatch.Success -and (Test-Path $logMatch.Groups[1].Value.Trim())) { Get-Content $logMatch.Groups[1].Value.Trim() -Raw | Write-Host }
+            throw "Packaged libVLC self-test failed with exit code $($test.ExitCode)."
+          }
+          Write-Host $output
+
 
       - name: Download and verify Microsoft Visual C++ Redistributable
         shell: pwsh
@@ -509,6 +528,18 @@ jobs:
           $env:QT_DEBUG_PLUGINS = "1"
           $env:QT_PLUGIN_PATH = Join-Path $installDir "plugins"
           $env:VLC_PLUGIN_PATH = Join-Path $installDir "vlc-plugins"
+          $selfTestStdout = Join-Path $env:RUNNER_TEMP "InfinityPlayer-installed-libvlc.stdout.log"
+          $selfTestStderr = Join-Path $env:RUNNER_TEMP "InfinityPlayer-installed-libvlc.stderr.log"
+          $selfTest = Start-Process -FilePath $app -ArgumentList @("--self-test-vlc") -WorkingDirectory $installDir -Wait -PassThru -RedirectStandardOutput $selfTestStdout -RedirectStandardError $selfTestStderr
+          $selfTestOutput = (if (Test-Path $selfTestStdout) { Get-Content $selfTestStdout -Raw } else { "" }) + [Environment]::NewLine + (if (Test-Path $selfTestStderr) { Get-Content $selfTestStderr -Raw } else { "" })
+          if ($selfTest.ExitCode -ne 0 -or $selfTestOutput -notmatch "PASS: packaged libVLC instance and media player initialized") {
+            Write-Host "Installed package libVLC self-test output:"
+            Write-Host $selfTestOutput
+            $logMatch = [regex]::Match($selfTestOutput, "Diagnostics log:\\s*(.+)")
+            if ($logMatch.Success -and (Test-Path $logMatch.Groups[1].Value.Trim())) { Get-Content $logMatch.Groups[1].Value.Trim() -Raw | Write-Host }
+            throw "Installed package libVLC self-test failed with exit code $($selfTest.ExitCode)."
+          }
+          Write-Host "Installed package libVLC initialization passed."
           Write-Host "Qt platform plugins: $(@(Get-ChildItem (Join-Path $installDir "plugins/platforms") -Filter *.dll -ErrorAction SilentlyContinue).Count)"
           Write-Host "VLC staged plugin DLLs: $(@(Get-ChildItem (Join-Path $installDir "vlc-plugins") -Filter *.dll -Recurse -ErrorAction SilentlyContinue).Count)"
           $process = Start-Process -FilePath $app -WorkingDirectory $installDir -PassThru -RedirectStandardOutput $startupStdout -RedirectStandardError $startupStderr
@@ -547,6 +578,21 @@ jobs:
           foreach ($required in @("InfinityPlayer.exe","Launch-InfinityPlayer.cmd","vc_redist.x64.exe","libvlc.dll","yt-dlp.exe","deno.exe","plugins","plugins/multimedia","vlc-plugins")) {
             if (!(Test-Path (Join-Path $portable $required))) { throw "Portable package missing: $required" }
           }
+          $env:QT_PLUGIN_PATH = Join-Path $portable "plugins"
+          $env:VLC_PLUGIN_PATH = Join-Path $portable "vlc-plugins"
+          $portableExe = Join-Path $portable "InfinityPlayer.exe"
+          $selfTestStdout = Join-Path $env:RUNNER_TEMP "InfinityPlayer-portable-libvlc.stdout.log"
+          $selfTestStderr = Join-Path $env:RUNNER_TEMP "InfinityPlayer-portable-libvlc.stderr.log"
+          $selfTest = Start-Process -FilePath $portableExe -ArgumentList @("--self-test-vlc") -WorkingDirectory $portable -Wait -PassThru -RedirectStandardOutput $selfTestStdout -RedirectStandardError $selfTestStderr
+          $selfTestOutput = (if (Test-Path $selfTestStdout) { Get-Content $selfTestStdout -Raw } else { "" }) + [Environment]::NewLine + (if (Test-Path $selfTestStderr) { Get-Content $selfTestStderr -Raw } else { "" })
+          if ($selfTest.ExitCode -ne 0 -or $selfTestOutput -notmatch "PASS: packaged libVLC instance and media player initialized") {
+            Write-Host "Portable package libVLC self-test output:"
+            Write-Host $selfTestOutput
+            $logMatch = [regex]::Match($selfTestOutput, "Diagnostics log:\\s*(.+)")
+            if ($logMatch.Success -and (Test-Path $logMatch.Groups[1].Value.Trim())) { Get-Content $logMatch.Groups[1].Value.Trim() -Raw | Write-Host }
+            throw "Portable package libVLC self-test failed with exit code $($selfTest.ExitCode)."
+          }
+          Write-Host "Portable package libVLC initialization passed."
           Start-Process -FilePath $env:ComSpec -ArgumentList @("/c","Launch-InfinityPlayer.cmd") -WorkingDirectory $portable
           Start-Sleep -Seconds 5
           $appProcess = Get-Process -Name "InfinityPlayer" -ErrorAction SilentlyContinue
