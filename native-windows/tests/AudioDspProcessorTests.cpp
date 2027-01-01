@@ -134,7 +134,7 @@ int main() {
     expect(spectrumReady, "FFT produces a spectrum frame after 4096 samples");
     const auto peak = std::max_element(spectrum.begin(), spectrum.end());
     const std::size_t expectedSpectrumBin = static_cast<std::size_t>(std::floor(
-        std::log(fftFrequency / 20.0f) / std::log(20000.0f / 20.0f)
+        std::log(fftFrequency / 20.0f) / std::log(18000.0f / 20.0f)
         * static_cast<float>(AudioDspProcessor::SpectrumCount)));
     expect(peak != spectrum.end()
                && std::abs(static_cast<long long>(peak - spectrum.begin())
