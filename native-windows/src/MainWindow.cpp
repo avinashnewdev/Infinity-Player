@@ -1474,7 +1474,12 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  connect(m_media,&MediaController::playbackEnded,this,[this]{if(m_shufflePlaylist&&m_playlistPaths.size()>1)playNextPlaylistItem();else if(m_currentPlaylistRow>=0&&m_currentPlaylistRow+1<m_playlistPaths.size())playPlaylistRow(m_currentPlaylistRow+1);else if(m_repeatPlaylist&&!m_playlistPaths.isEmpty())playPlaylistRow(0);else m_status->setText(tr("Playback finished"));});
  m_refreshTimer=new QTimer(this);connect(m_refreshTimer,&QTimer::timeout,this,&MainWindow::refreshPlaybackUi);m_refreshTimer->start(400);
  QSettings saved;for(int i=0;i<m_media->equalizerBandCount();++i)m_media->setEqualizerBand(i,static_cast<float>(saved.value(QString("audio/eq/%1").arg(i),0).toInt()));m_media->setEqualizerPreamp(static_cast<float>(saved.value(QStringLiteral("audio/eqPreamp"),0).toInt()));m_media->setSubBassBoost(saved.value(QStringLiteral("audio/subBassBoostDb"),0.0).toFloat());m_media->setEqualizerEnabled(saved.value("audio/equalizerEnabled",false).toBool());
- if(!m_media->isReady())m_status->setText(tr("libVLC runtime not initialized. Install the matching runtime."));
+ if(!m_media->isReady()){
+  QString initializationStatus=m_media->initializationError();
+  if(initializationStatus.isEmpty())initializationStatus=tr("libVLC runtime not initialized. Check the packaged DLL and VLC plugin folders.");
+  if(!m_media->diagnosticsLogPath().isEmpty())initializationStatus+=tr(" · Diagnostics: %1").arg(m_media->diagnosticsLogPath());
+  m_status->setText(initializationStatus);
+ }
   m_media->setVideoBrightness(m_videoBrightness);qApp->installEventFilter(this);
 }
 MainWindow::~MainWindow() {
