@@ -29,7 +29,7 @@ COMPLETED AND VERIFIED
 - Installer build, silent installation, GUI launch and uninstall smoke tests passed.
 - Portable ZIP build, extraction and GUI launch smoke tests passed.
 - Qt plugins and VLC plugins are staged in separate directories; CI-only dummy output plugins are removed before package creation.
-- The Windows 11 acceptance script contains 38 unique manual checks; it has not been run on a real target PC.
+- The Windows 11 acceptance script contains 39 unique manual checks; it has not been run on a real target PC.
 - No public native installer/portable binary was uploaded. Signing and binary artifact-upload steps were skipped intentionally.
 
 17 UI AREA SOURCE AUDIT
@@ -68,7 +68,7 @@ CI EVIDENCE
 - Dependency audit artifact ID: 18328160627
 
 OWNER ACTIONS
-- Run the 38-case Windows 11 acceptance harness:
+- Run the 39-case Windows 11 acceptance harness:
   pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Invoke-Windows11Acceptance.ps1
 - Supply a trusted code-signing certificate only when authorized and ready.
 - Obtain legal redistribution and codec-patent clearance before public packaging.
@@ -78,7 +78,7 @@ OWNER ACTIONS
 - PR #64: https://github.com/avinashnewdev/Infinity-Player/pull/64 (feature/20-band-dsp-audio → native-windows; merged as f7116a1b7c05bf8486e438fe4cb49f55182fd5f0).
 - Added a native Qt Multimedia QAudioSink PCM output and LibVLC decoded-audio callbacks, a bounded ring buffer, twenty actual peaking EQ filters spanning 20 Hz–20 kHz and a 4096-sample FFT spectrum widget.
 - Existing ten-band EQ values and presets are migrated to the twenty-band layout; if the Qt audio sink cannot initialize, the UI explicitly uses the real ten-band libVLC fallback.
-- Added AudioDspProcessorTests and AudioPcmRingBufferTests, bringing the expected CTest suite from 12 to 14; added source-contract checks, Qt Multimedia runtime staging checks and an updated 38-case EQ acceptance prompt.
+- Added AudioDspProcessorTests and AudioPcmRingBufferTests, bringing the expected CTest suite from 12 to 14; added source-contract checks, Qt Multimedia runtime staging checks and an updated 39-case artwork/audio acceptance prompts.
 - Latest feature CI run #947: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52977207974 — completed successfully.
 - Feature contract assertions: all 346 passed in CI #947, including DSP filters, FFT, callback routing, ring buffer, output format, analyzer UI, preset migration and package backend.
 - PR #64 is merged after all required automated CI gates passed. Post-merge CI #948 passed.
@@ -95,7 +95,7 @@ FOLLOW-UP IMPLEMENTATION BATCH — SOURCE NOT YET MERGED / FULL FEATURE CI PENDI
 - Adds ten source-feature contract checks; 356 total contracts (346 previously CI-verified + 10 new, pending consolidated workflow).
 - Source-pattern integration checks: 8/8 passed. A numerical FFT simulation placed a 1.25 kHz test tone in logarithmic bin 38 as expected.
 - Post-audit source refinement: native FFT visual bins now use the original HTML's 20 Hz–18 kHz logarithmic range and asymmetric attack/release smoothing; the QPainter waveform uses the matching bottom baseline, 76% height response, tinted multi-stop fill and 4 px gradient stroke. The test expectation uses the same 18 kHz range.
-- No native build or CTest was run after these latest source edits; no workflow was triggered. The 356 contracts still need the consolidated Windows workflow.
+- No workflow was manually triggered. GitHub automatically started Native Windows CI #961 after the latest PR update; at the time of this report it was still in progress. Its build, CTest, CodeQL and 356-contract result must be read from the run rather than assumed. The 39-case Windows 11 acceptance and physical device checks remain manual.
 - No full native Qt/MSVC build or complete CTest run was performed for this unmerged branch. No GitHub workflow was triggered. Physical Windows audio, visual parity and Bluetooth/USB tests remain pending.
 - `main` remains untouched. PR #65 documentation-only audit/SBOM changes are merged into `native-windows` as `aa88cafd986949330eae3d41e55b684e52820e23`; the native stereo-balance/64-bin source changes remain only on the feature branch.
 
