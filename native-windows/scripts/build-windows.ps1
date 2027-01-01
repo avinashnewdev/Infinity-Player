@@ -18,16 +18,17 @@ if ($LASTEXITCODE -ne 0) { throw "Native build failed." }
 $Exe = Join-Path $BuildDir "$Configuration\InfinityPlayer.exe"
 if (-not (Test-Path $Exe)) { throw "Executable not found: $Exe" }
 $WindeployQt = Join-Path $QtRoot "bin\windeployqt.exe"
-if (Test-Path $WindeployQt) {
- & $WindeployQt --release --no-translations $Exe
- if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
-}
 $QtPlugins = Join-Path $QtRoot "plugins"
 $DestinationPlugins = Join-Path (Split-Path $Exe) "plugins"
-if (-not (Test-Path (Join-Path $QtPlugins "platforms\qwindows.dll"))) { throw "Qt Windows platform plugin is missing." }
+if (-not (Test-Path $WindeployQt)) { throw "windeployqt was not found: $WindeployQt" }
+if (-not (Test-Path (Join-Path $QtPlugins "platforms\qwindows.dll"))) { throw "Qt Windows platform plugin is missing from the selected Qt installation." }
 New-Item -ItemType Directory -Force -Path $DestinationPlugins | Out-Null
-Get-ChildItem -LiteralPath $QtPlugins -Force | Copy-Item -Destination $DestinationPlugins -Recurse -Force
-if (-not (Test-Path (Join-Path $DestinationPlugins "platforms\qwindows.dll"))) { throw "Qt platform plugin staging failed." }
+# Let windeployqt select the runtime plugins required by the Release executable.
+# Do not copy the complete Qt SDK plugins tree: it includes debug/tooling plugins
+# and duplicates the plugin families already discovered by deployment scanning.
+& $WindeployQt --release --no-translations --plugindir $DestinationPlugins $Exe
+if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
+if (-not (Test-Path (Join-Path $DestinationPlugins "platforms\qwindows.dll"))) { throw "Qt platform plugin staging failed under the app-local plugins directory." }
 if ($VlcRuntime) {
  $outputDir = Split-Path $Exe
  $runtimeAllowlist = Join-Path $ProjectRoot "VLC-RUNTIME-DLL-ALLOWLIST.json"
