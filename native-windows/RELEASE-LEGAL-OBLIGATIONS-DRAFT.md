@@ -3,12 +3,12 @@
 **Status: DRAFT — LEGAL REVIEW PENDING — RELEASE BLOCKED**
 
 Date: 2027-01-01  
-Scope: Infinity Player native Windows installer and portable ZIP, based on native-windows commit `f7116a1b7c05bf8486e438fe4cb49f55182fd5f0` and CI #948.  
+Scope: Infinity Player native Windows installer and portable ZIP, reviewed against native-windows merge commit `4876911e6288ea6c4a824d502c8e27ef08b6b895`; engineering build evidence is CI #975 on source head `e12d9827c69efe1b5b10fd4b69c9a28219a90e9b`.  
 This is an engineering checklist, not legal advice or a legal opinion.
 
 ## Frozen package evidence still required
 
-CI #948 built the Release executable and installer, exercised install/launch/uninstall, extracted/launched the portable ZIP, and uploaded a 44,307-byte non-binary dependency-audit artifact (ID `18377002165`). The binary installer and ZIP were not published as Actions artifacts. The current SBOM and DLL map are therefore drafts, not hash-complete manifests of a frozen deliverable.
+CI #975 passed the Qt/MSVC Release build, CTest 14/14, CodeQL, all 361 feature contracts, configured playback smokes, installer install/launch/uninstall and portable ZIP extraction/launch. It uploaded artifact #18390007893 (45,320 bytes; SHA-256 `f20b78073d5a54a1616ee2a827952bb558f2019793489b0f14420312954f0c18`). The artifact includes a 242-file runtime-directory manifest (SHA-256 `fbe246859f52dca5039162a85a02f4c363e46acc286ee68ee7e714c20a30443d`), 138 VLC production plugin candidate hashes, four root DLL candidate hashes and a 140-module PE import map (620 direct imports, zero unresolved direct imports, zero delay-load imports). The binary installer and portable ZIP were not published as Actions artifacts, so these values are not the final installer/ZIP hashes or proof of the final package contents. The current SPDX and DLL licensing documents remain drafts.
 
 Before distribution, obtain the exact installer and ZIP from a controlled release build, enumerate every EXE/DLL/plugin/JAR/notice/source archive, and record SHA-256, byte size, product/file version, upstream source URL/revision, licence, copyright, direct/delay-load/runtime dependencies and package inclusion reason. Preserve the build logs and compare both package formats against the same allowlist.
 
@@ -42,7 +42,7 @@ The application's own code may remain under its chosen proprietary terms only wh
 
 ## Authenticode and public delivery
 
-Signing is an independent integrity/publisher-identity measure. It does not cure missing licence notices, source offers, incompatible GPL components or codec patent obligations. CI #948 skipped signing and public binary artifact uploads. Keep `ENABLE_NATIVE_CODE_SIGNING` and `ALLOW_NATIVE_TEST_ARTIFACTS` disabled until a valid certificate is configured and legal/release approvals are recorded.
+Signing is an independent integrity/publisher-identity measure. It does not cure missing licence notices, source offers, incompatible GPL components or codec patent obligations. CI #975 skipped signing and public binary artifact uploads. Keep `ENABLE_NATIVE_CODE_SIGNING` and `ALLOW_NATIVE_TEST_ARTIFACTS` disabled until a valid certificate is configured and legal/release approvals are recorded.
 
 ## Required sign-offs
 
@@ -59,7 +59,8 @@ Signing is an independent integrity/publisher-identity measure. It does not cure
 
 ## Evidence and project records
 
-- CI #948: https://github.com/avinashnewdev/Infinity-Player/actions/runs/53077654462
+- CI #975: https://github.com/avinashnewdev/Infinity-Player/actions/runs/53110621814
+- Historical baseline CI #948: https://github.com/avinashnewdev/Infinity-Player/actions/runs/53077654462
 - Existing engineering audit: [LICENSING-AUDIT.md](LICENSING-AUDIT.md)
 - Draft SPDX inventory: [NATIVE-DEPENDENCY-SBOM-DRAFT.spdx.json](NATIVE-DEPENDENCY-SBOM-DRAFT.spdx.json)
 - Draft per-DLL map: [VLC-DLL-LICENSE-MAPPING-DRAFT.json](VLC-DLL-LICENSE-MAPPING-DRAFT.json)

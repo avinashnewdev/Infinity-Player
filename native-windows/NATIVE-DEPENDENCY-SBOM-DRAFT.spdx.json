@@ -2,14 +2,14 @@
   "spdxVersion": "SPDX-2.3",
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
-  "name": "Infinity Player Native Windows dependency SBOM (DRAFT)",
+  "name": "Infinity Player Native Windows dependency SBOM (DRAFT — CI #975 runtime evidence)",
   "documentNamespace": "https://github.com/avinashnewdev/Infinity-Player/native-windows/NATIVE-DEPENDENCY-SBOM-DRAFT.spdx.json/2027-01-01",
   "creationInfo": {
     "creators": [
       "Tool: ChatGPT engineering audit"
     ],
     "created": "2027-01-01T00:00:00Z",
-    "comment": "Draft based on repository build configuration, licensing audit and CI #948. Not a frozen-binary SBOM; legal review pending."
+    "comment": "Draft based on repository build configuration and CI #975. CI artifact #18390007893 includes a 242-file runtime-directory manifest whose SHA-256 is fbe246859f52dca5039162a85a02f4c363e46acc286ee68ee7e714c20a30443d. This is not a frozen installer/portable package SBOM; legal review pending."
   },
   "hasExtractedLicensingInfos": [
     {
@@ -62,7 +62,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "copyrightText": "NOASSERTION",
-      "packageComment": "138 production plugin candidates listed in VLC-PLUGIN-ALLOWLIST.json, plus four root runtime DLL candidates separately recorded in VLC-DLL-LICENSE-MAPPING-DRAFT.json. Two CI-only plugin fixtures are excluded from shipping packages. Per-DLL legal mapping remains unresolved."
+      "packageComment": "CI #975 staging artifact records 138 production plugin candidates and four root runtime DLL candidates with run-specific SHA-256 values. This is an engineering candidate, not approved redistribution; map every file to exact source/licence/obligations."
     },
     {
       "name": "FFmpeg / libavcodec components bundled through VLC and Qt Multimedia",
@@ -73,7 +73,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "copyrightText": "NOASSERTION",
-      "packageComment": "CI #948 log identifies Qt multimedia ffmpegmediaplugin.dll and VLC libavcodec plugin; exact FFmpeg library set, configuration flags and GPL/LGPL build status need frozen-package inspection."
+      "packageComment": "CI #975 runtime inventory identifies five FFmpeg DLLs, including Qt Multimedia's ffmpegmediaplugin.dll and VLC libavcodec plugin dependencies. Exact FFmpeg source/build configuration and GPL/LGPL status must be resolved for the frozen package."
     },
     {
       "name": "yt-dlp Windows executable",
@@ -151,5 +151,5 @@
       "relatedSpdxElement": "SPDXRef-FFmpeg"
     }
   ],
-  "comment": "DRAFT — legal review pending. This aggregate SBOM deliberately does not claim to enumerate the exact frozen installer/portable ZIP. Final release SBOM requires file-level inventory, SHA-256, precise versions, source revisions, licences, notices and dependency closure for every shipped binary."
+  "comment": "DRAFT — legal review pending. This aggregate SBOM deliberately does not claim to enumerate the exact frozen installer/portable ZIP. Final release SBOM requires file-level inventory, SHA-256, precise versions, source revisions, licences, notices and dependency closure for every shipped binary. CI #975 artifact #18390007893 has archive SHA-256 f20b78073d5a54a1616ee2a827952bb558f2019793489b0f14420312954f0c18. The 242-file runtime manifest is not an installer/portable ZIP manifest; per-package source, licence, copyright and redistribution conclusions remain NOASSERTION pending review."
 }

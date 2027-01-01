@@ -92,13 +92,28 @@ On the target Windows 11 PC, run:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\native-windows\scripts\Invoke-Windows11Acceptance.ps1
 ```
 
-To record a specific installed or portable executable and final installer, pass `-PlayerPath "C:\\path\\InfinityPlayer.exe" -InstallerPath "C:\\path\\InfinityPlayerSetup.exe"` (each path is optional). The script inventories OS build, GPU, audio endpoints and Bluetooth devices, then records 38 named interactive pass/fail/skip checks covering Home/artwork, folders, search/playlists, local audio/EQ, IPTV/HLS, XMLTV/EPG, YouTube sync/CC, lyrics, video controls, HEVC decoder, Bluetooth/USB, profiles, privacy, diagnostics, installer, portable package and Authenticode signing. The report includes player EXE and installer version, SHA-256, Authenticode status and signer subject; a successful HEVC check also captures the GPU/driver/codec/decoder path. It writes a JSON report to Documents. Review the report before sharing; device names and the selected player path are included, while hardware instance IDs are omitted and URLs/common token-like values in failure notes are redacted.
+To record a specific installed or portable executable and final installer, pass `-PlayerPath "C:\\path\\InfinityPlayer.exe" -InstallerPath "C:\\path\\InfinityPlayerSetup.exe"` (each path is optional). The script inventories OS build, GPU, audio endpoints and Bluetooth devices, then records 39 named interactive pass/fail/skip checks covering Home/artwork, folders, search/playlists, local audio/EQ, IPTV/HLS, XMLTV/EPG, YouTube sync/CC, lyrics, video controls, HEVC decoder, Bluetooth/USB, profiles, privacy, diagnostics, installer, portable package and Authenticode signing. The report includes player EXE and installer version, SHA-256, Authenticode status and signer subject; a successful HEVC check also captures the GPU/driver/codec/decoder path. It writes a JSON report to Documents. Review the report before sharing; device names and the selected player path are included, while hardware instance IDs are omitted and URLs/common token-like values in failure notes are redacted.
+
+### Capture and compare original/native UI screenshots
+
+For each of the 17 UI areas, save matching PNG screenshots from the original HTML reference and the native app at the same display resolution, DPI, viewport size, scroll position and UI state. Keep the same relative filenames in both folders. Include separate variants for compact layouts and hover states, for example `Home/default.png`, `Home/compact.png`, `Home/hover.png`, `Settings/General.png`, `Settings/Profile.png`, `IPTV/Channels.png`, `IPTV/EPG.png` and `Player/MiniPlayer.png`.
+
+Run the pixel comparison helper:
+
+```powershell
+pwsh -NoProfile -File .\native-windows\scripts\Compare-NativeUiParityScreenshots.ps1 `
+  -ReferenceDirectory .\parity\reference `
+  -NativeDirectory .\parity\native `
+  -OutputDirectory .\parity\report
+```
+
+It requires same-named PNG pairs with identical dimensions, writes JSON/CSV metrics and per-image difference maps, and reports changed-pixel percentage plus mean absolute RGB error. It does not capture screenshots or automatically align different window sizes; capture both applications consistently first. Pixel differences include font antialiasing and theme/rendering variations, so inspect the diff images and perform human review before changing the UI. No screenshot pair or visual acceptance result is included in CI #975.
 
 The Qt/C++ player implementation and automated build/test pipeline are in place, but the native UI parity matrix and real Windows 11 acceptance still contain open checks. Do not describe the player as release-ready until those checks and the separate licensing clearance are complete.
 
 ## UI parity and acceptance tracking
 
-See [UI-PARITY-MATRIX.md](UI-PARITY-MATRIX.md) and [ENGINEERING-AUDIT-2027-01-01.md](ENGINEERING-AUDIT-2027-01-01.md) for the 17-area source-level comparison against the original HTML application. [LICENSING-AUDIT.md](LICENSING-AUDIT.md), [NATIVE-DEPENDENCY-SBOM-DRAFT.spdx.json](NATIVE-DEPENDENCY-SBOM-DRAFT.spdx.json), [VLC-DLL-LICENSE-MAPPING-DRAFT.json](VLC-DLL-LICENSE-MAPPING-DRAFT.json), [RELEASE-LEGAL-OBLIGATIONS-DRAFT.md](RELEASE-LEGAL-OBLIGATIONS-DRAFT.md) and [RELEASE-CLEARANCE.md](RELEASE-CLEARANCE.md) track the separate legal/release gates. This matrix is an audit record; it does not mark incomplete items as complete.
+See [UI-PARITY-MATRIX.md](UI-PARITY-MATRIX.md), [ENGINEERING-AUDIT-2027-01-01.md](ENGINEERING-AUDIT-2027-01-01.md) and [NATIVE-CI975-AUDIT-RECONCILIATION.md](NATIVE-CI975-AUDIT-RECONCILIATION.md) for the 17-area source-level comparison and refreshed CI #975 hash/import evidence against the original HTML application. [LICENSING-AUDIT.md](LICENSING-AUDIT.md), [NATIVE-DEPENDENCY-SBOM-DRAFT.spdx.json](NATIVE-DEPENDENCY-SBOM-DRAFT.spdx.json), [VLC-DLL-LICENSE-MAPPING-DRAFT.json](VLC-DLL-LICENSE-MAPPING-DRAFT.json), [RELEASE-LEGAL-OBLIGATIONS-DRAFT.md](RELEASE-LEGAL-OBLIGATIONS-DRAFT.md) and [RELEASE-CLEARANCE.md](RELEASE-CLEARANCE.md) track the separate legal/release gates. This matrix is an audit record; it does not mark incomplete items as complete.
 
 ### Master Search
 
@@ -132,7 +147,7 @@ If Qt audio output cannot initialize, the player explicitly falls back to the te
 
 The local build script and CI use Stage-VlcRuntimeDlls.ps1 with VLC-RUNTIME-DLL-ALLOWLIST.json (four root DLL candidates) and Stage-VlcPluginAllowlist.ps1 with VLC-PLUGIN-ALLOWLIST.json (138 production plugin candidates). The staging report records exact DLL paths, file versions, byte sizes and SHA-256 values. CI-only dummy output plugins are used only during smoke tests and removed before the final installer/portable build. This is an engineering candidate, not a licence grant or approval to redistribute. Read VLC-PLUGIN-ALLOWLIST.md, LICENSING-AUDIT.md and RELEASE-CLEARANCE.md before changing the runtime set or publishing binaries.
 
-Qt deployment keeps its own `plugins/` directory. VLC modules are isolated under `vlc-plugins/`, and libVLC is started with the explicit app-local `--plugin-path` set to that separate directory.
+Qt deployment uses `windeployqt --plugindir` to populate the app-local `plugins/` directory with detected Release runtime plugins; it no longer copies the entire Qt SDK plugin tree. VLC modules are isolated under `vlc-plugins/`, and libVLC is started with the explicit app-local `--plugin-path` set to that separate directory. See [QT-RUNTIME-PRUNING-REVIEW.md](QT-RUNTIME-PRUNING-REVIEW.md) for the CI #975 evidence and pending clean-build validation.
 
 
 ### Current audit and release state
@@ -140,4 +155,4 @@ Qt deployment keeps its own `plugins/` directory. VLC modules are isolated under
 - PR #65 is merged into `native-windows` as `aa88cafd986949330eae3d41e55b684e52820e23`; its audit/SBOM draft set is included in the PR #66 merge.
 - The engineering audit covers all 17 source-level UI areas. Visual pixel parity and physical Windows 11 acceptance remain open.
 - The `native-windows` branch now carries 361 named source-feature contracts and a 39-case Windows 11 acceptance harness. PR #66 passed latest CI #975: Qt/MSVC Release build, CTest 14/14, CodeQL with 0 findings, all 361 contracts, synthetic playback smoke tests, dependency audit, installer and portable launch smoke tests. Manual Windows 11 acceptance and legal release gates remain open.
-- Release status remains BLOCKED. The SBOM and per-DLL license map are drafts, not legal clearance or final package hash reconciliation.
+- Release status remains BLOCKED. The SPDX aggregate and per-DLL legal conclusions remain drafts; CI #975 staging SHA-256/size/version evidence is now recorded for all 142 VLC candidate DLLs, but this is not legal clearance or final installer/portable package hash reconciliation.

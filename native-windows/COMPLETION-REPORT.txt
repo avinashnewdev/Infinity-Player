@@ -105,3 +105,14 @@ PR #65 AUDIT / SBOM INTEGRATION
 - Its documentation set is integrated into this feature branch by merge commit 9191c1055b3adf11c60e28ce017babd9ee8b75c1: ENGINEERING-AUDIT-2027-01-01.md, LICENSING-AUDIT.md, NATIVE-DEPENDENCY-SBOM-DRAFT.spdx.json, RELEASE-CLEARANCE.md, RELEASE-LEGAL-OBLIGATIONS-DRAFT.md and VLC-DLL-LICENSE-MAPPING-DRAFT.json.
 - The 17-area source audit is retained and updated for 20-band EQ + 64-bin FFT waveform + stereo balance. All 17 rows remain Partial until pixel parity and physical Windows 11 acceptance are completed.
 - SBOM and VLC DLL map remain drafts; no legal redistribution approval is claimed.
+
+FOLLOW-UP RELEASE AUDIT BATCH — SOURCE BRANCH ONLY
+- Work is staged on `audit/native-windows-release-evidence-20270101`; these changes are not yet merged to `native-windows` or `main`.
+- Corrected the acceptance-harness count in README/TEST-MATRIX/engineering audit: the current PowerShell harness contains 39 unique IDs, not 38. The 39 interactive checks have not been run on the target PC.
+- Downloaded and reconciled CI #975 audit artifact #18390007893. All 142 VLC plugin/root candidate DLL records now contain the exact staging-run SHA-256, byte size and reported file version in `VLC-DLL-LICENSE-MAPPING-DRAFT.json`. Their per-file source component, licence, copyright, runtime dependency closure and redistribution conclusions remain unresolved.
+- Recorded the artifact's 242-file Release runtime manifest and 140-module PE import evidence in `NATIVE-CI975-AUDIT-RECONCILIATION.md`. These are CI runtime/staging hashes, not final installer/portable ZIP hashes.
+- Found Qt runtime deployment bloat in CI #975: 43 debug-suffixed Qt DLLs (37.32 MiB), 40 Designer/Help/QML tooling/SQL plugin files (23.15 MiB), and 13 identical Qt plugin copy pairs (3.13 MiB duplicated). Added `QT-RUNTIME-PRUNING-REVIEW.md`.
+- Updated `native-windows/scripts/build-windows.ps1` to stop copying the entire Qt SDK plugins tree, clear stale Qt plugin directories, and use `windeployqt --plugindir` for the app-local Release plugin folder. A fresh build/manifest and clean Windows 11 tests must still verify the change.
+- Added `scripts/Compare-NativeUiParityScreenshots.ps1` for same-dimension reference/native PNG metrics and difference images. No screenshot pairs have been captured or compared; all 17 parity rows remain Partial.
+- The post-#975 source changes have **not** been built or tested in CI yet. No workflow was started in this batch. Do not treat CI #975 as validation of these later edits.
+- Legal/patent approval, final frozen installer/portable hashes, trusted Authenticode certificate/signing, user PC acceptance, and public release remain blocked.

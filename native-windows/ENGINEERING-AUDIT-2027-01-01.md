@@ -27,7 +27,7 @@ Skipped intentionally: player and installer Authenticode signing; installer and 
 
 ## 2. UI parity — source audit across all 17 areas
 
-The source review compared the native implementation inventory and feature contracts with the original HTML reference. This is **not a pixel-perfect screenshot comparison**: the original and native apps could not both be rendered in an interactive Windows desktop in this execution environment. Every row below is source-level only; the target-PC screenshot/interaction pass remains outstanding.
+The source review compared the native implementation inventory and feature contracts with the original HTML reference. This is **not a pixel-perfect screenshot comparison**: the original and native apps could not both be rendered in an interactive Windows desktop in this execution environment. The new `scripts/Compare-NativeUiParityScreenshots.ps1` helper compares same-named, same-dimension PNG pairs and emits raw pixel-difference metrics; no reference/native screenshot pairs have been captured or reviewed yet. Every row below is source-level only; the target-PC screenshot/interaction pass remains outstanding.
 
 | # | Area | Native implementation found / source-level result | Fix made in this audit | Remaining acceptance |
 |---:|---|---|---|---|
@@ -87,19 +87,21 @@ The PR #66 QPainter analyzer uses the HTML canvas's bottom waveform baseline, 76
 
 ### Playback tests without a user's physical hardware
 
-CI #948 log confirms synthetic HLS, alternate audio, HEVC Main, HEVC Main10, MP3, FLAC, WAV and MP4-H.264-AAC playback smoke passed. YouTube extraction smoke is best-effort and passed for its redacted probe. These are hosted-runner tests, not a user's real provider/stream or GPU hardware validation.
+CI #975 on the PR #66 source head confirms synthetic HLS, alternate audio, HEVC Main, HEVC Main10, MP3, FLAC, WAV and MP4-H.264-AAC playback smoke passed. YouTube extraction smoke is best-effort and passed for its redacted probe. These are hosted-runner tests, not a user's real provider/stream or GPU hardware validation.
 
 ## 4. Dependency/SBOM deliverables
 
 - `NATIVE-DEPENDENCY-SBOM-DRAFT.spdx.json`: SPDX 2.3 aggregate draft for application, Qt 6.8.3, VLC/libVLC 3.0.24, VLC plugin candidate set, FFmpeg, yt-dlp 2026.12.06, Deno 2.9.9 and Microsoft VC++ Redistributable.
-- `VLC-DLL-LICENSE-MAPPING-DRAFT.json`: 138 production plugin candidate records plus four root runtime DLL records. Unknown per-DLL licence/hash/source/dependency fields are explicitly `NOASSERTION`/null rather than guessed. Two CI-only fixtures and excluded files are separately identified.
+- `VLC-DLL-LICENSE-MAPPING-DRAFT.json`: 138 production plugin candidate records plus four root runtime DLL records. All 142 records now contain the exact CI #975 staging SHA-256, byte size and reported file version, matched by staged path against the two allowlist reports. Per-DLL source component, licence, copyright, complete runtime dependency and redistribution conclusion remain `NOASSERTION`/unresolved. Two CI-only fixtures and excluded files are separately identified.
 - `RELEASE-LEGAL-OBLIGATIONS-DRAFT.md`: Qt, libVLC/VLC plugin, FFmpeg/codec, yt-dlp GPLv3+, Deno, MSVC, patent, proprietary-boundary and signing obligations.
 
-All three files are **DRAFT — LEGAL REVIEW PENDING**. They are not a final hash-complete BOM and do not grant redistribution approval. The exact CI audit artifact is linked from run #948 (artifact ID `18377002165`); retrieve it during release freeze and reconcile per-file hashes/versions.
+The SPDX aggregate and per-DLL legal mapping remain **DRAFT — LEGAL REVIEW PENDING** and do not grant redistribution approval. CI #975 artifact #18390007893 (45,320 bytes; archive SHA-256 `f20b78073d5a54a1616ee2a827952bb558f2019793489b0f14420312954f0c18`) contains a 242-file runtime dependency manifest (manifest SHA-256 `fbe246859f52dca5039162a85a02f4c363e46acc286ee68ee7e714c20a30443d`), per-file allowlist evidence for 138 production VLC plugin candidates plus four root DLLs, and a 140-module PE import map (620 direct imports, zero unresolved direct imports, zero delay-load imports). All 142 candidate DLL hashes/sizes/versions are now populated in `VLC-DLL-LICENSE-MAPPING-DRAFT.json`. See `NATIVE-CI975-AUDIT-RECONCILIATION.md`. These are CI runtime/staging hashes, not frozen installer or portable ZIP hashes; re-run the reconciliation against the final approved package.
+
+CI #975 runtime inspection found a Qt deployment bloat issue: 43 debug-suffixed Qt DLLs (37.32 MiB), 40 Designer/Help/QML tooling/SQL plugin files (23.15 MiB), and 13 byte-identical plugin path pairs (3.13 MiB duplicated). The build script previously copied the whole Qt SDK `plugins` tree after `windeployqt`. A source fix now directs `windeployqt` to the app-local plugin directory and removes the blanket SDK-tree copy. This is not verified until a fresh Release build's manifest confirms the extra files are gone and all required plugins still load. See `QT-RUNTIME-PRUNING-REVIEW.md`.
 
 ## 5. Remaining blockers
 
-1. **Windows 11 visual parity:** run the 38-check script `scripts/Invoke-Windows11Acceptance.ps1` on the target PC and capture screenshots/observations for every UI area. The hosted CI cannot see the user's desktop.
+1. **Windows 11 visual parity:** run the 39-check script `scripts/Invoke-Windows11Acceptance.ps1` on the target PC and capture screenshots/observations for every UI area. The hosted CI cannot see the user's desktop.
 2. **Physical audio:** test system-default, Bluetooth and USB endpoints, known test tones, IPTV audio/alternate renditions, video sync, output switching, clipping, latency and long-session stability.
 3. **GPU/video:** validate actual GT 710 driver/HEVC Main/Main10 decode path, software fallback, aspect modes, brightness, captions and fullscreen/mini-player continuity.
 4. **Real services/providers:** test actual IPTV credentials/streams, XMLTV provider data, LRCLIB live requests and YouTube DASH/captions.
