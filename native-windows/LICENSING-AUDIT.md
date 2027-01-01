@@ -1,6 +1,6 @@
 # Native Windows licensing audit — evidence and release decision
 
-Audit date: 2026-12-31  
+Audit date: 2027-01-01  
 Scope: current native-windows packaging configuration for proprietary Infinity Player distribution and separately licensed bundled components.  
 Status: BLOCKED — preliminary engineering review complete; legal and exact-binary clearance incomplete.
 
@@ -9,7 +9,7 @@ This is an engineering evidence record, not legal advice or a legal opinion. It 
 ## 1. Package configuration examined
 
 The current Windows workflow:
-- builds against Qt 6.8.3 (Widgets, Network, Concurrent, Gui);
+- builds against Qt 6.8.3 (Widgets, Network, Concurrent, Gui, Multimedia);
 - downloads the VLC 3.0.24 Windows SDK/runtime and verifies its archive hash;
 - deploys the Qt runtime with windeployqt;
 - deploys VLC runtime DLLs and stages only the playback-focused candidate entries in VLC-PLUGIN-ALLOWLIST.json (with two CI-only dummy output plugins temporarily added for smoke tests and removed before packaging);
@@ -56,7 +56,7 @@ The JSON manifest records path, byte size, Windows file version/product (where a
 
 ## 2C. Qt Multimedia addition in PR #64
 
-PR #64 introduces Qt Multimedia as a direct application dependency to provide QAudioSink output for decoded PCM, with a twenty-band DSP and FFT path. The Qt installer action now requests the qtmultimedia module. The Windows staging script copies Qt plugins into the app-local `plugins/` directory and explicitly requires at least one DLL in `plugins/multimedia/`; installer and portable smoke tests verify the directory exists. This is an engineering/package check only. Add the exact Qt Multimedia module, its plugins/backends and their transitive third-party components to the final Qt SBOM and per-file licence/source/notice review before redistribution. The feature is proposed in PR #64 and remains unmerged pending Windows CI and device testing.
+PR #64 introduced Qt Multimedia as a direct application dependency to provide QAudioSink output for decoded PCM, with a twenty-band DSP and FFT path. The Qt installer action requests qtmultimedia; CI stages and checks the multimedia plugin path. PR #64 was merged into `native-windows` as commit `f7116a1b7c05bf8486e438fe4cb49f55182fd5f0`. Post-merge Native Windows CI #948 completed successfully: Release build, 14/14 CTest, CodeQL/SARIF review, native feature contracts, HLS/HEVC/local playback smoke, dependency audit, installer install/launch/uninstall and portable ZIP extract/launch all passed. Signing and public binary uploads were skipped. The CI run does not prove audible output/device routing or legal clearance; real Windows 11 audio, IPTV/video-sync and Bluetooth/USB acceptance remain pending.
 
 ## 2B. Latest reduced-candidate engineering audit
 
@@ -105,3 +105,10 @@ PR #63 added .txt documentation paths to both native CI ignore filters, passed [
 - HEVC Advance licensing scope: https://accessadvance.com/topic-what-do-we-license/
 
 The root-runtime candidate also removes the legacy `axvlc.dll` ActiveX/COM wrapper and keeps only `libvlc.dll`, `libvlccore.dll`, `D3Dcompiler_47.dll` and `opengl32sw.dll`. This is not legal approval; dynamic LoadLibrary/COM dependencies and the exact retained runtime DLL obligations still need review.
+
+
+## 6. Follow-up PCM UI branch — dependency impact and release gate
+
+The unmerged `feature/native-stereo-balance` source follow-up adds a stereo-balance DSP operation, a 64-bin logarithmic FFT presentation and QPainter waveform rendering. It uses existing C++ standard-library and Qt Core/Gui functionality; it does not add a new third-party runtime, SDK, codec, Qt module or VLC plugin to the dependency set. The audio runtime still relies on the already-audited Qt Multimedia QAudioSink / libVLC path from PR #64.
+
+This does not remove any existing obligations. Once the final feature commit is frozen and the Windows package is rebuilt, regenerate the exact installer/portable file manifest and compare every staged DLL/hash/version against the SBOM and VLC per-DLL mapping. The current SBOM and DLL map remain drafts and cannot be used as a final legal sign-off.
