@@ -398,6 +398,8 @@ $checks = @(
 
   @{ Name="Enabling online album artwork during playback schedules lookup for the current missing-cover track"; Pattern='(?s)onlineArtworkBox.*toggled,this,\[this\].*if\(enabled.*m_currentMediaLocation.*QTimer::singleShot\(3800.*lookupOnlineAlbumArtwork\(location\)'; Text=$main }
 
+  @{ Name="Online artwork validates final CDN response credentials port and fragment as well as its hostname"; Pattern='(?s)const QUrl finalUrl.*trustedImage.*finalUrl\.userInfo\(\).*finalUrl\.port\(\).*finalUrl\.fragment\(\)'; Text=$main }
+
 )
 $failed = @()
 foreach ($check in $checks) {
