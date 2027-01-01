@@ -36,7 +36,7 @@ $workflow = Get-Content (Join-Path $repoRoot ".github/workflows/native-windows.y
 $windows11Acceptance = Get-Content (Join-Path $SourceRoot "scripts/Invoke-Windows11Acceptance.ps1") -Raw
 $checks = @(
   @{ Name="Software-only decode is passed to each new VLC media with avcodec-hw=none"; Pattern='(?s)if\(!m_hardwareDecodingEnabled\).*libvlc_media_add_option\(media,":avcodec-hw=none"\)'; Text=$media },
-  @{ Name="LibVLC instance starts without unsupported libVLC command options"; Pattern='(?s)QSettings decoderSettings.*video/h264DecodeMode.*video/hevcDecodeMode.*m_hardwareDecodingEnabled=!softwareOnly.*libvlc_new\(2,args\)'; Text=$media },
+  @{ Name="LibVLC instance starts with the exact supported startup options and matching argument count"; Pattern='(?s)const char \* const args\[\]=\{"--no-video-title-show","--quiet","--reset-plugins-cache"\};\s*m_instance=libvlc_new\(3,args\)'; Text=$media },
   @{ Name="Decoder setting tells user restart is needed for LibVLC instance policy"; Pattern='(?s)Restart Infinity Player after changing these preferences.*shared libVLC instance policy'; Text=$main },
   @{ Name="Settings has separate General and Video Decoder tabs"; Pattern='(?s)settingsTabs.*addTab\(generalSettingsPage,tr\("General"\)\).*addTab\(decoderSettingsPage,tr\("Video Decoder"\)\)'; Text=$main },
   @{ Name="Settings mirrors original General, Music and Profile tabs and retains Video Decoder"; Pattern='(?s)addTab\(generalSettingsPage,tr\("General"\)\).*addTab\(decoderSettingsPage,tr\("Video Decoder"\)\).*insertTab\(1,musicSettingsPage.*insertTab\(2,profileSettingsPage'; Text=$main },
