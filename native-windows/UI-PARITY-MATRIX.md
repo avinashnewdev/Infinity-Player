@@ -62,4 +62,4 @@ Dependency engineering artifact #18328160627 reports 230 package-manifest files,
 The manual 38-case Windows 11 acceptance has not been run on the target PC. Real provider audio, YouTube DASH/caption timing, Bluetooth/USB output, GPU hardware-decoder behavior, exact visual parity, trusted signing and legal/patent clearance remain unverified. The native Qt Multimedia path now has twenty actual PCM EQ filters and a 64-bin real-time FFT display; the fallback remains a separately labelled ten-band libVLC EQ. Online missing-art lookup, overlapping crossfade, guaranteed gapless transitions and OS-integrated PiP remain unported/unavailable.
 
 
-Latest source follow-up: PR #66 HEAD `c3191ac049e2792f361ebf2e70e670f38375c595` aligns the native FFT display range/smoothing and waveform geometry with the original HTML canvas. Full Qt/MSVC build, CTest and Windows 11 visual/device acceptance remain pending.
+Latest source follow-up: source commit `c3191ac049e2792f361ebf2e70e670f38375c595` in PR #66 aligns the native FFT display range/smoothing and waveform geometry with the original HTML canvas. Full Qt/MSVC build, CTest and Windows 11 visual/device acceptance remain pending.
