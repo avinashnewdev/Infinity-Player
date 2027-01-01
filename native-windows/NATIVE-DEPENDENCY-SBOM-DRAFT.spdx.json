@@ -1,0 +1,155 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "Infinity Player Native Windows dependency SBOM (DRAFT)",
+  "documentNamespace": "https://github.com/avinashnewdev/Infinity-Player/native-windows/NATIVE-DEPENDENCY-SBOM-DRAFT.spdx.json/2027-01-01",
+  "creationInfo": {
+    "creators": [
+      "Tool: ChatGPT engineering audit"
+    ],
+    "created": "2027-01-01T00:00:00Z",
+    "comment": "Draft based on repository build configuration, licensing audit and CI #948. Not a frozen-binary SBOM; legal review pending."
+  },
+  "hasExtractedLicensingInfos": [
+    {
+      "licenseId": "LicenseRef-Infinity-Player-Proprietary",
+      "name": "Infinity Player proprietary project licence",
+      "extractedText": "Project source/application materials are proprietary as described by the repository's own license and notices. This project licence does not override rights or obligations for third-party components.",
+      "licenseComments": "Confirm exact current root-level licence notice at release review."
+    }
+  ],
+  "packages": [
+    {
+      "name": "Infinity Player Native Windows",
+      "SPDXID": "SPDXRef-InfinityPlayer",
+      "versionInfo": "0.1.0 (CMake project version; user-facing product identity separately set by release packaging)",
+      "downloadLocation": "https://github.com/avinashnewdev/Infinity-Player",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "LicenseRef-Infinity-Player-Proprietary",
+      "copyrightText": "NOASSERTION",
+      "packageComment": "Native Qt 6 Widgets/C++20/libVLC desktop application. This entry describes the app source identity, not a signed final distribution."
+    },
+    {
+      "name": "Qt 6.8.3 (Widgets, Network, Concurrent, Gui, Multimedia)",
+      "SPDXID": "SPDXRef-Qt683",
+      "versionInfo": "6.8.3",
+      "downloadLocation": "https://download.qt.io/",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "packageComment": "Exact deployed Qt DLLs, plugins, multimedia backend, third-party components, applicable LGPL/GPL/commercial path, source/relink materials and notices must be resolved from the frozen package. Do not infer that all Qt modules/plugins have the same terms."
+    },
+    {
+      "name": "VideoLAN VLC / libVLC Windows runtime",
+      "SPDXID": "SPDXRef-VLC3024",
+      "versionInfo": "3.0.24",
+      "downloadLocation": "https://www.videolan.org/vlc/",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "packageComment": "libVLC core and the VLC plugin DLLs must be reviewed separately. The libVLC upstream licence is described in LICENSING-AUDIT.md; this aggregate package remains NOASSERTION until per-file source, linked dependencies and obligations are mapped."
+    },
+    {
+      "name": "VLC playback plugin candidate set",
+      "SPDXID": "SPDXRef-VLCPlugins",
+      "versionInfo": "3.0.24",
+      "downloadLocation": "https://code.videolan.org/videolan/vlc/-/tree/3.0.24",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "packageComment": "138 production plugin candidates listed in VLC-PLUGIN-ALLOWLIST.json, plus four root runtime DLL candidates separately recorded in VLC-DLL-LICENSE-MAPPING-DRAFT.json. Two CI-only plugin fixtures are excluded from shipping packages. Per-DLL legal mapping remains unresolved."
+    },
+    {
+      "name": "FFmpeg / libavcodec components bundled through VLC and Qt Multimedia",
+      "SPDXID": "SPDXRef-FFmpeg",
+      "versionInfo": "UNRESOLVED — exact bundled build/version not yet inventoried per DLL",
+      "downloadLocation": "https://ffmpeg.org/",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "packageComment": "CI #948 log identifies Qt multimedia ffmpegmediaplugin.dll and VLC libavcodec plugin; exact FFmpeg library set, configuration flags and GPL/LGPL build status need frozen-package inspection."
+    },
+    {
+      "name": "yt-dlp Windows executable",
+      "SPDXID": "SPDXRef-YtDlp",
+      "versionInfo": "2026.12.06",
+      "downloadLocation": "https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.06",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "GPL-3.0-or-later",
+      "copyrightText": "NOASSERTION",
+      "packageComment": "The source project is described upstream as Unlicense, while the packaged PyInstaller executable includes GPLv3-or-later components according to the repository licensing audit. Validate exact release binary, all bundled notices, corresponding source and GPLv3 obligations."
+    },
+    {
+      "name": "Deno JavaScript runtime",
+      "SPDXID": "SPDXRef-Deno",
+      "versionInfo": "2.9.9",
+      "downloadLocation": "https://github.com/denoland/deno/tree/v2.9.9",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "packageComment": "Retain exact upstream MIT licence/copyright notice and verify the staged executable hash against the pinned release."
+    },
+    {
+      "name": "Microsoft Visual C++ Redistributable x64",
+      "SPDXID": "SPDXRef-MSVC-Redist",
+      "versionInfo": "UNRESOLVED — obtain exact runtime/package version from frozen installer",
+      "downloadLocation": "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "packageComment": "Verify every redistributed runtime DLL/bootstrapper against the applicable Visual Studio REDIST list and licence terms."
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-InfinityPlayer"
+    },
+    {
+      "spdxElementId": "SPDXRef-InfinityPlayer",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Qt683"
+    },
+    {
+      "spdxElementId": "SPDXRef-InfinityPlayer",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-VLC3024"
+    },
+    {
+      "spdxElementId": "SPDXRef-InfinityPlayer",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-YtDlp"
+    },
+    {
+      "spdxElementId": "SPDXRef-InfinityPlayer",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Deno"
+    },
+    {
+      "spdxElementId": "SPDXRef-InfinityPlayer",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-MSVC-Redist"
+    },
+    {
+      "spdxElementId": "SPDXRef-VLC3024",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-VLCPlugins"
+    },
+    {
+      "spdxElementId": "SPDXRef-VLC3024",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-FFmpeg"
+    }
+  ],
+  "comment": "DRAFT — legal review pending. This aggregate SBOM deliberately does not claim to enumerate the exact frozen installer/portable ZIP. Final release SBOM requires file-level inventory, SHA-256, precise versions, source revisions, licences, notices and dependency closure for every shipped binary."
+}
