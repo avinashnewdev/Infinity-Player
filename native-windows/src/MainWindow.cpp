@@ -586,7 +586,7 @@ public:
   setMinimumHeight(108);
   setMaximumHeight(150);
   setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
-  setToolTip(tr("Live 20-band FFT spectrum from decoded audio"));
+  setToolTip(tr("Live 20-band FFT waveform from decoded audio"));
  }
  void setLevels(const QVector<float> &levels){
   if(levels.size()!=20)return;
@@ -610,31 +610,66 @@ protected:
   painter.setPen(Qt::NoPen);
   painter.setBrush(palette().color(QPalette::Base).darker(112));
   painter.drawRoundedRect(area,10,10);
-  const qreal gap=4.0;
-  const qreal barWidth=(area.width()-gap*19.0)/20.0;
-  if(barWidth<=0)return;
-  QLinearGradient gradient(area.left(),area.bottom(),area.left(),area.top());
-  gradient.setColorAt(0.0,QColor(QStringLiteral("#65E6C4")));
-  gradient.setColorAt(0.58,QColor(QStringLiteral("#A78BFA")));
-  gradient.setColorAt(1.0,QColor(QStringLiteral("#EC86C4")));
-  painter.setBrush(gradient);
-  for(int i=0;i<20;++i){
-   const qreal level=(m_active&&m_nativeFft)?qBound<qreal>(0.0,m_levels.value(i),1.0):0.0;
-   const qreal height=qMax<qreal>(2.0,level*qMax<qreal>(4.0,area.height()-14.0));
-   const qreal x=area.left()+i*(barWidth+gap);
-   painter.drawRoundedRect(QRectF(x,area.bottom()-height-5,barWidth,height),3,3);
+
+  const bool live=m_active&&m_nativeFft;
+  const qreal mid=area.center().y()+6.0;
+  const qreal amplitude=qMax<qreal>(8.0,area.height()*0.40);
+  if(live){
+   QPainterPath wave;
+   QPointF previous;
+   for(int i=0;i<m_levels.size();++i){
+    const qreal x=area.left()+area.width()*static_cast<qreal>(i)/(m_levels.size()-1);
+    const qreal level=qBound<qreal>(0.0,m_levels.at(i),1.0);
+    const QPointF point(x,mid-level*amplitude);
+    if(i==0)wave.moveTo(point);
+    else{
+     const QPointF midpoint((previous.x()+point.x())*0.5,(previous.y()+point.y())*0.5);
+     wave.quadTo(previous,midpoint);
+    }
+    previous=point;
+   }
+   wave.lineTo(previous);
+   QPainterPath filled=wave;
+   filled.lineTo(area.right(),mid+2.0);
+   filled.lineTo(area.left(),mid+2.0);
+   filled.closeSubpath();
+
+   QLinearGradient lineGradient(area.left(),mid,area.right(),mid);
+   lineGradient.setColorAt(0.0,QColor(QStringLiteral("#6D28D9")));
+   lineGradient.setColorAt(0.28,QColor(QStringLiteral("#EC4899")));
+   lineGradient.setColorAt(0.55,QColor(QStringLiteral("#F97316")));
+   lineGradient.setColorAt(0.78,QColor(QStringLiteral("#FACC15")));
+   lineGradient.setColorAt(1.0,QColor(QStringLiteral("#2DD4BF")));
+
+   QLinearGradient fillGradient(area.left(),area.top(),area.left(),area.bottom());
+   fillGradient.setColorAt(0.0,QColor(167,139,250,42));
+   fillGradient.setColorAt(1.0,QColor(167,139,250,0));
+   painter.setPen(Qt::NoPen);
+   painter.setBrush(fillGradient);
+   painter.drawPath(filled);
+
+   painter.setBrush(Qt::NoBrush);
+   painter.setPen(QPen(QBrush(lineGradient),5.0,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+   painter.setOpacity(0.20);
+   painter.drawPath(wave);
+   painter.setOpacity(1.0);
+   painter.setPen(QPen(QBrush(lineGradient),2.2,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+   painter.drawPath(wave);
+  }else{
+   painter.setPen(QPen(palette().color(QPalette::Mid),1.2,Qt::DashLine));
+   painter.drawLine(QPointF(area.left()+8.0,mid),QPointF(area.right()-8.0,mid));
   }
+
   painter.setPen(palette().color(QPalette::Mid));
   QFont labelFont=font();labelFont.setPointSizeF(qMax(7.0,labelFont.pointSizeF()-2.0));painter.setFont(labelFont);
   painter.drawText(area.adjusted(8,2,-8,-2),Qt::AlignLeft|Qt::AlignTop,
-                   !m_nativeFft?tr("VLC VISUALIZER · NEXT TRACK"):m_active?tr("LIVE FFT · 20 BANDS"):tr("FFT SPECTRUM OFF"));
+                   !m_nativeFft?tr("VLC VISUALIZER · NEXT TRACK"):live?tr("LIVE FFT · 20 BANDS"):tr("FFT SPECTRUM OFF"));
  }
 private:
  QVector<float> m_levels;
  bool m_active=false;
  bool m_nativeFft=true;
 };
-
 class AuroraBackdrop final : public QWidget {
 public:
  explicit AuroraBackdrop(QWidget *parent)
