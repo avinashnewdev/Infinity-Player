@@ -13,13 +13,13 @@ GitHub Actions Native Windows CI #968 completed successfully for PR #66 feature 
 Observed successful job steps:
 - Qt 6.8.3 installation including Qt Multimedia; pinned VLC 3.0.24 SDK/runtime download and SHA-256 verification.
 - CMake configure and Release build.
-- CTest: **14/14 passed, 0 failed**; total test time 4.69 seconds.
+- CTest: **14/14 passed, 0 failed**; total test time 5.28 seconds.
 - CodeQL C++ security-extended analysis and SARIF findings review completed successfully.
 - Native feature contracts: **all 361 named checks passed** in CI #968 (346 baseline checks plus 15 follow-up checks, including artwork matching/sidecar/response validation and the spectrum-gradient compile regression).
 - Windows GUI subsystem verification.
 - HLS, alternate audio, HEVC Main/Main10 and local MP3/FLAC/WAV/MP4-H.264-AAC VLC smoke tests passed.
 - Candidate VLC staging: 140 DLLs during smoke (138 production candidates + 2 CI-only fixtures); CI-only outputs were removed before packaging.
-- Dependency manifest / PE dependency audit / package notices generated; non-binary audit artifact uploaded (ID `18377002165`, 44,307 bytes).
+- Dependency manifest / PE dependency audit / package notices generated; latest non-binary audit artifact #18388257960 uploaded (45,256 bytes; SHA-256 `66977a0abc2113c0d55a053ac2db3b581bfe4d49ea88a07e6b832afa75bad678`).
 - Portable ZIP created, extracted and launched successfully.
 - Inno Setup installer built, silently installed, application launched, then uninstalled successfully.
 
