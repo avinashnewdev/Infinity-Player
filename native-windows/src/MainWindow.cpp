@@ -2468,7 +2468,7 @@ void MainWindow::lookupOnlineAlbumArtwork(const QString &location){
  QUrl searchUrl(QStringLiteral("https://itunes.apple.com/search"));
  QUrlQuery query;
  query.addQueryItem(QStringLiteral("entity"),QStringLiteral("song"));
- query.addQueryItem(QStringLiteral("limit"),QStringLiteral("1"));
+ query.addQueryItem(QStringLiteral("limit"),QStringLiteral("5"));
  query.addQueryItem(QStringLiteral("term"),term.left(240));
  searchUrl.setQuery(query);
  QNetworkRequest request(searchUrl);
@@ -2479,7 +2479,7 @@ void MainWindow::lookupOnlineAlbumArtwork(const QString &location){
  connect(searchReply,&QNetworkReply::downloadProgress,searchReply,[searchReply](qint64 received,qint64 total){
   if(received>512*1024||total>512*1024){searchReply->setProperty("artTooLarge",true);searchReply->abort();}
  });
- connect(searchReply,&QNetworkReply::finished,this,[this,searchReply,location]{
+ connect(searchReply,&QNetworkReply::finished,this,[this,searchReply,location,expectedTitle=title,expectedArtist=tags.artist.trimmed()]{
   const int status=searchReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
   const QString contentType=searchReply->header(QNetworkRequest::ContentTypeHeader).toString();
   const bool tooLarge=searchReply->property("artTooLarge").toBool();
@@ -2497,13 +2497,34 @@ void MainWindow::lookupOnlineAlbumArtwork(const QString &location){
   const QJsonDocument document=QJsonDocument::fromJson(body,&parseError);
   if(parseError.error!=QJsonParseError::NoError||!document.isObject())return;
   const QJsonArray results=document.object().value(QStringLiteral("results")).toArray();
-  if(results.isEmpty()||!results.first().isObject())return;
-  QString artwork=results.first().toObject().value(QStringLiteral("artworkUrl100")).toString();
+  QString artwork;
+  for(const QJsonValue &value:results){
+   if(!value.isObject())continue;
+   const QJsonObject candidate=value.toObject();
+   const QString resultTitle=candidate.value(QStringLiteral("trackName")).toString().simplified();
+   const QString resultArtist=candidate.value(QStringLiteral("artistName")).toString().simplified();
+   const bool titleMatches=!resultTitle.isEmpty()
+       &&(resultTitle.compare(expectedTitle,Qt::CaseInsensitive)==0
+          ||resultTitle.contains(expectedTitle,Qt::CaseInsensitive)
+          ||expectedTitle.contains(resultTitle,Qt::CaseInsensitive));
+   const bool artistMatches=expectedArtist.isEmpty()
+       ||(!resultArtist.isEmpty()
+          &&(resultArtist.compare(expectedArtist,Qt::CaseInsensitive)==0
+             ||resultArtist.contains(expectedArtist,Qt::CaseInsensitive)
+             ||expectedArtist.contains(resultArtist,Qt::CaseInsensitive)));
+   if(titleMatches&&artistMatches){
+    artwork=candidate.value(QStringLiteral("artworkUrl100")).toString();
+    if(!artwork.isEmpty())break;
+   }
+  }
   if(artwork.isEmpty())return;
   artwork.replace(QStringLiteral("100x100"),QStringLiteral("300x300"));
   const QUrl imageUrl(artwork);
   const QString host=imageUrl.host().toLower();
   if(!imageUrl.isValid()||imageUrl.scheme()!=QStringLiteral("https")
+     ||!imageUrl.userInfo().isEmpty()
+     ||(imageUrl.port()!=-1&&imageUrl.port()!=443)
+     ||!imageUrl.fragment().isEmpty()
      ||!(host==QStringLiteral("mzstatic.com")||host.endsWith(QStringLiteral(".mzstatic.com"))))
    return;
 
