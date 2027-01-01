@@ -46,6 +46,8 @@ Allowlist hashes from this CI staging run:
 
 ## Acceptance harness count correction
 
+The new `scripts/Compare-NativeUiParityScreenshots.ps1` can compare matching reference/native PNG pairs and emit changed-pixel/mean-error metrics, but it requires screenshots captured on the target Windows desktop and does not align window dimensions automatically. No such screenshots have yet been supplied or compared.
+
 The current `scripts/Invoke-Windows11Acceptance.ps1` defines **39 unique check IDs**. The engineering audit and README previously described 38 checks in one sentence; this is a documentation mismatch, not a missing 39th check. The script is still interactive and has **not** been run on the target Windows 11 PC. It records manual Pass/Fail/Skip results; it does not automatically perform pixel comparison with the original HTML.
 
 ## Remaining release gates
