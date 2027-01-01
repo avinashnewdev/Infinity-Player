@@ -555,7 +555,7 @@ jobs:
           Write-Host "Portable extraction, prerequisites and GUI startup smoke test passed."
 
       - name: Upload Windows installer (smallest download)
-        if: vars.ALLOW_NATIVE_TEST_ARTIFACTS == 'true'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/native-windows'
         uses: actions/upload-artifact@v7
         with:
           name: InfinityPlayer-Windows-Installer-x64
@@ -564,7 +564,7 @@ jobs:
           retention-days: 14
 
       - name: Upload portable package
-        if: vars.ALLOW_NATIVE_TEST_ARTIFACTS == 'true'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/native-windows'
         uses: actions/upload-artifact@v7
         with:
           name: InfinityPlayer-Windows-Portable-x64
