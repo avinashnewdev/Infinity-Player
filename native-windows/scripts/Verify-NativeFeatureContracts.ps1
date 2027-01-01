@@ -380,7 +380,11 @@ $checks = @(
   @{ Name="Native audio PCM ring buffer regression target is registered with CTest"; Pattern='(?s)AudioPcmRingBufferTests.*add_test\(NAME AudioPcmRingBufferTests COMMAND AudioPcmRingBufferTests\)'; Text=$cmake },
   @{ Name="Native audio PCM ring buffer tests cover ordered reads and bounded overflow"; Pattern='(?s)Audio ring buffer did not preserve partial sequential PCM reads.*overflow did not retain the newest.*returned bytes after it was drained'; Text=$audioRingTests },
   @{ Name="Native DSP regression tests cover gain response bypass and FFT mapping"; Pattern='(?s)twenty-band DSP changes the signal.*bypass leaves PCM unchanged.*FFT maps a 1.25 kHz test tone'; Text=$audioDspTests },
-  @{ Name="Saved 20-band EQ gains and preamp restore automatically during media controller startup"; Pattern='(?s)audio/eq/19.*m_audioDsp\.setBandGain.*audio/eqPreamp.*audio/equalizerEnabled.*m_audioDsp\.setEnabled'; Text=$media }
+  @{ Name="Saved 20-band EQ gains and preamp restore automatically during media controller startup"; Pattern='(?s)audio/eq/19.*m_audioDsp\.setBandGain.*audio/eqPreamp.*audio/equalizerEnabled.*m_audioDsp\.setEnabled'; Text=$media },
+  @{ Name="Native stereo balance DSP clamps pan and applies independent left/right channel gains"; Pattern='(?s)setStereoBalance.*std::clamp\(balance, -1\.0f, 1\.0f\).*leftBalanceGain.*rightBalanceGain.*value \*= leftBalanceGain.*value \*= rightBalanceGain'; Text=$dsp },
+  @{ Name="Native stereo balance controller restores and applies the persisted value"; Pattern='(?s)audio/stereoBalance.*m_audioDsp\.setStereoBalance\(m_stereoBalance\).*MediaController::setStereoBalance.*m_audioDsp\.setStereoBalance\(m_stereoBalance\)'; Text=$media },
+  @{ Name="Music Settings stereo balance slider persists values and is disabled for the ten-band fallback"; Pattern='(?s)Stereo Balance.*balanceSlider->setRange\(-100,100\).*audio/stereoBalance.*balanceSlider->setEnabled\(m_media&&m_media->hasTwentyBandAudioEngine\(\)\)'; Text=$main },
+  @{ Name="Stereo balance regression tests cover centre, both extremes, clamping and mono input"; Pattern='(?s)centre stereo balance leaves both channels unchanged.*full-right balance mutes only the left channel.*full-left balance mutes only the right channel.*stereo balance clamps to the supported range.*stereo balance leaves mono audio unchanged'; Text=$audioDspTests }
 )
 $failed = @()
 foreach ($check in $checks) {
