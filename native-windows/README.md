@@ -62,7 +62,7 @@ GitHub Actions [Native Windows CI run #975](https://github.com/avinashnewdev/Inf
 
 The integration also fixes the earlier Windows startup crash: the IPTV proxy was constructed before the shared playlist model existed. The model is now initialized before the proxy and the startup smoke verifies normal installed-app execution.
 
-Authenticode signing and public native artifact uploads remain disabled. Hosted CI cannot prove real provider IPTV audio, live YouTube A/V/caption sync, Bluetooth/USB output, actual GPU HEVC decoding, visual parity on the target Windows 11 PC or legal/patent clearance. The 39-case acceptance harness remains a manual Windows 11 task. CI #968 passed 14/14 CTest targets, all 361 native source-feature contracts and CodeQL; target-PC and legal release gates remain open.
+Authenticode signing and public native artifact uploads remain disabled. Hosted CI cannot prove real provider IPTV audio, live YouTube A/V/caption sync, Bluetooth/USB output, actual GPU HEVC decoding, visual parity on the target Windows 11 PC or legal/patent clearance. The 39-case acceptance harness remains a manual Windows 11 task. CI #975 passed 14/14 CTest targets, all 361 native source-feature contracts and CodeQL with 0 findings; target-PC and legal release gates remain open.
 
 ## Remaining work and release blockers
 
@@ -139,5 +139,5 @@ Qt deployment keeps its own `plugins/` directory. VLC modules are isolated under
 
 - PR #65 is merged into `native-windows` as `aa88cafd986949330eae3d41e55b684e52820e23`; its audit/SBOM draft set is included in the PR #66 merge.
 - The engineering audit covers all 17 source-level UI areas. Visual pixel parity and physical Windows 11 acceptance remain open.
-- The `native-windows` branch now carries 361 named source-feature contracts and a 39-case Windows 11 acceptance harness. PR #66 passed CI #968: Qt/MSVC Release build, CTest 14/14, CodeQL, all 361 contracts, synthetic playback smoke tests, dependency audit, installer and portable launch smoke tests. Manual Windows 11 acceptance and legal release gates remain open.
+- The `native-windows` branch now carries 361 named source-feature contracts and a 39-case Windows 11 acceptance harness. PR #66 passed latest CI #975: Qt/MSVC Release build, CTest 14/14, CodeQL with 0 findings, all 361 contracts, synthetic playback smoke tests, dependency audit, installer and portable launch smoke tests. Manual Windows 11 acceptance and legal release gates remain open.
 - Release status remains BLOCKED. The SBOM and per-DLL license map are drafts, not legal clearance or final package hash reconciliation.
