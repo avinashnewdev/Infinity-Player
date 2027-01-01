@@ -36,7 +36,7 @@ COMPLETED AND VERIFIED
 - All 17 screen/workflow rows in UI-PARITY-MATRIX.md were reviewed against current native source and feature-contract checks.
 - Core native implementations exist for Home, Search, Audio, Video, Now Playing, Playlists, Lyrics, Settings, Profiles, IPTV/M3U, XMLTV/EPG, YouTube, effects and package workflows.
 - All 17 parity rows remain Partial because pixel-level HTML comparison and target Windows 11 interaction acceptance have not been performed; Partial is not a claim that all requested behavior is complete.
-- Confirmed remaining parity gaps: Windows 11 pixel/interaction acceptance remains outstanding; actual device routing and real provider playback remain unverified; crossfade/gapless transitions and OS-integrated PiP remain unavailable. PR #66's stereo balance and 64-bin gradient FFT waveform renderer are now merged and passed CI #968; physical acceptance is still required.
+- Confirmed remaining parity gaps: Windows 11 pixel/interaction acceptance remains outstanding; actual device routing and real provider playback remain unverified; crossfade/gapless transitions and OS-integrated PiP remain unavailable. PR #66's stereo balance and 64-bin gradient FFT waveform renderer are now merged and passed CI #975; physical acceptance is still required.
 
 REMAINING REAL-WINDOWS ACCEPTANCE
 - Run all 39 checks on the target Windows 11 PC and retain its JSON report.
