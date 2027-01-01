@@ -617,8 +617,9 @@ protected:
   if(live){
    QPainterPath wave;
    QPointF previous;
-   for(int i=0;i<m_levels.size();++i){
-    const qreal x=area.left()+area.width()*static_cast<qreal>(i)/(m_levels.size()-1);
+   for(qsizetype i=0;i<m_levels.size();++i){
+    const qreal x=area.left()+area.width()*static_cast<qreal>(i)
+        /static_cast<qreal>(m_levels.size()-1);
     const qreal level=qBound<qreal>(0.0,m_levels.at(i),1.0);
     const QPointF point(x,mid-level*amplitude);
     if(i==0)wave.moveTo(point);

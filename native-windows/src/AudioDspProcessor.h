@@ -244,9 +244,9 @@ private:
         const double logRange = std::log(maxFrequency / minFrequency);
         for (std::size_t band = 0; band < SpectrumCount; ++band) {
             const double lowHz = minFrequency * std::exp(
-                logRange * static_cast<double>(band) / SpectrumCount);
+                logRange * static_cast<double>(band) / static_cast<double>(SpectrumCount));
             const double highHz = minFrequency * std::exp(
-                logRange * static_cast<double>(band + 1) / SpectrumCount);
+                logRange * static_cast<double>(band + 1) / static_cast<double>(SpectrumCount));
             const std::size_t firstBin = std::clamp<std::size_t>(
                 static_cast<std::size_t>(std::floor(lowHz / binHz)), 1, FftSize / 2 - 1);
             const std::size_t lastBin = std::clamp<std::size_t>(
