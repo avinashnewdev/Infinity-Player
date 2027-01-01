@@ -87,7 +87,7 @@ OWNER ACTIONS
 
 FOLLOW-UP IMPLEMENTATION BATCH — UNMERGED / NO WORKFLOW RUN
 - Working branch: feature/native-stereo-balance
-- Current head: c017ad0eb88c7f90ec7af5272e5cdc364bb3a03f
+- Latest source-code commit: 5d0470ca40c6ded0fecf9499ae495087f3781a75; later commits only update documentation and acceptance records.
 - Adds saved Left / Centre / Right balance in Music Settings, applies it in decoded PCM even when EQ is bypassed, clamps to -1..+1 and leaves mono input unchanged. The 10-band fallback disables the control.
 - Adds DSP regression cases for centre identity, left/right extremes, clamping and mono pass-through; EQ remains twenty controls while the visual analyzer consumes 64 logarithmic bins from the 4096-sample FFT.
 - Changes the live analyzer from 20 bars to a smooth gradient waveform rendered from 64 spectrum bins.
