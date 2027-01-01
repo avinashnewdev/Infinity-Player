@@ -240,7 +240,7 @@ private:
 
         const double binHz = static_cast<double>(m_sampleRate) / FftSize;
         constexpr double minFrequency = 20.0;
-        const double maxFrequency = std::min(20000.0, static_cast<double>(m_sampleRate) * 0.475);
+        const double maxFrequency = std::min(18000.0, static_cast<double>(m_sampleRate) * 0.475);
         const double logRange = std::log(maxFrequency / minFrequency);
         for (std::size_t band = 0; band < SpectrumCount; ++band) {
             const double lowHz = minFrequency * std::exp(
@@ -260,7 +260,11 @@ private:
             const double amplitude = count ? std::sqrt(power / count) * (4.0 / FftSize) : 0.0;
             const double db = amplitude > 1.0e-7 ? 20.0 * std::log10(amplitude) : -140.0;
             const float level = static_cast<float>(std::clamp((db + 60.0) / 60.0, 0.0, 1.0));
-            m_smoothedSpectrum[band] = 0.62f * m_smoothedSpectrum[band] + 0.38f * level;
+            const float previous = m_smoothedSpectrum[band];
+            const float smoothed = level > previous
+                ? previous * 0.32f + level * 0.68f
+                : previous * 0.84f;
+            m_smoothedSpectrum[band] = smoothed < 0.003f ? 0.0f : smoothed;
         }
     }
 
