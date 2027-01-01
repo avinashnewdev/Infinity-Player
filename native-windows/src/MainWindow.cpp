@@ -82,6 +82,7 @@
 #include <QTabWidget>
 #include <QToolBar>
 #include <QToolButton>
+#include <QWidgetAction>
 #include <QStackedWidget>
 #include <QAbstractItemView>
 #include <QApplication>
@@ -862,6 +863,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
   for(const auto &refreshPage:m_pageRefreshers)if(refreshPage)refreshPage();if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(m_currentMediaLocation)?tr("★ Favourited"):tr("☆ Favourite"));m_status->setText(tr("Imported profile: %1 · %2 playlist covers restored").arg(name).arg(restoredCovers));
  });
  connect(create,&QPushButton::clicked,&dialog,[this,profileBox,&refresh]{bool ok=false;const QString name=QInputDialog::getText(this,tr("Create profile"),tr("Profile name:"),QLineEdit::Normal,QString(),&ok).trimmed();if(ok&&!name.isEmpty()){savePlaylist();if(m_library.setActiveProfile(name)){m_playlistPaths.clear();m_playlistTitles.clear();m_playlistGroups.clear();m_playlistLogos.clear();m_playlistTvgIds.clear();m_playlist->clear();m_currentPlaylistRow=-1;loadPlaylist();for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(m_currentMediaLocation)?tr("★ Favourited"):tr("☆ Favourite"));{QSignalBlocker blocker(profileBox);profileBox->clear();profileBox->addItems(m_library.profiles());for(int i=0;i<profileBox->count();++i){const QString profileName=profileBox->itemText(i);QSettings metadata;metadata.beginGroup(QStringLiteral("profiles/metadata/")+profileName);const QString avatar=metadata.value(QStringLiteral("avatar")).toString();if(QFileInfo::exists(avatar))profileBox->setItemIcon(i,QIcon(avatar));const QString display=metadata.value(QStringLiteral("displayName"),profileName).toString();const QString bio=metadata.value(QStringLiteral("bio")).toString();profileBox->setItemData(i,bio.isEmpty()?display:display+QStringLiteral("\n")+bio,Qt::ToolTipRole);metadata.endGroup();}profileBox->setCurrentText(m_library.activeProfile());}}else{QMessageBox::warning(this,tr("Create profile"),tr("Profile names must be 1–64 characters and cannot contain slashes or control characters."));}refresh();}});connect(use,&QPushButton::clicked,&dialog,[this,list,profileBox,&dialog]{if(!list->currentItem())return;const QString name=list->currentItem()->text();if(name==m_library.activeProfile()){dialog.accept();return;}savePlaylist();m_library.setActiveProfile(name);m_playlistPaths.clear();m_playlistTitles.clear();m_playlistGroups.clear();m_playlistLogos.clear();m_playlistTvgIds.clear();m_playlist->clear();m_currentPlaylistRow=-1;loadPlaylist();for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(m_currentMediaLocation)?tr("★ Favourited"):tr("☆ Favourite"));{QSignalBlocker blocker(profileBox);profileBox->clear();profileBox->addItems(m_library.profiles());for(int i=0;i<profileBox->count();++i){const QString profileName=profileBox->itemText(i);QSettings metadata;metadata.beginGroup(QStringLiteral("profiles/metadata/")+profileName);const QString avatar=metadata.value(QStringLiteral("avatar")).toString();if(QFileInfo::exists(avatar))profileBox->setItemIcon(i,QIcon(avatar));const QString display=metadata.value(QStringLiteral("displayName"),profileName).toString();const QString bio=metadata.value(QStringLiteral("bio")).toString();profileBox->setItemData(i,bio.isEmpty()?display:display+QStringLiteral("\n")+bio,Qt::ToolTipRole);metadata.endGroup();}profileBox->setCurrentText(name);}dialog.accept();});connect(edit,&QPushButton::clicked,&dialog,[this,list,profileBox]{if(!list->currentItem())return;const QString selected=list->currentItem()->text();QSettings settings;settings.beginGroup(QStringLiteral("profiles/metadata/")+selected);QDialog editor(this);editor.setObjectName(QStringLiteral("profileEditorDialog"));editor.setWindowTitle(tr("Edit profile — %1").arg(selected));editor.resize(480,340);auto *form=new QFormLayout(&editor);auto *displayName=new QLineEdit(settings.value(QStringLiteral("displayName"),selected).toString(),&editor);displayName->setMaxLength(64);auto *avatar=new QLineEdit(settings.value(QStringLiteral("avatar"),QString()).toString(),&editor);auto *bio=new QPlainTextEdit(&editor);bio->setPlainText(settings.value(QStringLiteral("bio"),QString()).toString());bio->setMaximumHeight(110);bio->setPlaceholderText(tr("A short profile bio (maximum 2048 characters)"));auto *browse=new QPushButton(tr("Browse…"),&editor);auto *avatarRow=new QHBoxLayout;avatarRow->addWidget(avatar,1);avatarRow->addWidget(browse);form->addRow(tr("Display name"),displayName);form->addRow(tr("Avatar image"),avatarRow);form->addRow(tr("Bio"),bio);auto *buttons=new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel,&editor);form->addRow(buttons);connect(browse,&QPushButton::clicked,&editor,[avatar,&editor]{const QString file=QFileDialog::getOpenFileName(&editor,tr("Choose profile image"),avatar->text(),tr("Images (*.png *.jpg *.jpeg *.webp *.bmp)"));if(!file.isEmpty())avatar->setText(file);});connect(buttons,&QDialogButtonBox::accepted,&editor,&QDialog::accept);connect(buttons,&QDialogButtonBox::rejected,&editor,&QDialog::reject);if(editor.exec()==QDialog::Accepted){const QString bioText=bio->toPlainText().trimmed();if(bioText.size()>2048){QMessageBox::warning(this,tr("Edit profile"),tr("Profile bio must not exceed 2048 characters."));settings.endGroup();return;}const QString imagePath=avatar->text().trimmed();if(!imagePath.isEmpty()&&!QFileInfo::exists(imagePath)){QMessageBox::warning(this,tr("Edit profile"),tr("The selected avatar file does not exist."));settings.endGroup();return;}QString storedAvatar;if(!imagePath.isEmpty()){const QString avatarDir=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+QStringLiteral("/profile-avatars");if(!QDir().mkpath(avatarDir)){QMessageBox::warning(this,tr("Edit profile"),tr("Could not create the profile image folder."));settings.endGroup();return;}const QByteArray avatarHash=QCryptographicHash::hash(selected.toUtf8(),QCryptographicHash::Sha256).toHex().left(16);const QString destination=avatarDir+QLatin1Char('/')+QString::fromLatin1(avatarHash)+QStringLiteral(".png");if(!ProfileAssetStore::saveValidatedAvatar(imagePath,destination)){QMessageBox::warning(this,tr("Edit profile"),tr("The avatar must be a valid image no larger than 8 MiB, 4096×4096 pixels and 16 megapixels. It will be saved as a 512-pixel PNG."));settings.endGroup();return;}storedAvatar=destination;}settings.setValue(QStringLiteral("displayName"),displayName->text().trimmed().isEmpty()?selected:displayName->text().trimmed());settings.setValue(QStringLiteral("avatar"),storedAvatar);settings.setValue(QStringLiteral("bio"),bioText);settings.sync();const QString savedDisplay=settings.value(QStringLiteral("displayName"),selected).toString();const QString savedBio=settings.value(QStringLiteral("bio")).toString();const QIcon savedAvatar=QFileInfo::exists(storedAvatar)?QIcon(storedAvatar):QIcon();list->currentItem()->setIcon(savedAvatar);list->currentItem()->setToolTip(savedBio.isEmpty()?savedDisplay:savedDisplay+QStringLiteral("\n")+savedBio);const int profileIndex=profileBox->findText(selected);if(profileIndex>=0){profileBox->setItemIcon(profileIndex,savedAvatar);profileBox->setItemData(profileIndex,savedBio.isEmpty()?savedDisplay:savedDisplay+QStringLiteral("\n")+savedBio,Qt::ToolTipRole);}}settings.endGroup();});connect(remove,&QPushButton::clicked,&dialog,[this,list,profileBox,&refresh]{if(!list->currentItem())return;const QString name=list->currentItem()->text();if(name==QStringLiteral("Default")){QMessageBox::information(this,tr("Profiles"),tr("The Default profile cannot be deleted."));return;}if(QMessageBox::question(this,tr("Delete profile"),tr("Delete profile %1 and its saved library, history, favourites and playlist?").arg(name))!=QMessageBox::Yes)return;const bool wasActive=name==m_library.activeProfile();if(wasActive)savePlaylist();if(m_library.removeProfile(name)){clearSavedPlaylistArtworkForProfile(name);if(wasActive){m_playlistPaths.clear();m_playlistTitles.clear();m_playlistGroups.clear();m_playlistLogos.clear();m_playlistTvgIds.clear();m_playlist->clear();m_currentPlaylistRow=-1;loadPlaylist();for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();if(m_favouriteButton)m_favouriteButton->setText(m_library.isFavourite(m_currentMediaLocation)?tr("★ Favourited"):tr("☆ Favourite"));{QSignalBlocker blocker(profileBox);profileBox->clear();profileBox->addItems(m_library.profiles());for(int i=0;i<profileBox->count();++i){const QString profileName=profileBox->itemText(i);QSettings metadata;metadata.beginGroup(QStringLiteral("profiles/metadata/")+profileName);const QString avatar=metadata.value(QStringLiteral("avatar")).toString();if(QFileInfo::exists(avatar))profileBox->setItemIcon(i,QIcon(avatar));const QString display=metadata.value(QStringLiteral("displayName"),profileName).toString();const QString bio=metadata.value(QStringLiteral("bio")).toString();profileBox->setItemData(i,bio.isEmpty()?display:display+QStringLiteral("\n")+bio,Qt::ToolTipRole);metadata.endGroup();}profileBox->setCurrentText(m_library.activeProfile());}}}refresh();});auto *close=new QPushButton(tr("Close"),&dialog);connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);v->addWidget(close);dialog.exec();});top->addWidget(newProfile);
+  for(QWidget *legacyControl:{brandIcon,brand,open,scanFolder,url,playlistButton,libraryButton,favouriteButton})legacyControl->hide();
  auto *eq=new QPushButton(tr("Equalizer"),root);connect(eq,&QPushButton::clicked,this,&MainWindow::openEqualizer);top->addWidget(eq);
  auto *mini=new QPushButton(tr("Mini Player"),root);mini->setToolTip(tr("Open a compact always-on-top video player"));connect(mini,&QPushButton::clicked,this,&MainWindow::openMiniPlayer);top->addWidget(mini);auto *full=new QPushButton(tr("Fullscreen"),root);connect(full,&QPushButton::clicked,this,&MainWindow::toggleFullscreen);top->addWidget(full);layout->addLayout(top);
  m_videoViewport=new QWidget(root);m_videoViewport->setObjectName(QStringLiteral("videoViewport"));m_videoViewport->setAttribute(Qt::WA_StyledBackground,true);m_videoViewport->setMinimumHeight(300);m_videoViewport->setMouseTracking(true);layout->addWidget(m_videoViewport,1);
@@ -1211,10 +1213,47 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  homeResumeLayout->addWidget(homeResumeText,1);homeResumeLayout->addWidget(homeResumeArtwork,0);homeFeatures->addWidget(homeResumeCard,4);homeLayout->addLayout(homeFeatures);
  auto *mostPlayedTitle=new QLabel(tr("Most played"),homeContent);mostPlayedTitle->setObjectName(QStringLiteral("homeSectionTitle"));homeLayout->addWidget(mostPlayedTitle);
  auto *homeMostPlayed=new QListWidget(homeContent);homeMostPlayed->setObjectName(QStringLiteral("homeMostPlayed"));homeMostPlayed->setViewMode(QListView::IconMode);homeMostPlayed->setFlow(QListView::LeftToRight);homeMostPlayed->setWrapping(false);homeMostPlayed->setResizeMode(QListView::Adjust);homeMostPlayed->setMovement(QListView::Static);homeMostPlayed->setSpacing(10);homeMostPlayed->setGridSize(QSize(148,142));homeMostPlayed->setIconSize(QSize(112,84));homeMostPlayed->setMaximumHeight(178);homeMostPlayed->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);homeMostPlayed->setVisible(false);mostPlayedTitle->setVisible(false);homeLayout->addWidget(homeMostPlayed);
- auto *homeLists=new QVBoxLayout;auto *addedColumn=new QVBoxLayout;addedColumn->addWidget(new QLabel(tr("Recently added"),homeContent));auto *homeAdded=new QListWidget(homeContent);homeAdded->setObjectName(QStringLiteral("homeRecentlyAdded"));homeAdded->setViewMode(QListView::IconMode);homeAdded->setFlow(QListView::LeftToRight);homeAdded->setWrapping(false);homeAdded->setResizeMode(QListView::Adjust);homeAdded->setMovement(QListView::Static);homeAdded->setSpacing(10);homeAdded->setGridSize(QSize(148,142));homeAdded->setIconSize(QSize(112,84));homeAdded->setMaximumHeight(178);homeAdded->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);addedColumn->addWidget(homeAdded,1);auto *recentColumn=new QVBoxLayout;recentColumn->addWidget(new QLabel(tr("Recently played"),homeContent));auto *homeRecent=new QListWidget(homeContent);homeRecent->setObjectName(QStringLiteral("homeRecentlyPlayed"));homeRecent->setAlternatingRowColors(true);homeRecent->setIconSize(QSize(42,42));homeRecent->setMaximumHeight(210);recentColumn->addWidget(homeRecent,1);homeLists->addLayout(addedColumn);homeLists->addLayout(recentColumn);homeLayout->addLayout(homeLists,1);auto *homeImportTitle=new QLabel(tr("Import"),homeContent);homeImportTitle->setObjectName(QStringLiteral("homeSectionTitle"));homeLayout->addWidget(homeImportTitle);auto *homeImportActions=new QHBoxLayout;auto *homeAddFile=new QPushButton(tr("Add File"),homeContent);auto *homeAddFolder=new QPushButton(tr("Add Folder"),homeContent);auto *homePlayAll=new QPushButton(tr("Audio chalao"),homeContent);homePlayAll->setToolTip(tr("Play All Audio"));for(QPushButton *action:{homeAddFile,homeAddFolder,homePlayAll}){action->setObjectName(QStringLiteral("homeActionSecondary"));action->setMinimumHeight(40);}homeImportActions->addWidget(homeAddFile);homeImportActions->addWidget(homeAddFolder);homeImportActions->addWidget(homePlayAll);homeImportActions->addStretch();homeLayout->addLayout(homeImportActions);connect(homeAddFile,&QPushButton::clicked,this,&MainWindow::chooseFile);connect(homeAddFolder,&QPushButton::clicked,this,&MainWindow::addFolderToLibrary);connect(homePlayAll,&QPushButton::clicked,this,&MainWindow::playAllAudio);auto *homeImportedFolders=new QListWidget(homeContent);homeImportedFolders->setObjectName(QStringLiteral("homeImportedFolders"));homeImportedFolders->setMaximumHeight(104);homeImportedFolders->setIconSize(QSize(18,18));homeImportedFolders->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);homeImportedFolders->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);homeImportedFolders->setVisible(false);homeLayout->addWidget(homeImportedFolders);auto refreshHomeFolders=[this,homeImportedFolders]{homeImportedFolders->clear();const QString folderKey=ProfileStateStore::settingsKey(m_library.activeProfile(),QStringLiteral("library/folders"));const QStringList importedFolders=QSettings().value(folderKey).toStringList();for(const QString &folder:importedFolders){const QFileInfo folderInfo(folder);auto *folderItem=new QListWidgetItem(style()->standardIcon(QStyle::SP_DirIcon),folderInfo.fileName().isEmpty()?folder:folderInfo.fileName(),homeImportedFolders);folderItem->setToolTip(folder);folderItem->setData(Qt::UserRole,folder);}homeImportedFolders->setVisible(!importedFolders.isEmpty());};auto *homeFoldersManager=new QPushButton(tr("Manage folders…"),homeContent);homeFoldersManager->setObjectName(QStringLiteral("homeActionSecondary"));homeFoldersManager->setMinimumHeight(36);homeLayout->addWidget(homeFoldersManager,0,Qt::AlignLeft);connect(homeFoldersManager,&QPushButton::clicked,this,[this,refreshHomeFolders]{manageLibraryFolders();QTimer::singleShot(0,this,refreshHomeFolders);});auto *homePlaylistSectionHeader=new QHBoxLayout;auto *homePlaylistTitle=new QLabel(tr("Playlists"),homeContent);homePlaylistTitle->setObjectName(QStringLiteral("homeSectionTitle"));auto *homeSavePlaylist=new QPushButton(tr("Save queue as…"),homeContent);auto *homeManagePlaylists=new QPushButton(tr("Saved playlists"),homeContent);for(QPushButton *action:{homeSavePlaylist,homeManagePlaylists})action->setObjectName(QStringLiteral("homeActionSecondary"));homePlaylistSectionHeader->addWidget(homePlaylistTitle);homePlaylistSectionHeader->addStretch();homePlaylistSectionHeader->addWidget(homeSavePlaylist);homePlaylistSectionHeader->addWidget(homeManagePlaylists);homeLayout->addLayout(homePlaylistSectionHeader);connect(homeSavePlaylist,&QPushButton::clicked,this,&MainWindow::saveQueueAsNamedPlaylist);connect(homeManagePlaylists,&QPushButton::clicked,this,&MainWindow::showSavedPlaylistManager);auto *homePlaylistCards=new QListWidget(homeContent);homePlaylistCards->setObjectName(QStringLiteral("homePlaylistCards"));homePlaylistCards->setViewMode(QListView::ListMode);homePlaylistCards->setFlow(QListView::LeftToRight);homePlaylistCards->setWrapping(false);homePlaylistCards->setResizeMode(QListView::Adjust);homePlaylistCards->setMovement(QListView::Static);homePlaylistCards->setSelectionMode(QAbstractItemView::SingleSelection);homePlaylistCards->setEditTriggers(QAbstractItemView::NoEditTriggers);homePlaylistCards->setSpacing(6);homePlaylistCards->setGridSize(QSize(210,42));homePlaylistCards->setIconSize(QSize(18,18));homePlaylistCards->setMaximumHeight(58);homePlaylistCards->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);homePlaylistCards->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);homePlaylistCards->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);homeLayout->addWidget(homePlaylistCards);auto refreshHome=[this,homeTitle,homeRecent,homeAdded,homeSavedPlaylists,homeMostPlayed,homeDailyArtTiles,homeMoods,homeResumeSummary,homeResumeArtwork,homeResumeProgress,homePlaylistCards,refreshHomeFolders,mostPlayedTitle,continueButton]{const int hour=QDateTime::currentDateTime().time().hour();homeTitle->setText(hour<12?tr("Good morning"):hour<17?tr("Good afternoon"):tr("Good evening"));homeRecent->clear();homeAdded->clear();homeSavedPlaylists->clear();homePlaylistCards->clear();homeMostPlayed->clear();int homeArtworkCount=0;const QStringList library=m_library.libraryItems(),history=m_library.historyItems(),favourites=m_library.favouriteItems();refreshHomeFolders();QStringList dailyArtworkPaths;auto appendDailyArtwork=[&](const QStringList &items){for(const QString &path:items){if(dailyArtworkPaths.size()>=homeDailyArtTiles.size())break;if(!MediaLibraryQuery::matchesMediaType(path,QStringLiteral("audio"))||dailyArtworkPaths.contains(path))continue;const QUrl mediaUrl(path);const QString localPath=mediaUrl.isLocalFile()?mediaUrl.toLocalFile():path;const QFileInfo info(localPath);if(info.exists()&&info.isFile())dailyArtworkPaths.append(localPath);}};appendDailyArtwork(m_library.mostPlayedItems(12));appendDailyArtwork(favourites);appendDailyArtwork(history);appendDailyArtwork(library);for(int index=0;index<homeDailyArtTiles.size();++index){QLabel *tile=homeDailyArtTiles.at(index);tile->setPixmap(QPixmap());tile->setText(QStringLiteral("♪"));tile->setToolTip(tr("Add audio tracks to build your Daily Mix artwork."));if(index<dailyArtworkPaths.size()&&homeArtworkCount<8){const QString path=dailyArtworkPaths.at(index);++homeArtworkCount;const QIcon artwork=localMediaArtworkIcon(path,QSize(72,72));const QPixmap pixmap=artwork.pixmap(QSize(72,72));if(!pixmap.isNull()){tile->setText(QString());tile->setPixmap(pixmap);}tile->setToolTip(QFileInfo(path).fileName());}}
+ auto *homeLists=new QVBoxLayout;
+  auto *addedColumn=new QVBoxLayout;
+  auto *recentlyAddedTitle=new QLabel(tr("Recently added"),homeContent);
+  addedColumn->addWidget(recentlyAddedTitle);
+  auto *homeAdded=new QListWidget(homeContent);
+  homeAdded->setObjectName(QStringLiteral("homeRecentlyAdded"));
+  homeAdded->setViewMode(QListView::IconMode);
+  homeAdded->setFlow(QListView::LeftToRight);
+  homeAdded->setWrapping(false);
+  homeAdded->setResizeMode(QListView::Adjust);
+  homeAdded->setMovement(QListView::Static);
+  homeAdded->setSpacing(10);
+  homeAdded->setGridSize(QSize(148,142));
+  homeAdded->setIconSize(QSize(112,84));
+  homeAdded->setFrameShape(QFrame::NoFrame);
+  homeAdded->setMinimumHeight(0);
+  homeAdded->setMaximumHeight(178);
+  homeAdded->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+  homeAdded->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  homeAdded->setVisible(false);
+  recentlyAddedTitle->setVisible(false);
+  addedColumn->addWidget(homeAdded);
+  auto *recentColumn=new QVBoxLayout;
+  auto *recentlyPlayedTitle=new QLabel(tr("Recently played"),homeContent);
+  recentColumn->addWidget(recentlyPlayedTitle);
+  auto *homeRecent=new QListWidget(homeContent);
+  homeRecent->setObjectName(QStringLiteral("homeRecentlyPlayed"));
+  homeRecent->setFrameShape(QFrame::NoFrame);
+  homeRecent->setAlternatingRowColors(false);
+  homeRecent->setIconSize(QSize(42,42));
+  homeRecent->setMinimumHeight(0);
+  homeRecent->setMaximumHeight(210);
+  homeRecent->setVisible(false);
+  recentlyPlayedTitle->setVisible(false);
+  recentColumn->addWidget(homeRecent);
+  homeLists->addLayout(addedColumn);
+  homeLists->addLayout(recentColumn);
+  homeLayout->addLayout(homeLists);auto *homeImportTitle=new QLabel(tr("Import"),homeContent);homeImportTitle->setObjectName(QStringLiteral("homeSectionTitle"));homeLayout->addWidget(homeImportTitle);auto *homeImportActions=new QHBoxLayout;auto *homeAddFile=new QPushButton(tr("Add File"),homeContent);auto *homeAddFolder=new QPushButton(tr("Add Folder"),homeContent);auto *homePlayAll=new QPushButton(tr("Audio chalao"),homeContent);homePlayAll->setToolTip(tr("Play All Audio"));for(QPushButton *action:{homeAddFile,homeAddFolder,homePlayAll}){action->setObjectName(QStringLiteral("homeActionSecondary"));action->setMinimumHeight(40);}homeImportActions->addWidget(homeAddFile);homeImportActions->addWidget(homeAddFolder);homeImportActions->addWidget(homePlayAll);homeImportActions->addStretch();homeLayout->addLayout(homeImportActions);connect(homeAddFile,&QPushButton::clicked,this,&MainWindow::chooseFile);connect(homeAddFolder,&QPushButton::clicked,this,&MainWindow::addFolderToLibrary);connect(homePlayAll,&QPushButton::clicked,this,&MainWindow::playAllAudio);auto *homeImportedFolders=new QListWidget(homeContent);homeImportedFolders->setObjectName(QStringLiteral("homeImportedFolders"));homeImportedFolders->setMaximumHeight(104);homeImportedFolders->setIconSize(QSize(18,18));homeImportedFolders->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);homeImportedFolders->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);homeImportedFolders->setVisible(false);homeLayout->addWidget(homeImportedFolders);auto refreshHomeFolders=[this,homeImportedFolders]{homeImportedFolders->clear();const QString folderKey=ProfileStateStore::settingsKey(m_library.activeProfile(),QStringLiteral("library/folders"));const QStringList importedFolders=QSettings().value(folderKey).toStringList();for(const QString &folder:importedFolders){const QFileInfo folderInfo(folder);auto *folderItem=new QListWidgetItem(style()->standardIcon(QStyle::SP_DirIcon),folderInfo.fileName().isEmpty()?folder:folderInfo.fileName(),homeImportedFolders);folderItem->setToolTip(folder);folderItem->setData(Qt::UserRole,folder);}homeImportedFolders->setVisible(!importedFolders.isEmpty());};auto *homeFoldersManager=new QPushButton(tr("Manage folders…"),homeContent);homeFoldersManager->setObjectName(QStringLiteral("homeActionSecondary"));homeFoldersManager->setMinimumHeight(36);homeLayout->addWidget(homeFoldersManager,0,Qt::AlignLeft);connect(homeFoldersManager,&QPushButton::clicked,this,[this,refreshHomeFolders]{manageLibraryFolders();QTimer::singleShot(0,this,refreshHomeFolders);});auto *homePlaylistSectionHeader=new QHBoxLayout;auto *homePlaylistTitle=new QLabel(tr("Playlists"),homeContent);homePlaylistTitle->setObjectName(QStringLiteral("homeSectionTitle"));auto *homeSavePlaylist=new QPushButton(tr("Save queue as…"),homeContent);auto *homeManagePlaylists=new QPushButton(tr("Saved playlists"),homeContent);for(QPushButton *action:{homeSavePlaylist,homeManagePlaylists})action->setObjectName(QStringLiteral("homeActionSecondary"));homePlaylistSectionHeader->addWidget(homePlaylistTitle);homePlaylistSectionHeader->addStretch();homePlaylistSectionHeader->addWidget(homeSavePlaylist);homePlaylistSectionHeader->addWidget(homeManagePlaylists);homeLayout->addLayout(homePlaylistSectionHeader);connect(homeSavePlaylist,&QPushButton::clicked,this,&MainWindow::saveQueueAsNamedPlaylist);connect(homeManagePlaylists,&QPushButton::clicked,this,&MainWindow::showSavedPlaylistManager);auto *homePlaylistCards=new QListWidget(homeContent);homePlaylistCards->setObjectName(QStringLiteral("homePlaylistCards"));homePlaylistCards->setViewMode(QListView::ListMode);homePlaylistCards->setFlow(QListView::LeftToRight);homePlaylistCards->setWrapping(false);homePlaylistCards->setResizeMode(QListView::Adjust);homePlaylistCards->setMovement(QListView::Static);homePlaylistCards->setSelectionMode(QAbstractItemView::SingleSelection);homePlaylistCards->setEditTriggers(QAbstractItemView::NoEditTriggers);homePlaylistCards->setSpacing(6);homePlaylistCards->setGridSize(QSize(210,42));homePlaylistCards->setIconSize(QSize(18,18));homePlaylistCards->setMaximumHeight(58);homePlaylistCards->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);homePlaylistCards->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);homePlaylistCards->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);homeLayout->addWidget(homePlaylistCards);auto refreshHome=[this,homeTitle,homeRecent,homeAdded,homeSavedPlaylists,homeMostPlayed,homeDailyArtTiles,homeMoods,homeResumeSummary,homeResumeArtwork,homeResumeProgress,homePlaylistCards,refreshHomeFolders,mostPlayedTitle,continueButton,recentlyAddedTitle,recentlyPlayedTitle]{const int hour=QDateTime::currentDateTime().time().hour();homeTitle->setText(hour<12?tr("Good morning"):hour<17?tr("Good afternoon"):tr("Good evening"));homeRecent->clear();homeAdded->clear();homeRecent->setVisible(false);homeAdded->setVisible(false);recentlyPlayedTitle->setVisible(false);recentlyAddedTitle->setVisible(false);homeSavedPlaylists->clear();homePlaylistCards->clear();homeMostPlayed->clear();int homeArtworkCount=0;const QStringList library=m_library.libraryItems(),history=m_library.historyItems(),favourites=m_library.favouriteItems();refreshHomeFolders();QStringList dailyArtworkPaths;auto appendDailyArtwork=[&](const QStringList &items){for(const QString &path:items){if(dailyArtworkPaths.size()>=homeDailyArtTiles.size())break;if(!MediaLibraryQuery::matchesMediaType(path,QStringLiteral("audio"))||dailyArtworkPaths.contains(path))continue;const QUrl mediaUrl(path);const QString localPath=mediaUrl.isLocalFile()?mediaUrl.toLocalFile():path;const QFileInfo info(localPath);if(info.exists()&&info.isFile())dailyArtworkPaths.append(localPath);}};appendDailyArtwork(m_library.mostPlayedItems(12));appendDailyArtwork(favourites);appendDailyArtwork(history);appendDailyArtwork(library);for(int index=0;index<homeDailyArtTiles.size();++index){QLabel *tile=homeDailyArtTiles.at(index);tile->setPixmap(QPixmap());tile->setText(QStringLiteral("♪"));tile->setToolTip(tr("Add audio tracks to build your Daily Mix artwork."));if(index<dailyArtworkPaths.size()&&homeArtworkCount<8){const QString path=dailyArtworkPaths.at(index);++homeArtworkCount;const QIcon artwork=localMediaArtworkIcon(path,QSize(72,72));const QPixmap pixmap=artwork.pixmap(QSize(72,72));if(!pixmap.isNull()){tile->setText(QString());tile->setPixmap(pixmap);}tile->setToolTip(QFileInfo(path).fileName());}}
  QStringList topPlayed;for(const QString &path:m_library.mostPlayedItems(100)){if(!MediaLibraryQuery::matchesMediaType(path,QStringLiteral("audio")))continue;const QUrl mediaUrl(path);const bool local=mediaUrl.isLocalFile()||mediaUrl.scheme().isEmpty();const QString localPath=mediaUrl.isLocalFile()?mediaUrl.toLocalFile():path;if(local&&!QFileInfo::exists(localPath))continue;topPlayed.append(path);if(topPlayed.size()>=3)break;}
  const bool hasMostPlayed=!topPlayed.isEmpty();mostPlayedTitle->setVisible(hasMostPlayed);homeMostPlayed->setVisible(hasMostPlayed);
- for(const QString &path:topPlayed){const QString title=QFileInfo(path).completeBaseName().isEmpty()?QFileInfo(path).fileName():QFileInfo(path).completeBaseName();auto *item=new QListWidgetItem(QStringLiteral("%1\n%2 plays").arg(title).arg(m_library.playbackCount(path)),homeMostPlayed);item->setTextAlignment(Qt::AlignHCenter|Qt::AlignVCenter);item->setSizeHint(QSize(140,132));const QIcon artwork=localMediaArtworkIcon(path,QSize(112,84));item->setIcon(artwork.isNull()?QApplication::style()->standardIcon(QStyle::SP_FileIcon):artwork);item->setToolTip(path);item->setData(Qt::UserRole,path);}QSettings resumeSettings;const QString resumeLocation=resumeSettings.value(ProfileStateStore::settingsKey(m_library.activeProfile(),QStringLiteral("resume/location"))).toString();const qint64 resumePosition=resumeSettings.value(ProfileStateStore::settingsKey(m_library.activeProfile(),QStringLiteral("resume/positionMs")),0).toLongLong();const qint64 resumeDuration=resumeSettings.value(ProfileStateStore::settingsKey(m_library.activeProfile(),QStringLiteral("resume/durationMs")),0).toLongLong();const QUrl resumeUrl(resumeLocation);const bool resumeLocal=resumeUrl.isLocalFile()||(!resumeUrl.scheme().isEmpty()&&resumeUrl.scheme()!=QStringLiteral("http")&&resumeUrl.scheme()!=QStringLiteral("https"));const QString resumeFile=resumeUrl.isLocalFile()?resumeUrl.toLocalFile():resumeLocation;const bool resumeAvailable=!resumeLocation.isEmpty()&&resumePosition>=5000&&resumeDuration>resumePosition+15000&&(!resumeLocal||QFileInfo::exists(resumeFile));continueButton->setVisible(resumeAvailable);homeResumeArtwork->setPixmap(QPixmap());homeResumeArtwork->setText(QStringLiteral("▶"));homeResumeSummary->setText(tr("Your last saved playback position appears here when available."));homeResumeArtwork->setToolTip(tr("No resume artwork available"));homeResumeProgress->setValue(0);homeResumeProgress->setVisible(false);continueButton->setIcon(QIcon());if(resumeAvailable){const QString title=QFileInfo(resumeFile).fileName().isEmpty()?resumeLocation:QFileInfo(resumeFile).fileName();continueButton->setText(tr("Continue · %1 (%2 / %3)").arg(title,timeText(resumePosition),timeText(resumeDuration)));homeResumeSummary->setText(tr("%1 · %2 of %3").arg(title,timeText(resumePosition),timeText(resumeDuration)));homeResumeProgress->setValue(qBound(0,qRound(static_cast<qreal>(resumePosition)*1000.0/static_cast<qreal>(resumeDuration)),1000));homeResumeProgress->setVisible(true);if(homeArtworkCount<8){++homeArtworkCount;const QIcon artwork=localMediaArtworkIcon(resumeFile,QSize(128,128));const QPixmap pixmap=artwork.pixmap(QSize(128,128));if(!pixmap.isNull()){homeResumeArtwork->setText(QString());homeResumeArtwork->setPixmap(pixmap);}homeResumeArtwork->setToolTip(title);}}int savedPlaylistCards=0;for(const bool video:{false,true}){if(savedPlaylistCards>=20)break;for(const QString &name:m_library.savedPlaylistNames(video)){if(savedPlaylistCards>=20)break;++savedPlaylistCards;const QJsonArray savedEntries=m_library.savedPlaylistEntries(name,video);const int count=savedEntries.size();const QIcon customCover=savedPlaylistArtworkIcon(m_library.activeProfile(),name,video);auto *item=new QListWidgetItem(QStringLiteral("%1 · %2 (%3)").arg(video?tr("Video"):tr("Audio"),name).arg(count),homeSavedPlaylists);if(!customCover.isNull())item->setIcon(customCover);else if(!savedEntries.isEmpty()){const QJsonValue first=savedEntries.first();const QString mediaPath=first.isString()?first.toString():first.toObject().value(QStringLiteral("url")).toString();if(homeArtworkCount<8){++homeArtworkCount;const QIcon artwork=localMediaArtworkIcon(mediaPath,QSize(40,40));if(!artwork.isNull())item->setIcon(artwork);}}QIcon playlistIcon=customCover;if(playlistIcon.isNull())playlistIcon=style()->standardIcon(video?QStyle::SP_MediaPlay:QStyle::SP_MediaVolume);auto *playlistCard=new QListWidgetItem(playlistIcon,QStringLiteral("%1 (%2)").arg(name).arg(count),homePlaylistCards);playlistCard->setSizeHint(QSize(198,40));playlistCard->setToolTip(tr("%1 playlist · %2 tracks").arg(video?tr("Video"):tr("Audio")).arg(count));playlistCard->setData(Qt::UserRole,name);playlistCard->setData(Qt::UserRole+1,video);item->setData(Qt::UserRole,name);item->setData(Qt::UserRole+1,video);}}auto *createPlaylistChip=new QListWidgetItem(QStringLiteral("＋ Create Playlist"),homeSavedPlaylists);createPlaylistChip->setData(Qt::UserRole+2,QStringLiteral("create"));createPlaylistChip->setToolTip(tr("Create a new saved playlist"));for(const auto &mood:homeMoods){auto *moodChip=new QListWidgetItem(QStringLiteral("✦ %1").arg(mood.first),homeSavedPlaylists);moodChip->setData(Qt::UserRole+2,QStringLiteral("mood"));moodChip->setData(Qt::UserRole+3,mood.second);moodChip->setToolTip(tr("Apply %1 audio preset").arg(mood.second));}for(auto it=library.crbegin();it!=library.crend()&&homeAdded->count()<12;++it){const QString &path=*it;auto *item=new QListWidgetItem(QFileInfo(path).completeBaseName().isEmpty()?(QFileInfo(path).fileName().isEmpty()?path:QFileInfo(path).fileName()):QFileInfo(path).completeBaseName(),homeAdded);item->setTextAlignment(Qt::AlignHCenter|Qt::AlignVCenter);item->setSizeHint(QSize(140,132));if(homeArtworkCount<8){++homeArtworkCount;const QIcon artwork=localMediaArtworkIcon(path,QSize(112,84));if(!artwork.isNull())item->setIcon(artwork);else item->setIcon(QApplication::style()->standardIcon(QStyle::SP_FileIcon));}item->setToolTip(path);item->setData(Qt::UserRole,path);}for(const QString &path:history){if(homeRecent->count()>=12)break;auto *item=new QListWidgetItem(QFileInfo(path).fileName().isEmpty()?path:QFileInfo(path).fileName(),homeRecent);if(homeArtworkCount<8){++homeArtworkCount;const QIcon artwork=localMediaArtworkIcon(path,QSize(42,42));if(!artwork.isNull())item->setIcon(artwork);}item->setToolTip(path);item->setData(Qt::UserRole,path);}};refreshHome();m_pageRefreshers.append(refreshHome);connect(homeRecent,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)openFile(item->data(Qt::UserRole).toString());});connect(homeAdded,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)openFile(item->data(Qt::UserRole).toString());});connect(homeMostPlayed,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)openFile(item->data(Qt::UserRole).toString());});connect(homePlaylistCards,&QListWidget::itemClicked,this,[this](QListWidgetItem *item){if(item)loadNamedPlaylist(item->data(Qt::UserRole).toString(),item->data(Qt::UserRole+1).toBool());});connect(homeSavedPlaylists,&QListWidget::itemClicked,this,[this](QListWidgetItem *item){if(!item)return;const QString action=item->data(Qt::UserRole+2).toString();if(action==QStringLiteral("create")){createNamedPlaylist();return;}if(action==QStringLiteral("mood")){const QString mood=item->text().mid(2);const QString preset=item->data(Qt::UserRole+3).toString();applyMusicPreset(preset);if(mood==QStringLiteral("Sleep")&&m_sleepTimer)m_sleepTimer->start(30*60*1000);m_status->setText(tr("Mood preset: %1").arg(mood));return;}loadNamedPlaylist(item->data(Qt::UserRole).toString(),item->data(Qt::UserRole+1).toBool());});homePage->setWidget(homeContent);m_pages->addWidget(homePage);
+ for(const QString &path:topPlayed){const QString title=QFileInfo(path).completeBaseName().isEmpty()?QFileInfo(path).fileName():QFileInfo(path).completeBaseName();auto *item=new QListWidgetItem(QStringLiteral("%1\n%2 plays").arg(title).arg(m_library.playbackCount(path)),homeMostPlayed);item->setTextAlignment(Qt::AlignHCenter|Qt::AlignVCenter);item->setSizeHint(QSize(140,132));const QIcon artwork=localMediaArtworkIcon(path,QSize(112,84));item->setIcon(artwork.isNull()?QApplication::style()->standardIcon(QStyle::SP_FileIcon):artwork);item->setToolTip(path);item->setData(Qt::UserRole,path);}QSettings resumeSettings;const QString resumeLocation=resumeSettings.value(ProfileStateStore::settingsKey(m_library.activeProfile(),QStringLiteral("resume/location"))).toString();const qint64 resumePosition=resumeSettings.value(ProfileStateStore::settingsKey(m_library.activeProfile(),QStringLiteral("resume/positionMs")),0).toLongLong();const qint64 resumeDuration=resumeSettings.value(ProfileStateStore::settingsKey(m_library.activeProfile(),QStringLiteral("resume/durationMs")),0).toLongLong();const QUrl resumeUrl(resumeLocation);const bool resumeLocal=resumeUrl.isLocalFile()||(!resumeUrl.scheme().isEmpty()&&resumeUrl.scheme()!=QStringLiteral("http")&&resumeUrl.scheme()!=QStringLiteral("https"));const QString resumeFile=resumeUrl.isLocalFile()?resumeUrl.toLocalFile():resumeLocation;const bool resumeAvailable=!resumeLocation.isEmpty()&&resumePosition>=5000&&resumeDuration>resumePosition+15000&&(!resumeLocal||QFileInfo::exists(resumeFile));continueButton->setVisible(resumeAvailable);homeResumeArtwork->setPixmap(QPixmap());homeResumeArtwork->setText(QStringLiteral("▶"));homeResumeSummary->setText(tr("Your last saved playback position appears here when available."));homeResumeArtwork->setToolTip(tr("No resume artwork available"));homeResumeProgress->setValue(0);homeResumeProgress->setVisible(false);continueButton->setIcon(QIcon());if(resumeAvailable){const QString title=QFileInfo(resumeFile).fileName().isEmpty()?resumeLocation:QFileInfo(resumeFile).fileName();continueButton->setText(tr("Continue · %1 (%2 / %3)").arg(title,timeText(resumePosition),timeText(resumeDuration)));homeResumeSummary->setText(tr("%1 · %2 of %3").arg(title,timeText(resumePosition),timeText(resumeDuration)));homeResumeProgress->setValue(qBound(0,qRound(static_cast<qreal>(resumePosition)*1000.0/static_cast<qreal>(resumeDuration)),1000));homeResumeProgress->setVisible(true);if(homeArtworkCount<8){++homeArtworkCount;const QIcon artwork=localMediaArtworkIcon(resumeFile,QSize(128,128));const QPixmap pixmap=artwork.pixmap(QSize(128,128));if(!pixmap.isNull()){homeResumeArtwork->setText(QString());homeResumeArtwork->setPixmap(pixmap);}homeResumeArtwork->setToolTip(title);}}int savedPlaylistCards=0;for(const bool video:{false,true}){if(savedPlaylistCards>=20)break;for(const QString &name:m_library.savedPlaylistNames(video)){if(savedPlaylistCards>=20)break;++savedPlaylistCards;const QJsonArray savedEntries=m_library.savedPlaylistEntries(name,video);const int count=savedEntries.size();const QIcon customCover=savedPlaylistArtworkIcon(m_library.activeProfile(),name,video);auto *item=new QListWidgetItem(QStringLiteral("%1 · %2 (%3)").arg(video?tr("Video"):tr("Audio"),name).arg(count),homeSavedPlaylists);if(!customCover.isNull())item->setIcon(customCover);else if(!savedEntries.isEmpty()){const QJsonValue first=savedEntries.first();const QString mediaPath=first.isString()?first.toString():first.toObject().value(QStringLiteral("url")).toString();if(homeArtworkCount<8){++homeArtworkCount;const QIcon artwork=localMediaArtworkIcon(mediaPath,QSize(40,40));if(!artwork.isNull())item->setIcon(artwork);}}QIcon playlistIcon=customCover;if(playlistIcon.isNull())playlistIcon=style()->standardIcon(video?QStyle::SP_MediaPlay:QStyle::SP_MediaVolume);auto *playlistCard=new QListWidgetItem(playlistIcon,QStringLiteral("%1 (%2)").arg(name).arg(count),homePlaylistCards);playlistCard->setSizeHint(QSize(198,40));playlistCard->setToolTip(tr("%1 playlist · %2 tracks").arg(video?tr("Video"):tr("Audio")).arg(count));playlistCard->setData(Qt::UserRole,name);playlistCard->setData(Qt::UserRole+1,video);item->setData(Qt::UserRole,name);item->setData(Qt::UserRole+1,video);}}auto *createPlaylistChip=new QListWidgetItem(QStringLiteral("＋ Create Playlist"),homeSavedPlaylists);createPlaylistChip->setData(Qt::UserRole+2,QStringLiteral("create"));createPlaylistChip->setToolTip(tr("Create a new saved playlist"));for(const auto &mood:homeMoods){auto *moodChip=new QListWidgetItem(QStringLiteral("✦ %1").arg(mood.first),homeSavedPlaylists);moodChip->setData(Qt::UserRole+2,QStringLiteral("mood"));moodChip->setData(Qt::UserRole+3,mood.second);moodChip->setToolTip(tr("Apply %1 audio preset").arg(mood.second));}for(auto it=library.crbegin();it!=library.crend()&&homeAdded->count()<12;++it){const QString &path=*it;auto *item=new QListWidgetItem(QFileInfo(path).completeBaseName().isEmpty()?(QFileInfo(path).fileName().isEmpty()?path:QFileInfo(path).fileName()):QFileInfo(path).completeBaseName(),homeAdded);item->setTextAlignment(Qt::AlignHCenter|Qt::AlignVCenter);item->setSizeHint(QSize(140,132));if(homeArtworkCount<8){++homeArtworkCount;const QIcon artwork=localMediaArtworkIcon(path,QSize(112,84));if(!artwork.isNull())item->setIcon(artwork);else item->setIcon(QApplication::style()->standardIcon(QStyle::SP_FileIcon));}item->setToolTip(path);item->setData(Qt::UserRole,path);}for(const QString &path:history){if(homeRecent->count()>=12)break;auto *item=new QListWidgetItem(QFileInfo(path).fileName().isEmpty()?path:QFileInfo(path).fileName(),homeRecent);if(homeArtworkCount<8){++homeArtworkCount;const QIcon artwork=localMediaArtworkIcon(path,QSize(42,42));if(!artwork.isNull())item->setIcon(artwork);}item->setToolTip(path);item->setData(Qt::UserRole,path);}}const bool hasRecentlyAdded=homeAdded->count()>0;const bool hasRecentlyPlayed=homeRecent->count()>0;recentlyAddedTitle->setVisible(hasRecentlyAdded);homeAdded->setVisible(hasRecentlyAdded);recentlyPlayedTitle->setVisible(hasRecentlyPlayed);homeRecent->setVisible(hasRecentlyPlayed);};refreshHome();m_pageRefreshers.append(refreshHome);connect(homeRecent,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)openFile(item->data(Qt::UserRole).toString());});connect(homeAdded,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)openFile(item->data(Qt::UserRole).toString());});connect(homeMostPlayed,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)openFile(item->data(Qt::UserRole).toString());});connect(homePlaylistCards,&QListWidget::itemClicked,this,[this](QListWidgetItem *item){if(item)loadNamedPlaylist(item->data(Qt::UserRole).toString(),item->data(Qt::UserRole+1).toBool());});connect(homeSavedPlaylists,&QListWidget::itemClicked,this,[this](QListWidgetItem *item){if(!item)return;const QString action=item->data(Qt::UserRole+2).toString();if(action==QStringLiteral("create")){createNamedPlaylist();return;}if(action==QStringLiteral("mood")){const QString mood=item->text().mid(2);const QString preset=item->data(Qt::UserRole+3).toString();applyMusicPreset(preset);if(mood==QStringLiteral("Sleep")&&m_sleepTimer)m_sleepTimer->start(30*60*1000);m_status->setText(tr("Mood preset: %1").arg(mood));return;}loadNamedPlaylist(item->data(Qt::UserRole).toString(),item->data(Qt::UserRole+1).toBool());});homePage->setWidget(homeContent);m_pages->addWidget(homePage);
  auto *searchPage=makeMediaListPage(tr("Master Search"),[this]{QStringList all=m_library.libraryItems();for(const QString &p:m_library.historyItems())if(!all.contains(p))all.append(p);for(const QString &p:m_library.favouriteItems())if(!all.contains(p))all.append(p);return all;},[](const QString &){return true;});
  auto *audioPage=makeMediaListPage(tr("Audio Library"),[this]{return m_library.libraryItems();},[](const QString &p){return MediaLibraryQuery::matchesMediaType(p,QStringLiteral("audio"));});
  auto *videoPage=makeMediaListPage(tr("Video Library"),[this]{return m_library.libraryItems();},[](const QString &p){return MediaLibraryQuery::matchesMediaType(p,QStringLiteral("video"));});
@@ -1434,21 +1473,337 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  connect(onlinePlay,&QPushButton::clicked,this,[this,onlineUrl]{if(!onlineUrl->text().trimmed().isEmpty())openFile(onlineUrl->text().trimmed());});
  connect(onlinePlaylist,&QPushButton::clicked,this,[this,onlineUrl]{const QString link=onlineUrl->text().trimmed();if(link.isEmpty()){QMessageBox::information(this,tr("YouTube playlist"),tr("Paste a YouTube playlist URL first."));return;}resolveYouTubePlaylist(link);});
  connect(onlineShow,&QPushButton::clicked,this,[this]{showNowPlaying();m_playlistDock->show();});m_pages->addWidget(onlinePage);
- setCentralWidget(m_pages);
- auto *transport=new QToolBar(tr("Playback"),this);transport->setObjectName(QStringLiteral("transportBar"));transport->setMovable(false);transport->setFloatable(false);transport->setToolButtonStyle(Qt::ToolButtonTextOnly);addToolBar(Qt::BottomToolBarArea,transport);
- auto *barPrevious=new QPushButton(tr("Previous"),transport);auto *barBack10=new QPushButton(tr("-10s"),transport);auto *barPlay=new QPushButton(tr("Play / Pause"),transport);auto *barForward10=new QPushButton(tr("+10s"),transport);auto *barStop=new QPushButton(tr("Stop"),transport);auto *barNext=new QPushButton(tr("Next"),transport);
- transport->addWidget(barPrevious);transport->addWidget(barBack10);transport->addWidget(barPlay);transport->addWidget(barForward10);transport->addWidget(barStop);transport->addWidget(barNext);transport->addSeparator();
- auto seekBy=[this](qint64 delta){if(!m_media)return;const qint64 duration=m_media->duration();const qint64 target=qMax<qint64>(0,m_media->currentTime()+delta);m_media->seek(duration>0?qMin(duration,target):target);};
- connect(barBack10,&QPushButton::clicked,this,[seekBy]{seekBy(-10000);});connect(barForward10,&QPushButton::clicked,this,[seekBy]{seekBy(10000);});
- m_bottomTitle=new QLabel(tr("No media selected"),transport);m_bottomTitle->setMinimumWidth(130);m_bottomTitle->setMaximumWidth(260);m_bottomTitle->setToolTip(tr("Currently selected media"));transport->addWidget(m_bottomTitle);
- m_bottomSeek=new WaveSeekSlider(Qt::Horizontal,transport);m_bottomSeek->setMotionMode(QSettings().value(QStringLiteral("appearance/motion"),QStringLiteral("full")).toString());m_bottomSeek->setRange(0,1000);m_bottomSeek->setMinimumWidth(120);m_bottomSeek->setMaximumWidth(360);transport->addWidget(m_bottomSeek);
- m_bottomTime=new QLabel(QStringLiteral("00:00 / 00:00"),transport);transport->addWidget(m_bottomTime);
- auto *barVolume=new QSlider(Qt::Horizontal,transport);barVolume->setRange(0,100);barVolume->setValue(m_currentVolume);barVolume->setMaximumWidth(100);transport->addWidget(barVolume);m_volumeSliders.append(barVolume);setMasterVolume(barVolume->value());
- connect(barPrevious,&QPushButton::clicked,this,&MainWindow::playPreviousPlaylistItem);connect(barPlay,&QPushButton::clicked,this,[this]{if(m_media->isPlaying())m_media->pause();else m_media->play();});connect(barStop,&QPushButton::clicked,this,[this]{m_reconnectSuppressed=true;if(m_reconnectTimer)m_reconnectTimer->stop();m_reconnectAttempts=3;m_media->stop();if(m_eqTestSignalActive)cleanupEqualizerTestSignal(500);});connect(barNext,&QPushButton::clicked,this,&MainWindow::playNextPlaylistItem);connect(barVolume,&QSlider::valueChanged,this,&MainWindow::setMasterVolume);
- connect(m_bottomSeek,&QSlider::sliderPressed,this,[this]{m_bottomSeeking=true;});connect(m_bottomSeek,&QSlider::sliderReleased,this,[this]{if(m_media->duration()>0)m_media->seek(m_media->duration()*m_bottomSeek->value()/1000);m_bottomSeeking=false;});
- m_fullscreenControls.append(transport);transport->setMouseTracking(true);transport->installEventFilter(this);for(QWidget *child:transport->findChildren<QWidget*>()){child->setMouseTracking(true);child->installEventFilter(this);}
- auto *navigationDock=new QDockWidget(tr("Infinity Player"),this);m_navigationDock=navigationDock;navigationDock->setObjectName(QStringLiteral("navigationDock"));navigationDock->setAllowedAreas(Qt::LeftDockWidgetArea|Qt::RightDockWidgetArea);navigationDock->setMinimumWidth(220);navigationDock->setMaximumWidth(280);auto *navigation=new QListWidget(navigationDock);m_navigation=navigation;navigation->addItem(tr("Home"));navigation->addItem(tr("Search"));navigation->addItem(tr("Audio"));navigation->addItem(tr("Video"));navigation->addItem(tr("Playlists"));navigation->addItem(tr("Now Playing"));navigation->addItem(tr("Library"));navigation->addItem(tr("History"));navigation->addItem(tr("Favourites"));navigation->addItem(tr("Equalizer"));navigation->addItem(tr("Settings"));navigation->addItem(tr("Music Settings"));navigation->addItem(tr("IPTV"));navigation->addItem(tr("Online Video"));
- const int pageMap[]={1,2,3,4,5,0,6,7,8,9,10,10,11,12};for(int i=0;i<navigation->count();++i)navigation->item(i)->setData(Qt::UserRole,pageMap[i]);navigationDock->setWidget(navigation);addDockWidget(Qt::LeftDockWidgetArea,navigationDock);connect(navigation,&QListWidget::currentRowChanged,this,[this,navigation,settingsTabs](int row){if(row<0||!navigation->item(row))return;const int page=navigation->item(row)->data(Qt::UserRole).toInt();m_pages->setCurrentIndex(page);if(page==10)settingsTabs->setCurrentIndex(row==11?1:0);const QString motion=QSettings().value(QStringLiteral("appearance/motion"),QStringLiteral("full")).toString();
+ auto *appShell=new QWidget(this);
+  appShell->setObjectName(QStringLiteral("appShell"));
+  auto *appShellLayout=new QVBoxLayout(appShell);
+  appShellLayout->setContentsMargins(12,10,12,10);
+  appShellLayout->setSpacing(10);
+  auto *globalTopbar=new QWidget(appShell);
+  globalTopbar->setObjectName(QStringLiteral("globalTopbar"));
+  auto *globalTopbarLayout=new QHBoxLayout(globalTopbar);
+  globalTopbarLayout->setContentsMargins(4,0,4,0);
+  globalTopbarLayout->setSpacing(10);
+  auto *globalMasterSearch=new QLineEdit(globalTopbar);
+  globalMasterSearch->setObjectName(QStringLiteral("globalMasterSearch"));
+  globalMasterSearch->setClearButtonEnabled(true);
+  globalMasterSearch->setPlaceholderText(tr("Master Search"));
+  globalMasterSearch->setMinimumHeight(44);
+  globalTopbarLayout->addWidget(globalMasterSearch,1);
+  auto *globalThemeToggle=new QToolButton(globalTopbar);
+  globalThemeToggle->setObjectName(QStringLiteral("globalThemeToggle"));
+  globalThemeToggle->setText(QStringLiteral("◐"));
+  globalThemeToggle->setToolTip(tr("Toggle Light / Dark theme"));
+  globalThemeToggle->setAccessibleName(tr("Toggle Light / Dark theme"));
+  globalThemeToggle->setMinimumSize(48,44);
+  globalTopbarLayout->addWidget(globalThemeToggle);
+  globalTopbarLayout->addWidget(profileBox);
+  globalTopbarLayout->addWidget(newProfile);
+  connect(globalThemeToggle,&QToolButton::clicked,this,[this,globalThemeToggle]{
+    const bool currentlyLight=QSettings().value(QStringLiteral("appearance/theme"),QStringLiteral("dark")).toString()==QStringLiteral("light");
+    QSettings().setValue(QStringLiteral("appearance/theme"),currentlyLight?QStringLiteral("dark"):QStringLiteral("light"));
+    globalThemeToggle->setText(currentlyLight?QStringLiteral("◐"):QStringLiteral("☼"));
+    applyNativeTheme();
+  });
+  connect(globalMasterSearch,&QLineEdit::textChanged,this,[this](const QString &text){
+    if(!m_navigation||!m_pages||m_pages->count()<3)return;
+    if(m_navigation->currentRow()!=1)m_navigation->setCurrentRow(1);
+    QWidget *searchPage=m_pages->widget(2);
+    if(auto *searchInput=searchPage->findChild<QLineEdit*>(QStringLiteral("pageSearch")))searchInput->setText(text);
+  });
+  connect(globalMasterSearch,&QLineEdit::returnPressed,this,[this]{if(m_navigation)m_navigation->setCurrentRow(1);});
+  appShellLayout->addWidget(globalTopbar);
+  appShellLayout->addWidget(m_pages,1);
+  setCentralWidget(appShell);
+ auto *transport=new QToolBar(tr("Playback"),this);
+  transport->setObjectName(QStringLiteral("transportBar"));
+  transport->setMovable(false);
+  transport->setFloatable(false);
+  transport->setContentsMargins(0,0,0,0);
+  transport->setMinimumHeight(76);
+  transport->setMaximumHeight(86);
+  addToolBar(Qt::BottomToolBarArea,transport);
+
+  auto *miniSurface=new QWidget(transport);
+  miniSurface->setObjectName(QStringLiteral("miniPlayerSurface"));
+  auto *miniSurfaceLayout=new QHBoxLayout(miniSurface);
+  miniSurfaceLayout->setContentsMargins(12,8,12,8);
+  miniSurfaceLayout->setSpacing(14);
+  auto *trackInfo=new QWidget(miniSurface);
+  auto *trackInfoLayout=new QHBoxLayout(trackInfo);
+  trackInfoLayout->setContentsMargins(0,0,0,0);
+  trackInfoLayout->setSpacing(10);
+  m_bottomArtwork=new QLabel(trackInfo);
+  m_bottomArtwork->setObjectName(QStringLiteral("miniArtwork"));
+  m_bottomArtwork->setFixedSize(48,48);
+  m_bottomArtwork->setAlignment(Qt::AlignCenter);
+  m_bottomArtwork->setText(QStringLiteral("♫"));
+  trackInfoLayout->addWidget(m_bottomArtwork);
+  auto *trackText=new QVBoxLayout;
+  trackText->setContentsMargins(0,0,0,0);
+  trackText->setSpacing(2);
+  m_bottomTitle=new QLabel(tr("No media selected"),trackInfo);
+  m_bottomTitle->setObjectName(QStringLiteral("miniTrackTitle"));
+  m_bottomTitle->setMinimumWidth(110);
+  m_bottomTitle->setMaximumWidth(250);
+  m_bottomTitle->setToolTip(tr("Currently selected media"));
+  trackText->addWidget(m_bottomTitle);
+  auto *trackSubtitle=new QLabel(tr("Infinity Player"),trackInfo);
+  trackSubtitle->setObjectName(QStringLiteral("miniTrackSubtitle"));
+  trackText->addWidget(trackSubtitle);
+  trackInfoLayout->addLayout(trackText,1);
+  miniSurfaceLayout->addWidget(trackInfo,2);
+
+  auto *controlsPanel=new QWidget(miniSurface);
+  auto *controlsLayout=new QVBoxLayout(controlsPanel);
+  controlsLayout->setContentsMargins(0,0,0,0);
+  controlsLayout->setSpacing(3);
+  auto *transportButtonsWidget=new QWidget(controlsPanel);
+  auto *transportButtonsLayout=new QHBoxLayout(transportButtonsWidget);
+  transportButtonsLayout->setContentsMargins(0,0,0,0);
+  transportButtonsLayout->setSpacing(5);
+  auto makeTransportButton=[this,transportButtonsWidget,transportButtonsLayout](QStyle::StandardPixmap pixmap,const QString &tooltip,const QString &objectName){
+    auto *button=new QToolButton(transportButtonsWidget);
+    button->setObjectName(objectName);
+    button->setIcon(style()->standardIcon(pixmap));
+    button->setIconSize(QSize(19,19));
+    button->setToolTip(tooltip);
+    button->setAccessibleName(tooltip);
+    button->setAutoRaise(true);
+    button->setFocusPolicy(Qt::StrongFocus);
+    transportButtonsLayout->addWidget(button);
+    return button;
+  };
+  auto *barPrevious=makeTransportButton(QStyle::SP_MediaSkipBackward,tr("Previous"),QStringLiteral("miniTransportButton"));
+  auto *barBack10=makeTransportButton(QStyle::SP_MediaSeekBackward,tr("Back 10 seconds"),QStringLiteral("miniTransportButton"));
+  m_bottomPlayButton=makeTransportButton(QStyle::SP_MediaPlay,tr("Play / Pause"),QStringLiteral("miniPlayButton"));
+  auto *barForward10=makeTransportButton(QStyle::SP_MediaSeekForward,tr("Forward 10 seconds"),QStringLiteral("miniTransportButton"));
+  auto *barNext=makeTransportButton(QStyle::SP_MediaSkipForward,tr("Next"),QStringLiteral("miniTransportButton"));
+  auto *moreButton=makeTransportButton(QStyle::SP_TitleBarMenuButton,tr("More playback controls"),QStringLiteral("miniMoreButton"));
+  controlsLayout->addWidget(transportButtonsWidget,0,Qt::AlignHCenter);
+  auto *seekRow=new QHBoxLayout;
+  seekRow->setContentsMargins(0,0,0,0);
+  seekRow->setSpacing(8);
+  m_bottomSeek=new WaveSeekSlider(Qt::Horizontal,controlsPanel);
+  m_bottomSeek->setObjectName(QStringLiteral("miniSeekSlider"));
+  m_bottomSeek->setMotionMode(QSettings().value(QStringLiteral("appearance/motion"),QStringLiteral("full")).toString());
+  m_bottomSeek->setRange(0,1000);
+  seekRow->addWidget(m_bottomSeek,1);
+  m_bottomTime=new QLabel(QStringLiteral("00:00 / 00:00"),controlsPanel);
+  m_bottomTime->setObjectName(QStringLiteral("miniTimeLabel"));
+  m_bottomTime->setMinimumWidth(82);
+  seekRow->addWidget(m_bottomTime);
+  controlsLayout->addLayout(seekRow);
+  miniSurfaceLayout->addWidget(controlsPanel,5);
+
+  auto *volumePanel=new QWidget(miniSurface);
+  auto *volumeLayout=new QHBoxLayout(volumePanel);
+  volumeLayout->setContentsMargins(0,0,0,0);
+  volumeLayout->setSpacing(7);
+  auto *muteButton=new QToolButton(volumePanel);
+  muteButton->setObjectName(QStringLiteral("miniTransportButton"));
+  muteButton->setIcon(style()->standardIcon(QStyle::SP_MediaVolume));
+  muteButton->setToolTip(tr("Mute / Unmute"));
+  muteButton->setAccessibleName(tr("Mute / Unmute"));
+  muteButton->setAutoRaise(true);
+  volumeLayout->addWidget(muteButton);
+  auto *barVolume=new QSlider(Qt::Horizontal,volumePanel);
+  barVolume->setObjectName(QStringLiteral("miniVolumeSlider"));
+  barVolume->setRange(0,100);
+  barVolume->setValue(m_currentVolume);
+  barVolume->setMinimumWidth(72);
+  barVolume->setMaximumWidth(112);
+  volumeLayout->addWidget(barVolume,1);
+  miniSurfaceLayout->addWidget(volumePanel,2);
+  m_volumeSliders.append(barVolume);
+  setMasterVolume(barVolume->value());
+
+  auto *moreMenu=new QMenu(moreButton);
+  moreButton->setMenu(moreMenu);
+  moreButton->setPopupMode(QToolButton::InstantPopup);
+  auto *favouriteAction=moreMenu->addAction(tr("Favourite"));
+  favouriteAction->setCheckable(true);
+  favouriteAction->setEnabled(false);
+  connect(moreMenu,&QMenu::aboutToShow,this,[this,favouriteAction]{
+    const bool hasMedia=!m_currentMediaLocation.isEmpty();
+    favouriteAction->setEnabled(hasMedia);
+    const QSignalBlocker blocker(favouriteAction);
+    favouriteAction->setChecked(hasMedia&&m_library.isFavourite(m_currentMediaLocation));
+  });
+  connect(favouriteAction,&QAction::triggered,this,[this,favouriteAction]{
+    if(m_currentMediaLocation.isEmpty())return;
+    const bool added=m_library.toggleFavourite(m_currentMediaLocation);
+    {const QSignalBlocker blocker(favouriteAction);favouriteAction->setChecked(added);}
+    if(m_favouriteButton)m_favouriteButton->setText(added?tr("★ Favourited"):tr("☆ Favourite"));
+    for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();
+  });
+  auto *shuffleAction=moreMenu->addAction(tr("Shuffle"));
+  shuffleAction->setCheckable(true);
+  shuffleAction->setChecked(m_shufflePlaylist);
+  connect(shuffleAction,&QAction::toggled,this,[this](bool enabled){m_shufflePlaylist=enabled;QSettings().setValue(QStringLiteral("playlist/shuffle"),enabled);});
+  auto *repeatAction=moreMenu->addAction(tr("Repeat playlist"));
+  repeatAction->setCheckable(true);
+  repeatAction->setChecked(m_repeatPlaylist);
+  connect(repeatAction,&QAction::toggled,this,[this](bool enabled){m_repeatPlaylist=enabled;QSettings().setValue(QStringLiteral("playlist/repeat"),enabled);});
+  moreMenu->addSeparator();
+  auto *equalizerAction=moreMenu->addAction(tr("Equalizer"));
+  connect(equalizerAction,&QAction::triggered,this,[this]{openEqualizer();});
+  auto *queueAction=moreMenu->addAction(tr("Show queue"));
+  connect(queueAction,&QAction::triggered,this,[this]{if(m_playlistDock){m_playlistDock->show();m_playlistDock->raise();}});
+  auto *stopAction=moreMenu->addAction(tr("Stop playback"));
+  connect(stopAction,&QAction::triggered,this,[this]{m_reconnectSuppressed=true;if(m_reconnectTimer)m_reconnectTimer->stop();m_reconnectAttempts=3;m_media->stop();if(m_eqTestSignalActive)cleanupEqualizerTestSignal(500);});
+
+  auto *transportAction=new QWidgetAction(transport);
+  transportAction->setDefaultWidget(miniSurface);
+  transport->addAction(transportAction);
+  auto seekBy=[this](qint64 delta){if(!m_media)return;const qint64 duration=m_media->duration();const qint64 target=qMax<qint64>(0,m_media->currentTime()+delta);m_media->seek(duration>0?qMin(duration,target):target);};
+  connect(barPrevious,&QToolButton::clicked,this,&MainWindow::playPreviousPlaylistItem);
+  connect(barBack10,&QToolButton::clicked,this,[seekBy]{seekBy(-10000);});
+  connect(m_bottomPlayButton,&QToolButton::clicked,this,[this]{if(m_media->isPlaying())m_media->pause();else m_media->play();});
+  connect(barForward10,&QToolButton::clicked,this,[seekBy]{seekBy(10000);});
+  connect(barNext,&QToolButton::clicked,this,&MainWindow::playNextPlaylistItem);
+  connect(muteButton,&QToolButton::clicked,this,[this]{setMasterVolume(m_currentVolume>0?0:m_lastNonZeroVolume);});
+  connect(barVolume,&QSlider::valueChanged,this,&MainWindow::setMasterVolume);
+  connect(m_bottomSeek,&QSlider::sliderPressed,this,[this]{m_bottomSeeking=true;});
+  connect(m_bottomSeek,&QSlider::sliderReleased,this,[this]{if(m_media->duration()>0)m_media->seek(m_media->duration()*m_bottomSeek->value()/1000);m_bottomSeeking=false;});
+  m_fullscreenControls.append(transport);
+  transport->setMouseTracking(true);
+  transport->installEventFilter(this);
+  for(QWidget *child:transport->findChildren<QWidget*>()){child->setMouseTracking(true);child->installEventFilter(this);}
+auto *navigationDock=new QDockWidget(tr("Infinity Player"),this);
+  m_navigationDock=navigationDock;
+  navigationDock->setObjectName(QStringLiteral("navigationDock"));
+  navigationDock->setAllowedAreas(Qt::LeftDockWidgetArea);
+  navigationDock->setFeatures(QDockWidget::NoDockWidgetFeatures);
+  navigationDock->setMinimumWidth(245);
+  navigationDock->setMaximumWidth(280);
+  auto *hiddenDockTitle=new QWidget(navigationDock);
+  hiddenDockTitle->setFixedHeight(0);
+  navigationDock->setTitleBarWidget(hiddenDockTitle);
+
+  auto *navigationPanel=new QWidget(navigationDock);
+  navigationPanel->setObjectName(QStringLiteral("navigationPanel"));
+  auto *navigationPanelLayout=new QVBoxLayout(navigationPanel);
+  navigationPanelLayout->setContentsMargins(4,4,4,4);
+  navigationPanelLayout->setSpacing(10);
+  auto *navigationCard=new QFrame(navigationPanel);
+  navigationCard->setObjectName(QStringLiteral("sidebarNavigationCard"));
+  auto *navigationCardLayout=new QVBoxLayout(navigationCard);
+  navigationCardLayout->setContentsMargins(14,14,14,12);
+  navigationCardLayout->setSpacing(8);
+  auto *brandRow=new QHBoxLayout;
+  brandRow->setContentsMargins(2,2,2,8);
+  brandRow->setSpacing(9);
+  auto *sidebarLogo=new QLabel(navigationCard);
+  sidebarLogo->setPixmap(QIcon(QStringLiteral(":/icons/infinity-player-logo.svg")).pixmap(30,30));
+  brandRow->addWidget(sidebarLogo);
+  auto *sidebarBrandText=new QVBoxLayout;
+  sidebarBrandText->setContentsMargins(0,0,0,0);
+  sidebarBrandText->setSpacing(0);
+  auto *sidebarBrand=new QLabel(tr("Infinity Player"),navigationCard);
+  sidebarBrand->setObjectName(QStringLiteral("sidebarBrand"));
+  sidebarBrandText->addWidget(sidebarBrand);
+  auto *sidebarVersion=new QLabel(tr("v1.0"),navigationCard);
+  sidebarVersion->setObjectName(QStringLiteral("sidebarVersion"));
+  sidebarBrandText->addWidget(sidebarVersion);
+  brandRow->addLayout(sidebarBrandText,1);
+  navigationCardLayout->addLayout(brandRow);
+
+  auto *navigation=new QListWidget(navigationCard);
+  m_navigation=navigation;
+  navigation->setObjectName(QStringLiteral("sidebarNavigation"));
+  navigation->setFrameShape(QFrame::NoFrame);
+  navigation->setSelectionMode(QAbstractItemView::SingleSelection);
+  navigation->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  navigation->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+  navigation->addItem(tr("Home"));
+  navigation->addItem(tr("Search"));
+  navigation->addItem(tr("Audio"));
+  navigation->addItem(tr("Video"));
+  navigation->addItem(tr("Playlists"));
+  navigation->addItem(tr("Now Playing"));
+  navigation->addItem(tr("Library"));
+  navigation->addItem(tr("History"));
+  navigation->addItem(tr("Favourites"));
+  navigation->addItem(tr("Equalizer"));
+  navigation->addItem(tr("Settings"));
+  navigation->addItem(tr("Music Settings"));
+  navigation->addItem(tr("IPTV"));
+  navigation->addItem(tr("Online Video"));
+  const QStyle::StandardPixmap navIcons[]={QStyle::SP_DirHomeIcon,QStyle::SP_FileDialogContentsView,QStyle::SP_MediaVolume,QStyle::SP_FileIcon,QStyle::SP_DirIcon,QStyle::SP_MediaPlay,QStyle::SP_DirOpenIcon,QStyle::SP_DialogApplyButton,QStyle::SP_DialogYesButton,QStyle::SP_MediaVolume,QStyle::SP_FileDialogDetailedView,QStyle::SP_MediaVolume,QStyle::SP_DirOpenIcon,QStyle::SP_MediaPlay};
+  for(int index=0;index<navigation->count();++index){
+    navigation->item(index)->setIcon(style()->standardIcon(navIcons[index]));
+    navigation->item(index)->setSizeHint(QSize(0,39));
+  }
+  navigationCardLayout->addWidget(navigation,1);
+  navigationPanelLayout->addWidget(navigationCard,3);
+
+  auto *libraryCard=new QFrame(navigationPanel);
+  libraryCard->setObjectName(QStringLiteral("sidebarLibraryCard"));
+  auto *libraryCardLayout=new QVBoxLayout(libraryCard);
+  libraryCardLayout->setContentsMargins(14,12,14,12);
+  libraryCardLayout->setSpacing(8);
+  auto *libraryHeading=new QLabel(tr("Your Library"),libraryCard);
+  libraryHeading->setObjectName(QStringLiteral("sidebarLibraryHeading"));
+  libraryCardLayout->addWidget(libraryHeading);
+  auto *libraryFilters=new QHBoxLayout;
+  libraryFilters->setContentsMargins(0,0,0,0);
+  libraryFilters->setSpacing(7);
+  auto *audioFilter=new QPushButton(tr("Audio"),libraryCard);
+  auto *videoFilter=new QPushButton(tr("Video"),libraryCard);
+  for(QPushButton *filter:{audioFilter,videoFilter}){
+    filter->setObjectName(QStringLiteral("sidebarLibraryFilter"));
+    filter->setCheckable(true);
+    filter->setMinimumHeight(29);
+  }
+  auto *libraryFilterGroup=new QButtonGroup(libraryCard);
+  libraryFilterGroup->setExclusive(true);
+  libraryFilterGroup->addButton(audioFilter);
+  libraryFilterGroup->addButton(videoFilter);
+  audioFilter->setChecked(true);
+  libraryFilters->addWidget(audioFilter);
+  libraryFilters->addWidget(videoFilter);
+  libraryCardLayout->addLayout(libraryFilters);
+  auto *sidebarLibraryItems=new QListWidget(libraryCard);
+  sidebarLibraryItems->setObjectName(QStringLiteral("sidebarLibraryItems"));
+  sidebarLibraryItems->setFrameShape(QFrame::NoFrame);
+  sidebarLibraryItems->setIconSize(QSize(34,34));
+  sidebarLibraryItems->setSelectionMode(QAbstractItemView::SingleSelection);
+  sidebarLibraryItems->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  sidebarLibraryItems->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+  libraryCardLayout->addWidget(sidebarLibraryItems,1);
+  auto *sidebarNewPlaylist=new QPushButton(tr("＋ New playlist"),libraryCard);
+  sidebarNewPlaylist->setObjectName(QStringLiteral("sidebarNewPlaylist"));
+  sidebarNewPlaylist->setMinimumHeight(38);
+  libraryCardLayout->addWidget(sidebarNewPlaylist);
+  navigationPanelLayout->addWidget(libraryCard,2);
+  navigationDock->setWidget(navigationPanel);
+  addDockWidget(Qt::LeftDockWidgetArea,navigationDock);
+
+  auto refreshSidebarLibrary=[this,sidebarLibraryItems,audioFilter,videoFilter]{
+    sidebarLibraryItems->clear();
+    const QString type=videoFilter->isChecked()?QStringLiteral("video"):QStringLiteral("audio");
+    int added=0;
+    const QStringList files=m_library.libraryItems();
+    for(auto it=files.crbegin();it!=files.crend()&&added<120;++it){
+      const QString &path=*it;
+      if(!MediaLibraryQuery::matchesMediaType(path,type))continue;
+      const QString title=QFileInfo(path).completeBaseName().isEmpty()?QFileInfo(path).fileName():QFileInfo(path).completeBaseName();
+      QIcon artwork=localMediaArtworkIcon(path,QSize(34,34));
+      if(artwork.isNull())artwork=style()->standardIcon(videoFilter->isChecked()?QStyle::SP_FileIcon:QStyle::SP_MediaVolume);
+      auto *item=new QListWidgetItem(artwork,title,sidebarLibraryItems);
+      item->setToolTip(path);
+      item->setData(Qt::UserRole,path);
+      ++added;
+    }
+  };
+  connect(audioFilter,&QPushButton::toggled,this,[refreshSidebarLibrary](bool checked){if(checked)refreshSidebarLibrary();});
+  connect(videoFilter,&QPushButton::toggled,this,[refreshSidebarLibrary](bool checked){if(checked)refreshSidebarLibrary();});
+  connect(sidebarLibraryItems,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){if(item)openFile(item->data(Qt::UserRole).toString());});
+  connect(sidebarNewPlaylist,&QPushButton::clicked,this,&MainWindow::createNamedPlaylist);
+  refreshSidebarLibrary();
+  m_pageRefreshers.append(refreshSidebarLibrary);
+
+  const int pageMap[]={1,2,3,4,5,0,6,7,8,9,10,10,11,12};for(int i=0;i<navigation->count();++i)navigation->item(i)->setData(Qt::UserRole,pageMap[i]);connect(navigation,&QListWidget::currentRowChanged,this,[this,navigation,settingsTabs](int row){if(row<0||!navigation->item(row))return;const int page=navigation->item(row)->data(Qt::UserRole).toInt();m_pages->setCurrentIndex(page);if(page==10)settingsTabs->setCurrentIndex(row==11?1:0);const QString motion=QSettings().value(QStringLiteral("appearance/motion"),QStringLiteral("full")).toString();
     if(page==0||motion==QStringLiteral("off")){if(m_pageAnimations.contains(page))m_pageAnimations.value(page)->stop();if(m_pageOpacityEffects.contains(page))m_pageOpacityEffects.value(page)->setOpacity(1.0);}
     else{
      if(!m_pageOpacityEffects.contains(page)){
@@ -1542,6 +1897,37 @@ void MainWindow::applyNativeTheme(){
  }else m_pages->setStyleSheet(QString());
  const QString style=QStringLiteral(
   "QMainWindow{background:%1;color:%2;}"
+   "QWidget#appShell{background:transparent;}"
+   "QWidget#globalTopbar{background:transparent;border:0;}"
+   "QLineEdit#globalMasterSearch{background:%5;border:1px solid %4;border-radius:23px;padding:10px 18px;min-height:22px;font-size:14px;}"
+   "QToolButton#globalThemeToggle{background:%3;border:1px solid %4;border-radius:22px;color:%2;font-size:21px;font-weight:800;}"
+   "QToolButton#globalThemeToggle:hover{background:%6;border-color:%7;}"
+   "QDockWidget#navigationDock{background:transparent;border:0;}"
+   "QDockWidget#navigationDock::title{height:0;padding:0;margin:0;border:0;}"
+   "QFrame#sidebarNavigationCard,QFrame#sidebarLibraryCard{background:%3;border:1px solid %4;border-radius:22px;}"
+   "QLabel#sidebarBrand{font-size:18px;font-weight:900;letter-spacing:-0.3px;}"
+   "QLabel#sidebarVersion{color:palette(mid);font-size:10px;font-weight:700;}"
+   "QLabel#sidebarLibraryHeading{font-size:15px;font-weight:800;padding:0 3px;}"
+   "QListWidget#sidebarNavigation,QListWidget#sidebarLibraryItems{background:transparent;border:0;padding:2px;outline:0;}"
+   "QListWidget#sidebarNavigation::item{padding:10px 11px;border-radius:13px;font-weight:650;min-height:20px;}"
+   "QListWidget#sidebarNavigation::item:selected{background:%7;color:#10131a;font-weight:850;}"
+   "QListWidget#sidebarNavigation::item:hover{background:%6;}"
+   "QPushButton#sidebarLibraryFilter{background:%5;border:1px solid %4;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:750;}"
+   "QPushButton#sidebarLibraryFilter:checked{background:%7;color:#10131a;border-color:%7;}"
+   "QListWidget#sidebarLibraryItems::item{padding:6px;border-radius:11px;min-height:34px;}"
+   "QListWidget#sidebarLibraryItems::item:hover{background:%6;}"
+   "QListWidget#sidebarLibraryItems::item:selected{background:%7;color:#10131a;}"
+   "QPushButton#sidebarNewPlaylist{background:%7;color:#10131a;border:0;border-radius:999px;padding:8px 14px;font-weight:850;}"
+   "QWidget#miniPlayerSurface{background:%3;border:1px solid %4;border-radius:24px;}"
+   "QLabel#miniArtwork{background:%5;border:1px solid %4;border-radius:14px;font-size:21px;font-weight:900;}"
+   "QLabel#miniTrackTitle{font-size:14px;font-weight:850;}"
+   "QLabel#miniTrackSubtitle,QLabel#miniTimeLabel{color:palette(mid);font-size:11px;font-weight:650;}"
+   "QToolButton#miniTransportButton{background:transparent;border:0;border-radius:18px;padding:7px;}"
+   "QToolButton#miniTransportButton:hover{background:%6;}"
+   "QToolButton#miniPlayButton{background:%7;color:#10131a;border:0;border-radius:22px;padding:7px;}"
+   "QToolButton#miniMoreButton{background:%5;border:1px solid %4;border-radius:15px;padding:7px;}"
+   "QSlider#miniVolumeSlider::groove:horizontal{height:4px;background:%4;border-radius:2px;}"
+   "QSlider#miniVolumeSlider::handle:horizontal{background:%7;width:12px;margin:-5px 0;border-radius:6px;}"
   "QWidget{color:%2;font-family:\"Figtree\",\"Segoe UI\";background:transparent;}"
   "QWidget#videoViewport{background:#05060a;border:1px solid %4;border-radius:22px;}QWidget#videoSurface{background:#05060a;border:0;border-radius:0;}"
   "QLabel#brand{color:%7;font-size:21px;font-weight:900;letter-spacing:1px;padding:3px 8px;}"
@@ -1607,7 +1993,8 @@ void MainWindow::applyNativeTheme(){
   "QLabel#homeStat{background:%3;border:1px solid %4;border-radius:14px;padding:10px 14px;font-size:13px;font-weight:850;}"
   "QPushButton#homeContinue{background:%3;border:1px solid %7;border-radius:18px;padding:13px 18px;text-align:left;font-weight:800;}"
   "QPushButton#homeContinue:hover{background:%6;}"
-  "QListWidget#homeSavedPlaylists,QListWidget#homeRecentlyPlayed,QListWidget#homeRecentlyAdded,QListWidget#homePlaylistCards,QListWidget#homeImportedFolders{background:%5;border:1px solid %4;border-radius:16px;padding:6px;}"
+  "QListWidget#homeSavedPlaylists,QListWidget#homePlaylistCards,QListWidget#homeImportedFolders{background:%5;border:1px solid %4;border-radius:16px;padding:6px;}"
+   "QListWidget#homeRecentlyPlayed,QListWidget#homeRecentlyAdded{background:transparent;border:0;padding:0;}"
   "QListWidget#homeSavedPlaylists::item{background:%3;border:1px solid %4;border-radius:15px;padding:7px 12px;margin:2px;min-height:30px;font-weight:750;}"
   "QListWidget#homeSavedPlaylists::item:hover{background:%6;border-color:%7;}"
   "QListWidget#homeRecentlyAdded::item,QListWidget#homePlaylistCards::item,QListWidget#homeImportedFolders::item{padding:8px;border-radius:13px;}"
@@ -2433,7 +2820,7 @@ void MainWindow::loadLyricsFile(const QString &path){
 }
 void MainWindow::loadNowPlayingMetadata(const QString &location){
  m_lyricsLines.clear();if(m_lyricsLabel)m_lyricsLabel->setText(tr("Lyrics will appear here when a matching .lrc file is found."));
- if(m_artworkLabel){m_artworkLabel->setPixmap(QPixmap());m_artworkLabel->setText(tr("Artwork"));}
+ if(m_artworkLabel){m_artworkLabel->setPixmap(QPixmap());m_artworkLabel->setText(tr("Artwork"));}if(m_bottomArtwork){m_bottomArtwork->setPixmap(QPixmap());m_bottomArtwork->setText(QStringLiteral("♫"));}
  const QFileInfo mediaInfo(location);if(!mediaInfo.exists()||!mediaInfo.isFile())return;
  const QString directory=mediaInfo.absolutePath(),base=mediaInfo.completeBaseName();
  QStringList artworkCandidates{directory+QLatin1Char('/')+base+QStringLiteral(".jpg"),directory+QLatin1Char('/')+base+QStringLiteral(".jpeg"),directory+QLatin1Char('/')+base+QStringLiteral(".png"),directory+QLatin1Char('/')+base+QStringLiteral(".webp"),directory+QStringLiteral("/cover.jpg"),directory+QStringLiteral("/cover.jpeg"),directory+QStringLiteral("/cover.png"),directory+QStringLiteral("/cover.webp"),directory+QStringLiteral("/folder.jpg"),directory+QStringLiteral("/folder.jpeg"),directory+QStringLiteral("/folder.png"),directory+QStringLiteral("/folder.webp"),directory+QStringLiteral("/front.jpg"),directory+QStringLiteral("/front.jpeg"),directory+QStringLiteral("/front.png"),directory+QStringLiteral("/front.webp")};
@@ -2444,7 +2831,7 @@ void MainWindow::loadNowPlayingMetadata(const QString &location){
   QFile imageFile(candidate);
   if(!imageFile.open(QIODevice::ReadOnly))continue;
   const QIcon icon=boundedImageIcon(&imageFile,m_artworkLabel?m_artworkLabel->size():QSize(88,88));
-  if(!icon.isNull()&&m_artworkLabel){m_artworkLabel->setPixmap(icon.pixmap(m_artworkLabel->size()));sidecarArtworkLoaded=true;break;}
+  if(!icon.isNull()&&m_artworkLabel){m_artworkLabel->setPixmap(icon.pixmap(m_artworkLabel->size()));if(m_bottomArtwork)m_bottomArtwork->setPixmap(icon.pixmap(m_bottomArtwork->size()));sidecarArtworkLoaded=true;break;}
  }
  if(!sidecarArtworkLoaded){
   loadEmbeddedArtwork(location,3);
@@ -2779,7 +3166,7 @@ void MainWindow::refreshTrackMenus(){
  m_subtitleTracks->setToolTip(subtitles.isEmpty()?tr("No embedded subtitles are available. Use Load subtitle to open an external subtitle file."):tr("Select an embedded subtitle track, or choose Off."));
  if(m_onlineCcButton){const QUrl current(m_currentMediaLocation);const QString host=current.host().toLower();const QString scheme=current.scheme().toLower();const bool youtube=host==QStringLiteral("youtu.be")||host==QStringLiteral("youtube.com")||host.endsWith(QStringLiteral(".youtube.com"))||host==QStringLiteral("youtube-nocookie.com")||host.endsWith(QStringLiteral(".youtube-nocookie.com"));const bool onlineStream=scheme==QStringLiteral("http")||scheme==QStringLiteral("https");m_onlineCcButton->setEnabled(youtube||(onlineStream&&!subtitles.isEmpty()));const QSignalBlocker ccBlocker(m_onlineCcButton);m_onlineCcButton->setChecked(youtube?m_youtubeCaptionsEnabled:(onlineStream&&selectedSubtitle>=0));}
 }
-void MainWindow::refreshPlaybackUi(){const qint64 len=m_media->duration(),pos=m_media->currentTime();if(m_reconnectAttempts>0&&m_media->isPlaying()&&pos>=3000){m_reconnectAttempts=0;if(m_reconnectTimer)m_reconnectTimer->stop();}if(m_pendingResumeSeek&&m_currentMediaLocation==m_pendingResumeLocation&&len>0){const qint64 target=qBound<qint64>(0,m_pendingResumePositionMs,qMax<qint64>(0,len-5000));if(target>=5000)m_media->seek(target);m_pendingResumeSeek=false;m_pendingResumeLocation.clear();m_pendingResumePositionMs=0;}savePlaybackResume(false);if(!m_userSeeking&&len>0)m_seek->setValue(static_cast<int>(pos*1000/len));if(!m_bottomSeeking&&len>0&&m_bottomSeek)m_bottomSeek->setValue(static_cast<int>(pos*1000/len));const QString time=timeText(pos)+QStringLiteral(" / ")+timeText(len);m_timeLabel->setText(time);if(m_bottomTime)m_bottomTime->setText(time);}
+void MainWindow::refreshPlaybackUi(){if(m_bottomPlayButton)m_bottomPlayButton->setIcon(style()->standardIcon(m_media->isPlaying()?QStyle::SP_MediaPause:QStyle::SP_MediaPlay));const qint64 len=m_media->duration(),pos=m_media->currentTime();if(m_reconnectAttempts>0&&m_media->isPlaying()&&pos>=3000){m_reconnectAttempts=0;if(m_reconnectTimer)m_reconnectTimer->stop();}if(m_pendingResumeSeek&&m_currentMediaLocation==m_pendingResumeLocation&&len>0){const qint64 target=qBound<qint64>(0,m_pendingResumePositionMs,qMax<qint64>(0,len-5000));if(target>=5000)m_media->seek(target);m_pendingResumeSeek=false;m_pendingResumeLocation.clear();m_pendingResumePositionMs=0;}savePlaybackResume(false);if(!m_userSeeking&&len>0)m_seek->setValue(static_cast<int>(pos*1000/len));if(!m_bottomSeeking&&len>0&&m_bottomSeek)m_bottomSeek->setValue(static_cast<int>(pos*1000/len));const QString time=timeText(pos)+QStringLiteral(" / ")+timeText(len);m_timeLabel->setText(time);if(m_bottomTime)m_bottomTime->setText(time);}
 void MainWindow::resizeEvent(QResizeEvent *e){
  QMainWindow::resizeEvent(e);
  const int contentWidth=m_pages?m_pages->width():width();
