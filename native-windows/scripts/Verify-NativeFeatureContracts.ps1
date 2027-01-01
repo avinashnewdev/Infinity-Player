@@ -396,6 +396,8 @@ $checks = @(
 
   @{ Name="Online artwork selects a title-and-artist-matching iTunes result and rejects credentialed or nonstandard-port CDN URLs"; Pattern='(?s)limit.*5.*expectedTitle.*expectedArtist.*trackName.*artistName.*titleMatches.*artistMatches.*imageUrl\.userInfo\(\).*imageUrl\.port\(\).*imageUrl\.fragment\(\)'; Text=$main }
 
+  @{ Name="Enabling online album artwork during playback schedules lookup for the current missing-cover track"; Pattern='(?s)onlineArtworkBox.*toggled,this,\[this\].*if\(enabled.*m_currentMediaLocation.*QTimer::singleShot\(3800.*lookupOnlineAlbumArtwork\(location\)'; Text=$main }
+
 )
 $failed = @()
 foreach ($check in $checks) {
