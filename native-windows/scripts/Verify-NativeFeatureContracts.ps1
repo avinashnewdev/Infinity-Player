@@ -350,7 +350,7 @@ $checks = @(
   @{ Name="Mini player exposes previous next and ten-second seek"; Pattern='auto \*previous=.*auto \*next='; Text=$main },
   @{ Name="Mini player volume stays synchronized and is unregistered on close"; Pattern='(?s)m_volumeSliders\.append\(miniVolume\).*m_volumeSliders\.removeAll\(miniVolume\)'; Text=$main },
   @{ Name="Native desktop shell places pages beside a profile-scoped Recent Played rail"; Pattern='(?s)contentRowLayout->addWidget\(m_pages,1\);.*contentRowLayout->addWidget\(wideRecentRail\);\s*wideRecentRail->setVisible\(width\(\)>=1280\);.*m_pageRefreshers\.append\(refreshWideRecent\)'; Text=$main },
-  @{ Name="Native Recent Played rail lists profile history and supports clearing it"; Pattern='(?s)refreshWideRecent=.*m_library\.historyItems\(\).*m_library\.clearHistory\(\).*m_pageRefreshers\.append\(refreshWideRecent\)'; Text=$main },
+  @{ Name="Native Recent Played rail lists profile history and supports clearing it"; Pattern='(?s)refreshWideRecent=.*m_library\.historyItems\(\).*m_pageRefreshers\.append\(refreshWideRecent\).*m_library\.clearHistory\(\)'; Text=$main },
   @{ Name="Native bottom mini-player is placed below main content and the wide Recent Played rail"; Pattern='(?s)appShellLayout->addWidget\(contentRow,1\);.*auto \*transport=new QToolBar\(tr\("Playback"\),appShell\);.*appShellLayout->addWidget\(transport\)'; Text=$main },
   @{ Name="Native bottom mini-player is not registered as a full-window QMainWindow toolbar"; Pattern='(?s)(?!.*addToolBar\(Qt::BottomToolBarArea,transport\)).*appShellLayout->addWidget\(transport\)'; Text=$main },
   @{ Name="Native Recent Played rail follows the 1280-pixel wide desktop breakpoint"; Pattern='(?s)rightRail->setVisible\(width\(\)>=1280\)'; Text=$main },
