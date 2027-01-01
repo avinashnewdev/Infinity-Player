@@ -1511,17 +1511,113 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
     if(auto *searchInput=searchPage->findChild<QLineEdit*>(QStringLiteral("pageSearch")))searchInput->setText(text);
   });
   connect(globalMasterSearch,&QLineEdit::returnPressed,this,[this]{if(m_navigation)m_navigation->setCurrentRow(1);});
+  auto *contentRow=new QWidget(appShell);
+  contentRow->setObjectName(QStringLiteral("mainContentRow"));
+  auto *contentRowLayout=new QHBoxLayout(contentRow);
+  contentRowLayout->setContentsMargins(0,0,0,0);
+  contentRowLayout->setSpacing(12);
+  contentRowLayout->addWidget(m_pages,1);
+
+  auto *wideRecentRail=new QWidget(contentRow);
+  wideRecentRail->setObjectName(QStringLiteral("wideRecentRail"));
+  wideRecentRail->setMinimumWidth(280);
+  wideRecentRail->setMaximumWidth(300);
+  wideRecentRail->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Expanding);
+  auto *wideRecentLayout=new QVBoxLayout(wideRecentRail);
+  wideRecentLayout->setContentsMargins(0,0,0,0);
+  wideRecentLayout->setSpacing(12);
+
+  auto *wideRecentCard=new QFrame(wideRecentRail);
+  wideRecentCard->setObjectName(QStringLiteral("wideRecentCard"));
+  auto *wideRecentCardLayout=new QVBoxLayout(wideRecentCard);
+  wideRecentCardLayout->setContentsMargins(12,12,12,12);
+  wideRecentCardLayout->setSpacing(9);
+  auto *wideRecentHeader=new QHBoxLayout;
+  wideRecentHeader->setContentsMargins(2,0,2,0);
+  auto *wideRecentTitle=new QLabel(tr("Recent Played"),wideRecentCard);
+  wideRecentTitle->setObjectName(QStringLiteral("wideRecentTitle"));
+  auto *wideRecentClear=new QPushButton(tr("Clear"),wideRecentCard);
+  wideRecentClear->setObjectName(QStringLiteral("wideRecentClear"));
+  wideRecentHeader->addWidget(wideRecentTitle);
+  wideRecentHeader->addStretch();
+  wideRecentHeader->addWidget(wideRecentClear);
+  wideRecentCardLayout->addLayout(wideRecentHeader);
+  auto *rightRecent=new QListWidget(wideRecentCard);
+  rightRecent->setObjectName(QStringLiteral("wideRecentList"));
+  rightRecent->setFrameShape(QFrame::NoFrame);
+  rightRecent->setIconSize(QSize(44,44));
+  rightRecent->setWordWrap(true);
+  rightRecent->setSelectionMode(QAbstractItemView::SingleSelection);
+  rightRecent->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+  rightRecent->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  rightRecent->setMinimumHeight(0);
+  wideRecentCardLayout->addWidget(rightRecent,1);
+  wideRecentLayout->addWidget(wideRecentCard,1);
+
+  auto *wideNativeInfoCard=new QFrame(wideRecentRail);
+  wideNativeInfoCard->setObjectName(QStringLiteral("wideNativeInfoCard"));
+  auto *wideNativeInfoLayout=new QVBoxLayout(wideNativeInfoCard);
+  wideNativeInfoLayout->setContentsMargins(16,16,16,16);
+  wideNativeInfoLayout->setSpacing(6);
+  auto *wideNativeInfoTitle=new QLabel(tr("Infinity Player"),wideNativeInfoCard);
+  wideNativeInfoTitle->setObjectName(QStringLiteral("wideNativeInfoTitle"));
+  auto *wideNativeInfoText=new QLabel(tr("Native Windows edition\\nYour library, playlists and playback history stay in your local profile."),wideNativeInfoCard);
+  wideNativeInfoText->setObjectName(QStringLiteral("wideNativeInfoText"));
+  wideNativeInfoText->setWordWrap(true);
+  wideNativeInfoLayout->addWidget(wideNativeInfoTitle);
+  wideNativeInfoLayout->addWidget(wideNativeInfoText);
+  wideRecentLayout->addWidget(wideNativeInfoCard,0);
+
+  contentRowLayout->addWidget(wideRecentRail);
+  wideRecentRail->setVisible(width()>=1280);
+  auto refreshWideRecent=[this,rightRecent]{
+    rightRecent->clear();
+    const QStringList history=m_library.historyItems();
+    for(int index=0;index<history.size()&&rightRecent->count()<24;++index){
+      const QString path=history.at(index);
+      const QUrl mediaUrl(path);
+      const QString displayPath=mediaUrl.isLocalFile()?mediaUrl.toLocalFile():mediaUrl.path();
+      const QFileInfo info(displayPath.isEmpty()?path:displayPath);
+      QString title=info.completeBaseName();
+      if(title.isEmpty())title=info.fileName();
+      if(title.isEmpty())title=path;
+      QString subtitle=info.dir().dirName();
+      if(subtitle.isEmpty())subtitle=mediaUrl.host();
+      if(!subtitle.isEmpty())title+=QStringLiteral("\\n")+subtitle;
+      auto *item=new QListWidgetItem(title,rightRecent);
+      item->setToolTip(path);
+      item->setData(Qt::UserRole,path);
+      item->setSizeHint(QSize(0,58));
+      const QIcon artwork=localMediaArtworkIcon(path,QSize(44,44));
+      item->setIcon(artwork.isNull()?style()->standardIcon(QStyle::SP_FileIcon):artwork);
+    }
+    if(rightRecent->count()==0){
+      auto *empty=new QListWidgetItem(tr("No recent playback"),rightRecent);
+      empty->setFlags(Qt::NoItemFlags);
+    }
+  };
+  refreshWideRecent();
+  m_pageRefreshers.append(refreshWideRecent);
+  connect(rightRecent,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item){
+    if(item&&item->flags()!=Qt::NoItemFlags)openFile(item->data(Qt::UserRole).toString());
+  });
+  connect(wideRecentClear,&QPushButton::clicked,this,[this]{
+    m_library.clearHistory();
+    for(const auto &refresh:m_pageRefreshers)if(refresh)refresh();
+  });
+
   appShellLayout->addWidget(globalTopbar);
-  appShellLayout->addWidget(m_pages,1);
+  appShellLayout->addWidget(contentRow,1);
   setCentralWidget(appShell);
- auto *transport=new QToolBar(tr("Playback"),this);
+ auto *transport=new QToolBar(tr("Playback"),appShell);
   transport->setObjectName(QStringLiteral("transportBar"));
   transport->setMovable(false);
   transport->setFloatable(false);
   transport->setContentsMargins(0,0,0,0);
   transport->setMinimumHeight(76);
   transport->setMaximumHeight(86);
-  addToolBar(Qt::BottomToolBarArea,transport);
+  transport->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
+  appShellLayout->addWidget(transport);
 
   auto *miniSurface=new QWidget(transport);
   miniSurface->setObjectName(QStringLiteral("miniPlayerSurface"));
@@ -1905,6 +2001,15 @@ void MainWindow::applyNativeTheme(){
    "QDockWidget#navigationDock{background:transparent;border:0;}"
    "QDockWidget#navigationDock::title{height:0;padding:0;margin:0;border:0;}"
    "QFrame#sidebarNavigationCard,QFrame#sidebarLibraryCard{background:%3;border:1px solid %4;border-radius:22px;}"
+   "QFrame#wideRecentCard{background:%3;border:1px solid %4;border-radius:22px;}"
+   "QLabel#wideRecentTitle{font-size:15px;font-weight:850;}"
+   "QPushButton#wideRecentClear{background:transparent;border:0;color:%7;padding:4px 7px;font-size:12px;font-weight:750;}"
+   "QListWidget#wideRecentList{background:transparent;border:0;padding:2px;}"
+   "QListWidget#wideRecentList::item{padding:7px;border-radius:13px;min-height:48px;}"
+   "QListWidget#wideRecentList::item:hover{background:%6;}"
+   "QFrame#wideNativeInfoCard{background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 %3,stop:1 %5);border:1px solid %4;border-radius:22px;}"
+   "QLabel#wideNativeInfoTitle{font-size:15px;font-weight:850;}"
+   "QLabel#wideNativeInfoText{color:palette(mid);font-size:12px;}"
    "QLabel#sidebarBrand{font-size:18px;font-weight:900;letter-spacing:-0.3px;}"
    "QLabel#sidebarVersion{color:palette(mid);font-size:10px;font-weight:700;}"
    "QLabel#sidebarLibraryHeading{font-size:15px;font-weight:800;padding:0 3px;}"
@@ -3170,6 +3275,8 @@ void MainWindow::refreshTrackMenus(){
 void MainWindow::refreshPlaybackUi(){if(m_bottomPlayButton)m_bottomPlayButton->setIcon(style()->standardIcon(m_media->isPlaying()?QStyle::SP_MediaPause:QStyle::SP_MediaPlay));const qint64 len=m_media->duration(),pos=m_media->currentTime();if(m_reconnectAttempts>0&&m_media->isPlaying()&&pos>=3000){m_reconnectAttempts=0;if(m_reconnectTimer)m_reconnectTimer->stop();}if(m_pendingResumeSeek&&m_currentMediaLocation==m_pendingResumeLocation&&len>0){const qint64 target=qBound<qint64>(0,m_pendingResumePositionMs,qMax<qint64>(0,len-5000));if(target>=5000)m_media->seek(target);m_pendingResumeSeek=false;m_pendingResumeLocation.clear();m_pendingResumePositionMs=0;}savePlaybackResume(false);if(!m_userSeeking&&len>0)m_seek->setValue(static_cast<int>(pos*1000/len));if(!m_bottomSeeking&&len>0&&m_bottomSeek)m_bottomSeek->setValue(static_cast<int>(pos*1000/len));const QString time=timeText(pos)+QStringLiteral(" / ")+timeText(len);m_timeLabel->setText(time);if(m_bottomTime)m_bottomTime->setText(time);}
 void MainWindow::resizeEvent(QResizeEvent *e){
  QMainWindow::resizeEvent(e);
+ if(auto *rightRail=findChild<QWidget*>(QStringLiteral("wideRecentRail")))
+  rightRail->setVisible(width()>=1280);
  const int contentWidth=m_pages?m_pages->width():width();
  const bool compact=contentWidth<1120;
  if(auto *featureLayout=findChild<QBoxLayout*>(QStringLiteral("homeFeatureLayout")))
