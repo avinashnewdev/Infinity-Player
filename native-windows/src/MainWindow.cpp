@@ -635,7 +635,7 @@ protected:
    filled.lineTo(area.left(),baseline+2.0);
    filled.closeSubpath();
 
-   QLinearGradient lineGradient(area.left(),mid,area.right(),mid);
+   QLinearGradient lineGradient(area.left(),area.center().y(),area.right(),area.center().y());
    lineGradient.setColorAt(0.0,QColor(QStringLiteral("#6D28D9")));
    lineGradient.setColorAt(0.28,QColor(QStringLiteral("#EC4899")));
    lineGradient.setColorAt(0.55,QColor(QStringLiteral("#F97316")));
