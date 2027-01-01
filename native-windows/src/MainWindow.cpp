@@ -2422,7 +2422,7 @@ void MainWindow::loadNowPlayingMetadata(const QString &location){
  if(m_artworkLabel){m_artworkLabel->setPixmap(QPixmap());m_artworkLabel->setText(tr("Artwork"));}
  const QFileInfo mediaInfo(location);if(!mediaInfo.exists()||!mediaInfo.isFile())return;
  const QString directory=mediaInfo.absolutePath(),base=mediaInfo.completeBaseName();
- QStringList artworkCandidates{directory+QLatin1Char('/')+base+QStringLiteral(".jpg"),directory+QLatin1Char('/')+base+QStringLiteral(".png"),directory+QLatin1Char('/')+base+QStringLiteral(".jpeg"),directory+QStringLiteral("/cover.jpg"),directory+QStringLiteral("/folder.jpg"),directory+QStringLiteral("/front.jpg")};
+ QStringList artworkCandidates{directory+QLatin1Char('/')+base+QStringLiteral(".jpg"),directory+QLatin1Char('/')+base+QStringLiteral(".jpeg"),directory+QLatin1Char('/')+base+QStringLiteral(".png"),directory+QLatin1Char('/')+base+QStringLiteral(".webp"),directory+QStringLiteral("/cover.jpg"),directory+QStringLiteral("/cover.jpeg"),directory+QStringLiteral("/cover.png"),directory+QStringLiteral("/cover.webp"),directory+QStringLiteral("/folder.jpg"),directory+QStringLiteral("/folder.jpeg"),directory+QStringLiteral("/folder.png"),directory+QStringLiteral("/folder.webp"),directory+QStringLiteral("/front.jpg"),directory+QStringLiteral("/front.jpeg"),directory+QStringLiteral("/front.png"),directory+QStringLiteral("/front.webp")};
  bool sidecarArtworkLoaded=false;
  for(const QString &candidate:artworkCandidates){
   QFileInfo info(candidate);
