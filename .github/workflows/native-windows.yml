@@ -123,14 +123,24 @@ jobs:
         shell: pwsh
         run: |
           $exe = "native-windows/build/Release/InfinityPlayer.exe"
-          & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations --compiler-runtime $exe
-          if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
+          $applicationDirectory = Split-Path $exe
           $qtPlugins = Join-Path $env:QT_ROOT_DIR "plugins"
-          $destinationPlugins = "native-windows/build/Release/plugins"
-          if (!(Test-Path (Join-Path $qtPlugins "platforms/qwindows.dll"))) { throw "Qt Windows platform plugin is missing." }
+          $destinationPlugins = Join-Path $applicationDirectory "plugins"
+          if (!(Test-Path (Join-Path $qtPlugins "platforms/qwindows.dll"))) { throw "Qt Windows platform plugin is missing from the selected Qt installation." }
+          $legacyQtPluginDirectories = @("generic", "iconengines", "imageformats", "multimedia", "networkinformation", "platforms", "styles", "tls")
+          foreach ($pluginDirectory in $legacyQtPluginDirectories) {
+            $legacyPath = Join-Path $applicationDirectory $pluginDirectory
+            if (Test-Path -LiteralPath $legacyPath -PathType Container) {
+              Remove-Item -LiteralPath $legacyPath -Recurse -Force
+            }
+          }
+          if (Test-Path -LiteralPath $destinationPlugins -PathType Container) {
+            Remove-Item -LiteralPath $destinationPlugins -Recurse -Force
+          }
           New-Item -ItemType Directory -Force -Path $destinationPlugins | Out-Null
-          Get-ChildItem -LiteralPath $qtPlugins -Force | Copy-Item -Destination $destinationPlugins -Recurse -Force
-          if (!(Test-Path (Join-Path $destinationPlugins "platforms/qwindows.dll"))) { throw "Qt platform plugin was not staged into the application package." }
+          & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations --compiler-runtime --plugindir $destinationPlugins $exe
+          if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
+          if (!(Test-Path (Join-Path $destinationPlugins "platforms/qwindows.dll"))) { throw "Qt platform plugin was not staged into the application plugins directory." }
           Write-Host "Verified Qt platform plugin staging: $destinationPlugins/platforms/qwindows.dll"
           $multimediaPluginDirectory = Join-Path $destinationPlugins "multimedia"
           $multimediaPluginCount = @(Get-ChildItem -LiteralPath $multimediaPluginDirectory -Filter *.dll -File -ErrorAction SilentlyContinue).Count
