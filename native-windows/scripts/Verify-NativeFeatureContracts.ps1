@@ -153,7 +153,7 @@ $checks = @(
   @{ Name="Dedicated Favourites page"; Pattern='makeMediaListPage\(tr\("Favourites"\)'; Text=$main },
   @{ Name="Library list favourite action"; Pattern='Add / remove Favourite'; Text=$main },
   @{ Name="Library list remove action"; Pattern='(?s)removeSelected.*removeFromHistory.*removeFavourite'; Text=$main },
-  @{ Name="History and Favourites navigation entries"; Pattern='navigation->addItem\(tr\("History"\)\).*navigation->addItem\(tr\("Favourites"\)\)'; Text=$main },
+  @{ Name="History and Favourites navigation entries"; Pattern='(?s)navigation->addItem\(tr\("History"\)\).*navigation->addItem\(tr\("Favourites"\)\)'; Text=$main },
   @{ Name="Video zoom uses 0.1x steps"; Pattern='setSingleStep\(10\)'; Text=$main },
   @{ Name="Video zoom preference persistence"; Pattern='video/zoom'; Text=$main },
   @{ Name="Aspect ratio preference persistence"; Pattern='video/aspectRatio'; Text=$main },
