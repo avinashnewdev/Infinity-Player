@@ -15,7 +15,7 @@ Observed successful job steps:
 - CMake configure and Release build.
 - CTest: **14/14 passed, 0 failed**; total test time 4.21 seconds.
 - CodeQL C++ security-extended analysis and SARIF findings review completed successfully.
-- Native feature contracts: **all 361 named checks passed** in CI #968 (346 baseline checks plus 15 follow-up checks, including artwork matching/sidecar/response validation and the spectrum-gradient compile regression).
+- Native feature contracts: **all 361 named checks passed** in CI #975 (346 baseline checks plus 15 follow-up checks, including artwork matching/sidecar/response validation and the spectrum-gradient compile regression).
 - Windows GUI subsystem verification.
 - HLS, alternate audio, HEVC Main/Main10 and local MP3/FLAC/WAV/MP4-H.264-AAC VLC smoke tests passed.
 - Candidate VLC staging: 140 DLLs during smoke (138 production candidates + 2 CI-only fixtures); CI-only outputs were removed before packaging.
@@ -59,11 +59,11 @@ The source review compared the native implementation inventory and feature contr
 - `MediaController.cpp`: libVLC decoded PCM callbacks call DSP then `NativeAudioOutput::writeFloatSamples`; Qt output format remains stable after callback registration; fallback VLC equalizer remains separately labelled.
 - `AudioPcmRingBuffer.h`: bounded, mutex-protected sequential ring; overflow retains latest PCM and short reads return only queued bytes.
 - Tests: `AudioDspProcessorTests` now also checks stereo-balance centre identity, left/right extremes, clamping, mono passthrough and the logarithmic 64-bin 1.25 kHz mapping; `AudioPcmRingBufferTests` covers ordered partial reads/overflow/drain.
-- Automated evidence: the extended `AudioDspProcessorTests` and `AudioPcmRingBufferTests` passed in CTest **14/14** in CI #968. This verifies DSP calculations and ring-buffer logic, not audible output or physical device routing on the target PC.
+- Automated evidence: the extended `AudioDspProcessorTests` and `AudioPcmRingBufferTests` passed in CTest **14/14** in CI #975. This verifies DSP calculations and ring-buffer logic, not audible output or physical device routing on the target PC.
 
 The 17-area source audit identified no safe code rewrite for most screen areas without pixel/interaction evidence; the Music Settings online artwork lookup is now implemented behind an opt-in setting; transitions/PiP remain deliberately unadvertised because the current native architecture cannot guarantee them. All 17 parity statuses remain Partial pending target-machine comparison.
 
-The PR #66 QPainter analyzer uses the HTML canvas's bottom waveform baseline, 76% plot-height response, multi-stop tinted fill, 4 px gradient stroke and 0.92 line opacity. These remain source-level comparisons, not captured pixel-diff results. The consolidated latest head passed Release build, CTest, CodeQL, all 361 contracts and the hosted playback/package smoke tests in CI #968. Pixel comparison and physical Windows 11 acceptance remain outstanding.
+The PR #66 QPainter analyzer uses the HTML canvas's bottom waveform baseline, 76% plot-height response, multi-stop tinted fill, 4 px gradient stroke and 0.92 line opacity. These remain source-level comparisons, not captured pixel-diff results. The consolidated latest head passed Release build, CTest, CodeQL, all 361 contracts and the hosted playback/package smoke tests in CI #975. Pixel comparison and physical Windows 11 acceptance remain outstanding.
 
 ### Lyrics and LRCLIB
 
