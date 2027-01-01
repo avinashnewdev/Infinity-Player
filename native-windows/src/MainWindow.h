@@ -12,7 +12,7 @@
 #include "MediaTagReader.h"
 #include <functional>
 #include "LibraryStore.h"
-class QLabel; class QWidget; class QDialog; class QCheckBox; class QResizeEvent; class QCloseEvent; class QSlider; class QComboBox; class QTimer; class QListWidget; class QDockWidget; class QEvent;
+class QLabel; class QWidget; class QDialog; class QCheckBox; class QToolButton; class QResizeEvent; class QCloseEvent; class QSlider; class QComboBox; class QTimer; class QListWidget; class QDockWidget; class QEvent;
 class AuroraBackdrop;
 class SpectrumAnalyzerWidget;
 class MediaController; class QStackedWidget; class QNetworkAccessManager; class QPushButton; class QProcess; class WaveSeekSlider; class QGraphicsOpacityEffect; class QPropertyAnimation;

@@ -2962,6 +2962,7 @@ void MainWindow::lookupOnlineAlbumArtwork(const QString &location){
    const QIcon icon=boundedImageIcon(&buffer,m_artworkLabel->size());
    if(!icon.isNull()&&m_currentMediaLocation==location){
     m_artworkLabel->setPixmap(icon.pixmap(m_artworkLabel->size()));
+    if(m_bottomArtwork)m_bottomArtwork->setPixmap(icon.pixmap(m_bottomArtwork->size()));
     m_artworkLabel->setToolTip(tr("Album artwork supplied by the iTunes catalog."));
    }
   });
@@ -2989,7 +2990,7 @@ void MainWindow::loadEmbeddedArtwork(const QString &location,int attemptsRemaini
     QFile imageFile(localPath);
     if(imageFile.open(QIODevice::ReadOnly)){
      const QIcon icon=boundedImageIcon(&imageFile,m_artworkLabel->size());
-     if(!icon.isNull()&&m_currentMediaLocation==location)m_artworkLabel->setPixmap(icon.pixmap(m_artworkLabel->size()));
+     if(!icon.isNull()&&m_currentMediaLocation==location){m_artworkLabel->setPixmap(icon.pixmap(m_artworkLabel->size()));if(m_bottomArtwork)m_bottomArtwork->setPixmap(icon.pixmap(m_bottomArtwork->size()));}
     }
    }
   }
