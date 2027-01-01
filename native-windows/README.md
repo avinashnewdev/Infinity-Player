@@ -23,7 +23,7 @@ Run from the repository root in PowerShell 7 (pwsh):
 - Native Qt window and libVLC video output surface; no embedded browser runtime.
 - Local media picker and network URL input; play, pause, stop, seek, volume and playback speed.
 - Audio, video and subtitle track selection; external subtitle loading.
-- Native 10-band audio equalizer with persistent band/enable settings, seven built-in presets, persistent preamp and up to 32 saved custom EQ presets (including preamp values).
+- Native 20-band decoded-PCM DSP equalizer (20 Hz–20 kHz) with a 4096-sample / 20-band live FFT analyzer when Qt Multimedia output initializes; the explicitly labelled 10-band libVLC equalizer remains as a fallback. Presets, per-band gains and preamp persist, including up to 32 saved custom EQ presets (with preamp values).
 - Video zoom in 0.1x steps, aspect-ratio presets and crop-geometry presets; zoom, aspect ratio and crop selection persist across restarts.
 - Separate Settings → Video Decoder tab with independent H.264/AVC and H.265/HEVC Auto or Software-only preferences. libVLC 3 exposes one shared `hw-dec` hardware-decoding switch, so a Software-only selection for either codec conservatively applies to both; Automatic lets supported GPU paths run and falls back when unsupported. Saved preferences initialize the libVLC instance at launch; restart Infinity Player after changing them to guarantee the new global policy. Hardware capability is codec/profile/GPU specific, and NVIDIA GT 710 (GK208/Kepler) requires software HEVC decoding.
 - VLC audio spectrum visualizer toggle (runtime/plugin validation on target hardware remains pending).
