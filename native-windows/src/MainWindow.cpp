@@ -2553,6 +2553,9 @@ void MainWindow::lookupOnlineAlbumArtwork(const QString &location){
    const QString finalHost=finalUrl.host().toLower();
    const bool trustedImage=finalUrl.scheme()==QStringLiteral("https")
        &&(finalHost==QStringLiteral("mzstatic.com")||finalHost.endsWith(QStringLiteral(".mzstatic.com")))
+       &&finalUrl.userInfo().isEmpty()
+       &&(finalUrl.port()==-1||finalUrl.port()==443)
+       &&finalUrl.fragment().isEmpty()
        &&imageReply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl().isEmpty();
    const QByteArray bytes=imageReply->read(2*1024*1024+1);
    imageReply->deleteLater();
