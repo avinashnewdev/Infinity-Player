@@ -94,6 +94,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\native-windows\scripts\Inv
 
 To record a specific installed or portable executable and final installer, pass `-PlayerPath "C:\\path\\InfinityPlayer.exe" -InstallerPath "C:\\path\\InfinityPlayerSetup.exe"` (each path is optional). The script inventories OS build, GPU, audio endpoints and Bluetooth devices, then records 39 named interactive pass/fail/skip checks covering Home/artwork, folders, search/playlists, local audio/EQ, IPTV/HLS, XMLTV/EPG, YouTube sync/CC, lyrics, video controls, HEVC decoder, Bluetooth/USB, profiles, privacy, diagnostics, installer, portable package and Authenticode signing. The report includes player EXE and installer version, SHA-256, Authenticode status and signer subject; a successful HEVC check also captures the GPU/driver/codec/decoder path. It writes a JSON report to Documents. Review the report before sharing; device names and the selected player path are included, while hardware instance IDs are omitted and URLs/common token-like values in failure notes are redacted.
 
+### Capture and compare original/native UI screenshots
+
+For each of the 17 UI areas, save matching PNG screenshots from the original HTML reference and the native app at the same display resolution, DPI, viewport size, scroll position and UI state. Keep the same relative filenames in both folders. Include separate variants for compact layouts and hover states, for example `Home/default.png`, `Home/compact.png`, `Home/hover.png`, `Settings/General.png`, `Settings/Profile.png`, `IPTV/Channels.png`, `IPTV/EPG.png` and `Player/MiniPlayer.png`.
+
+Run the pixel comparison helper:
+
+```powershell
+pwsh -NoProfile -File .\native-windows\scripts\Compare-NativeUiParityScreenshots.ps1 `
+  -ReferenceDirectory .\parity\reference `
+  -NativeDirectory .\parity\native `
+  -OutputDirectory .\parity\report
+```
+
+It requires same-named PNG pairs with identical dimensions, writes JSON/CSV metrics and per-image difference maps, and reports changed-pixel percentage plus mean absolute RGB error. It does not capture screenshots or automatically align different window sizes; capture both applications consistently first. Pixel differences include font antialiasing and theme/rendering variations, so inspect the diff images and perform human review before changing the UI. No screenshot pair or visual acceptance result is included in CI #975.
+
 The Qt/C++ player implementation and automated build/test pipeline are in place, but the native UI parity matrix and real Windows 11 acceptance still contain open checks. Do not describe the player as release-ready until those checks and the separate licensing clearance are complete.
 
 ## UI parity and acceptance tracking
