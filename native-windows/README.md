@@ -121,11 +121,11 @@ The original Infinity Player project code remains proprietary. See [../LICENSE](
 - Native responsive layouts now reflow the Home feature cards and Audio/Video artwork grids on resize; Master Search filter chips remain horizontally reachable at narrow widths.
 - IPTV includes a searchable channel browser linked to the shared playback queue and a separate XMLTV guide card. Online Video exposes YouTube playlist import, and synchronized lyrics emphasise the current cue separately from the next cue.
 
-## Native 20-band audio engine (PR #64 merged; PR #66 feature branch validated by CI #968)
+## Native 20-band audio engine (PR #64 and PR #66 merged into native-windows)
 
 PR #64 is merged into `native-windows` as `f7116a1b7c05bf8486e438fe4cb49f55182fd5f0`. Its baseline CI #948 passed the Qt/MSVC Release build, CTest 14/14, CodeQL, 346 source-feature contracts, synthetic HLS/HEVC tests, installer install/launch/uninstall and portable ZIP launch smoke tests.
 
-PR #66 adds persistent stereo balance to the native PCM path and separates the twenty EQ controls from a 64-bin logarithmic FFT feed rendered as a smooth gradient waveform. It also adds the opt-in iTunes missing-art fallback and matching/safe-response checks. Native Windows CI #968 passed on PR #66 head `6ed88de45a269badb3eafd76c0dde77c86a047a2`: Qt/MSVC Release build, CTest 14/14, CodeQL, all 361 feature contracts, synthetic HLS/HEVC/VLC playback tests, YouTube probe, dependency inventory, installer build/install/launch/uninstall and portable extraction/launch. PR #66 is still open against `native-windows`; signing and public binary upload were skipped, and physical Windows 11 acceptance plus legal release clearance remain open.
+PR #66 added persistent stereo balance to the native PCM path and separated the twenty EQ controls from a 64-bin logarithmic FFT feed rendered as a smooth gradient waveform. It also added the opt-in iTunes missing-art fallback and matching/safe-response checks. Native Windows CI #968 passed on PR #66 head `6ed88de45a269badb3eafd76c0dde77c86a047a2`: Qt/MSVC Release build, CTest 14/14, CodeQL, all 361 feature contracts, synthetic HLS/HEVC/VLC playback tests, YouTube probe, dependency inventory, installer build/install/launch/uninstall and portable extraction/launch. PR #66 was merged into `native-windows` as `4876911e6288ea6c4a824d502c8e27ef08b6b895`. Signing and public binary upload were skipped, and physical Windows 11 acceptance plus legal release clearance remain open.
 
 If Qt audio output cannot initialize, the player explicitly falls back to the ten actual libVLC bands; the stereo-balance control is disabled on that fallback. Physical Windows 11 testing must still verify Bluetooth/USB routing, latency, audio sync, live spectrum response and visual match with the original HTML.
 ## VLC plugin staging candidate
@@ -137,7 +137,7 @@ Qt deployment keeps its own `plugins/` directory. VLC modules are isolated under
 
 ### Current audit and release state
 
-- PR #65 is merged into `native-windows` as `aa88cafd986949330eae3d41e55b684e52820e23`; the complete audit/SBOM draft set is also merged into `feature/native-stereo-balance`.
+- PR #65 is merged into `native-windows` as `aa88cafd986949330eae3d41e55b684e52820e23`; its audit/SBOM draft set is included in the PR #66 merge.
 - The engineering audit covers all 17 source-level UI areas. Visual pixel parity and physical Windows 11 acceptance remain open.
-- Current feature branch carries 361 named source-feature contracts and 39 Windows 11 acceptance checks. The full PR #66 feature branch passed Native Windows CI #968: Qt/MSVC Release build, CTest 14/14, CodeQL, all 361 contracts, synthetic playback smoke tests, dependency audit, installer and portable launch smoke tests. Manual Windows 11 acceptance and legal release gates remain open.
+- The `native-windows` branch now carries 361 named source-feature contracts and a 39-case Windows 11 acceptance harness. PR #66 passed CI #968: Qt/MSVC Release build, CTest 14/14, CodeQL, all 361 contracts, synthetic playback smoke tests, dependency audit, installer and portable launch smoke tests. Manual Windows 11 acceptance and legal release gates remain open.
 - Release status remains BLOCKED. The SBOM and per-DLL license map are drafts, not legal clearance or final package hash reconciliation.
