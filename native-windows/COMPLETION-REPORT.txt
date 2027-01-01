@@ -24,7 +24,7 @@ COMPLETED AND VERIFIED
 - HEVC Main and Main10 10-bit software-decoding smoke tests passed.
 - Local MP3, FLAC, WAV and MP4/H.264/AAC playback smoke tests passed.
 - Best-effort YouTube resolver extraction smoke test passed; real DASH audio/video sync and caption timing remain unverified.
-- Native dependency audit generated artifact #18328160627 (42,763 bytes; SHA-256 a295298361548386ea4460c58ff48aef8f172c0a3bb032ca9bfbf32549e1489d; expires 2027-01-14).
+- Native dependency/licensing audit artifact #18388257960 generated in CI #968 (45,256 bytes; archive SHA-256 66977a0abc2113c0d55a053ac2db3b581bfe4d49ea88a07e6b832afa75bad678; expires 2027-01-15). It includes the package manifest and VLC PE dependency map.
 - Engineering inventory: 230 package-manifest files, 138 production VLC plugin candidates, four root runtime DLL candidates, 140 VLC plugin/core modules, 620 direct imports, 0 unresolved direct imports and 0 delay-load imports.
 - Installer build, silent installation, GUI launch and uninstall smoke tests passed.
 - Portable ZIP build, extraction and GUI launch smoke tests passed.
@@ -49,7 +49,7 @@ REMAINING REAL-WINDOWS ACCEPTANCE
 
 REMAINING IMPLEMENTATION WORK
 - PR #64 has added the native 20-band PCM DSP and 4096-sample FFT path; CI #948 passed. The follow-up branch separates the 20 EQ controls from a 64-bin logarithmic FFT display.
-- The follow-up branch adds native stereo balance and smooth waveform rendering, but these changes remain unmerged and unvalidated by Windows CI.
+- PR #66 adds native stereo balance and smooth waveform rendering; its full Qt/MSVC Release build, CTest 14/14, CodeQL and all 361 source contracts passed in CI #968. PR #66 is still unmerged; physical Windows 11 audio/visual acceptance remains pending.
 - Overlapping crossfade, guaranteed gapless transitions and OS-integrated PiP remain unavailable in the current architecture.
 
 SECURITY, LICENSING AND RELEASE BLOCKERS
@@ -62,10 +62,10 @@ SECURITY, LICENSING AND RELEASE BLOCKERS
 - Keep ALLOW_NATIVE_TEST_ARTIFACTS disabled until all clearance gates are complete.
 
 CI EVIDENCE
-- Run #932 passed: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52957495709
+- Run #968 passed: https://github.com/avinashnewdev/Infinity-Player/actions/runs/53106244709
 - PR #60: https://github.com/avinashnewdev/Infinity-Player/pull/60
 - PR #63: https://github.com/avinashnewdev/Infinity-Player/pull/63
-- Dependency audit artifact ID: 18328160627
+- Latest dependency/licensing audit artifact ID: 18388257960
 
 OWNER ACTIONS
 - Run the 39-case Windows 11 acceptance harness:
