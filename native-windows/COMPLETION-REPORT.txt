@@ -9,23 +9,23 @@ COMPLETED AND VERIFIED
 - PR #63 documentation-only .txt path-ignore CI fix merged to native-windows as 54de392d69b314d8229f34a597423c2aea377367.
 - PR #64 20-band DSP/FFT follow-up merged to native-windows as f7116a1b7c05bf8486e438fe4cb49f55182fd5f0.
 - Original main branch remains untouched.
-- Latest merge-triggered CI #932 passed: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52957495709
+- Historical merge-triggered baseline CI #932 passed on the earlier integration head: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52957495709. The later and more complete PR #66 feature validation is CI #968.
 - Qt/MSVC Release build passed.
-- Native CTest suite passed 12/12 (0 failed).
-- CodeQL C++ analysis and findings review passed with 0 findings and 0 high/critical findings.
+- Historical CI #932 baseline passed 12/12 CTest targets; the PR #66 feature head later passed the expanded 14/14 CTest suite in CI #968.
+- CodeQL C++ analysis and findings review completed successfully in CI #968; the workflow's high/critical severity gate passed.
 - All 361 native source-feature contract assertions passed in PR #66 CI #968 (346 baseline + 15 follow-up checks, including online artwork validation and the spectrum-gradient compile regression).
-- Native CTest suite passed 14/14 in CI #947, including AudioDspProcessorTests and AudioPcmRingBufferTests.
+- Native CTest suite passed 14/14 in CI #968 (5.28 seconds), including AudioDspProcessorTests and AudioPcmRingBufferTests.
 - Qt Multimedia QAudioSink PCM path, bounded PCM ring buffer, twenty actual peaking EQ filters and 4096-sample FFT spectrum widget are merged; ten-band libVLC fallback remains explicit when Qt audio output cannot initialize.
-- CI #947 passed Release build, CodeQL, native feature contracts, synthetic HLS/HEVC and local playback smokes, dependency audit, installer build/install/launch/uninstall and portable ZIP extraction/launch.
+- Latest feature CI #968 passed the Release build, CodeQL, all 361 source contracts, synthetic HLS/HEVC and local playback smokes, dependency audit, installer build/install/launch/uninstall and portable ZIP extraction/launch.
 - Post-merge CI #948 passed on merge commit f7116a1b7c05bf8486e438fe4cb49f55182fd5f0: https://github.com/avinashnewdev/Infinity-Player/actions/runs/53077654462
 - Follow-up UI consistency fix commit `a9e6629ef3959013aef41c1efc24a97112942d31` synchronizes the Spectrum Visualizer checkbox on the Equalizer page with the Settings checkbox using a shared handler.
-- A new source-feature contract verifies both visualizer controls stay synchronized, increasing the static contract suite from 326 to 327 checks. Follow-up CI run #935 (`52959991891`) is validating that fix; Release compilation is in progress with no failed steps reported yet.
+- Later additions raised the current suite to 361 named source-feature contracts; all 361 passed in CI #968.
 - Synthetic HLS/AAC and alternate-audio HLS playback passed.
 - HEVC Main and Main10 10-bit software-decoding smoke tests passed.
 - Local MP3, FLAC, WAV and MP4/H.264/AAC playback smoke tests passed.
 - Best-effort YouTube resolver extraction smoke test passed; real DASH audio/video sync and caption timing remain unverified.
 - Native dependency/licensing audit artifact #18388257960 generated in CI #968 (45,256 bytes; archive SHA-256 66977a0abc2113c0d55a053ac2db3b581bfe4d49ea88a07e6b832afa75bad678; expires 2027-01-15). It includes the package manifest and VLC PE dependency map.
-- Engineering inventory: 230 package-manifest files, 138 production VLC plugin candidates, four root runtime DLL candidates, 140 VLC plugin/core modules, 620 direct imports, 0 unresolved direct imports and 0 delay-load imports.
+- Latest CI #968 engineering inventory: 242 package-manifest files, 138 production VLC plugin candidates, four root runtime DLL candidates, 140 VLC plugin/core modules, 620 direct imports, 0 unresolved direct imports and 0 delay-load imports.
 - Installer build, silent installation, GUI launch and uninstall smoke tests passed.
 - Portable ZIP build, extraction and GUI launch smoke tests passed.
 - Qt plugins and VLC plugins are staged in separate directories; CI-only dummy output plugins are removed before package creation.
