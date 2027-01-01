@@ -69,7 +69,7 @@ Native Windows CI [run #975](https://github.com/avinashnewdev/Infinity-Player/ac
 
 These are engineering inventory and static-import results from the reduced candidate. They do not prove that every runtime-loaded dependency is present, that every plugin has compatible redistribution terms, or that patent rights are cleared. Runtime LoadLibrary/COM dependencies and exact plugin source revisions still require review. The historical 360-plugin full-runtime inventory in Section 2A is retained for comparison only and must not be presented as the current staged candidate.
 
-PR #63's path-filter fix and its baseline CI #932 remain historical references. CI #968 is the latest reduced-candidate evidence for this follow-up branch; it does not replace per-plugin legal review or physical target-machine acceptance.
+PR #63's path-filter fix and its baseline CI #932 remain historical references. CI #975 is the latest reduced-candidate evidence for this follow-up branch; it does not replace per-plugin legal review or physical target-machine acceptance.
 
 ## 3. Non-negotiable release blockers
 
@@ -87,7 +87,7 @@ PR #63's path-filter fix and its baseline CI #932 remain historical references. 
 - The historical all-VLC-plugins baseline is NOT approved for public binary redistribution. The reduced candidate is also NOT legally cleared until every retained plugin, its linked/runtime dependencies and all GPL/LGPL/source/notices obligations have been reviewed.
 - ALLOW_NATIVE_TEST_ARTIFACTS must remain disabled for public distribution; test artifacts must not be described as cleared releases.
 - Code signing is a separate trust/integrity control. It does not cure any copyright, copyleft, source-offer or patent issue.
-- The current release gate remains BLOCKED. The latest reduced-candidate evidence is CI #968 and audit artifact #18388257960 (Section 2B); Run #762 remains the historical full-runtime pre-allowlist baseline. Per-plugin source/licence/dependency mapping, exact installer/portable package hash reconciliation, Qt/libVLC/FFmpeg/yt-dlp/MSVC obligations and territory-specific patent clearance remain outstanding.
+- The current release gate remains BLOCKED. The latest reduced-candidate evidence is CI #975 and audit artifact #18390007893 (Section 2B); Run #762 remains the historical full-runtime pre-allowlist baseline. Per-plugin source/licence/dependency mapping, exact installer/portable package hash reconciliation, Qt/libVLC/FFmpeg/yt-dlp/MSVC obligations and territory-specific patent clearance remain outstanding.
 
 ## 5. Primary upstream references
 
@@ -108,6 +108,6 @@ The root-runtime candidate also removes the legacy `axvlc.dll` ActiveX/COM wrapp
 
 ## 6. Follow-up PCM UI branch — dependency impact and release gate
 
-PR #66 merged the `feature/native-stereo-balance` follow-up into `native-windows` as `4876911e6288ea6c4a824d502c8e27ef08b6b895`. It adds stereo-balance DSP, a 64-bin logarithmic FFT presentation and QPainter waveform rendering. CI #968 passed its Release build, CTest 14/14, CodeQL and all 361 source contracts. The source changes add no new third-party runtime, SDK, codec, Qt module or VLC plugin; the audio runtime still relies on the Qt Multimedia QAudioSink / libVLC path introduced in PR #64.
+PR #66 merged the `feature/native-stereo-balance` follow-up into `native-windows` as `4876911e6288ea6c4a824d502c8e27ef08b6b895`. It adds stereo-balance DSP, a 64-bin logarithmic FFT presentation and QPainter waveform rendering. CI #975 passed its Release build, CTest 14/14, CodeQL with 0 findings and all 361 source contracts. The source changes add no new third-party runtime, SDK, codec, Qt module or VLC plugin; the audio runtime still relies on the Qt Multimedia QAudioSink / libVLC path introduced in PR #64.
 
-CI #968 regenerated the package dependency manifest and VLC PE import map for its candidate build and uploaded artifact #18388257960. This is not yet the final signed installer/portable release. Reconcile every staged DLL/hash/version in the final signed package against the SPDX SBOM and VLC per-DLL mapping after the legal allowlist is approved. The SBOM and DLL map remain drafts and cannot be used as a final legal sign-off.
+CI #975 regenerated the package dependency manifest and VLC PE import map for its candidate build and uploaded artifact #18390007893. This is not yet the final signed installer/portable release. Reconcile every staged DLL/hash/version in the final signed package against the SPDX SBOM and VLC per-DLL mapping after the legal allowlist is approved. The SBOM and DLL map remain drafts and cannot be used as a final legal sign-off.
