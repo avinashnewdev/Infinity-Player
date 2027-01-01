@@ -239,7 +239,7 @@ bool MediaController::loadExternalSubtitle(const QString &path){if(!m_player)ret
 void MediaController::setPlaybackRate(float rate){if(m_player)libvlc_media_player_set_rate(m_player,rate);}
 void MediaController::setVisualizerEnabled(bool enabled){
  m_visualizerEnabled=enabled;
- if(!enabled)emit spectrumFrameReady(QVector<float>(20,0.0f));
+ if(!enabled)emit spectrumFrameReady(QVector<float>(static_cast<qsizetype>(AudioDspProcessor::SpectrumCount),0.0f));
 }
 void MediaController::setStereoBalance(float balance){
  if(!std::isfinite(balance))return;

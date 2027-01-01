@@ -581,15 +581,15 @@ private:
 
 class SpectrumAnalyzerWidget final : public QWidget {
 public:
- explicit SpectrumAnalyzerWidget(QWidget *parent=nullptr):QWidget(parent),m_levels(20,0.0f){
+ explicit SpectrumAnalyzerWidget(QWidget *parent=nullptr):QWidget(parent),m_levels(static_cast<qsizetype>(AudioDspProcessor::SpectrumCount),0.0f){
   setObjectName(QStringLiteral("liveFftSpectrum"));
   setMinimumHeight(108);
   setMaximumHeight(150);
   setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
-  setToolTip(tr("Live 20-band FFT waveform from decoded audio"));
+  setToolTip(tr("Live 64-bin FFT waveform from decoded audio"));
  }
  void setLevels(const QVector<float> &levels){
-  if(levels.size()!=20)return;
+  if(levels.size()!=static_cast<qsizetype>(AudioDspProcessor::SpectrumCount))return;
   m_levels=levels;
   update();
  }
@@ -663,7 +663,7 @@ protected:
   painter.setPen(palette().color(QPalette::Mid));
   QFont labelFont=font();labelFont.setPointSizeF(qMax(7.0,labelFont.pointSizeF()-2.0));painter.setFont(labelFont);
   painter.drawText(area.adjusted(8,2,-8,-2),Qt::AlignLeft|Qt::AlignTop,
-                   !m_nativeFft?tr("VLC VISUALIZER · NEXT TRACK"):live?tr("LIVE FFT · 20 BANDS"):tr("FFT SPECTRUM OFF"));
+                   !m_nativeFft?tr("VLC VISUALIZER · NEXT TRACK"):live?tr("LIVE FFT · 64 BINS"):tr("FFT SPECTRUM OFF"));
  }
 private:
  QVector<float> m_levels;

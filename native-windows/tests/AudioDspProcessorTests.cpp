@@ -26,7 +26,8 @@ int main() {
     constexpr int channels = 2;
     constexpr std::size_t frames = 48000;
     const auto frequencies = AudioDspProcessor::centerFrequencies();
-    expect(frequencies.size() == 20, "the native DSP exposes exactly twenty frequency bands");
+    expect(frequencies.size() == 20, "the native DSP exposes exactly twenty EQ frequency bands");
+    expect(AudioDspProcessor::SpectrumCount == 64, "the live analyzer exposes sixty-four independent spectrum bins");
     expect(frequencies.front() == 20.0f && frequencies.back() == 20000.0f,
            "the twenty-band range covers 20 Hz through 20 kHz");
 
@@ -131,8 +132,13 @@ int main() {
                       &spectrum, &spectrumReady);
     expect(spectrumReady, "FFT produces a spectrum frame after 4096 samples");
     const auto peak = std::max_element(spectrum.begin(), spectrum.end());
-    expect(peak != spectrum.end() && static_cast<std::size_t>(peak - spectrum.begin()) == 9,
-           "FFT maps a 1.25 kHz test tone to the matching spectrum band");
+    const std::size_t expectedSpectrumBin = static_cast<std::size_t>(std::floor(
+        std::log(fftFrequency / 20.0f) / std::log(20000.0f / 20.0f)
+        * static_cast<float>(AudioDspProcessor::SpectrumCount)));
+    expect(peak != spectrum.end()
+               && std::abs(static_cast<long long>(peak - spectrum.begin())
+                           - static_cast<long long>(expectedSpectrumBin)) <= 1,
+           "FFT maps a 1.25 kHz test tone to the expected logarithmic spectrum bin");
 
     if (failures == 0) {
         std::cout << "Audio DSP tests passed\n";

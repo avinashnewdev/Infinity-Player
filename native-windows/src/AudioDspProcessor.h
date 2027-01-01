@@ -10,8 +10,9 @@
 class AudioDspProcessor final {
 public:
     static constexpr std::size_t BandCount = 20;
+    static constexpr std::size_t SpectrumCount = 64;
     static constexpr std::size_t FftSize = 4096;
-    using Spectrum = std::array<float, BandCount>;
+    using Spectrum = std::array<float, SpectrumCount>;
 
     AudioDspProcessor() {
         m_gains.fill(0.0f);
@@ -238,12 +239,14 @@ private:
         }
 
         const double binHz = static_cast<double>(m_sampleRate) / FftSize;
-        const auto frequencies = centerFrequencies();
-        for (std::size_t band = 0; band < BandCount; ++band) {
-            const double previous = band == 0 ? frequencies[band] / 1.438 : frequencies[band - 1];
-            const double next = band + 1 == BandCount ? frequencies[band] * 1.438 : frequencies[band + 1];
-            const double lowHz = std::sqrt(previous * frequencies[band]);
-            const double highHz = std::sqrt(frequencies[band] * next);
+        constexpr double minFrequency = 20.0;
+        const double maxFrequency = std::min(20000.0, static_cast<double>(m_sampleRate) * 0.475);
+        const double logRange = std::log(maxFrequency / minFrequency);
+        for (std::size_t band = 0; band < SpectrumCount; ++band) {
+            const double lowHz = minFrequency * std::exp(
+                logRange * static_cast<double>(band) / SpectrumCount);
+            const double highHz = minFrequency * std::exp(
+                logRange * static_cast<double>(band + 1) / SpectrumCount);
             const std::size_t firstBin = std::clamp<std::size_t>(
                 static_cast<std::size_t>(std::floor(lowHz / binHz)), 1, FftSize / 2 - 1);
             const std::size_t lastBin = std::clamp<std::size_t>(
