@@ -386,6 +386,12 @@ $checks = @(
   @{ Name="Native stereo balance controller restores and applies the persisted value"; Pattern='(?s)audio/stereoBalance.*m_audioDsp\.setStereoBalance\(m_stereoBalance\).*MediaController::setStereoBalance.*m_audioDsp\.setStereoBalance\(m_stereoBalance\)'; Text=$media },
   @{ Name="Music Settings stereo balance slider persists values and is disabled for the ten-band fallback"; Pattern='(?s)Stereo Balance.*balanceSlider->setRange\(-100,100\).*audio/stereoBalance.*balanceSlider->setEnabled\(m_media&&m_media->hasTwentyBandAudioEngine\(\)\)'; Text=$main },
   @{ Name="Stereo balance regression tests cover centre, both extremes, clamping and mono input"; Pattern='(?s)centre stereo balance leaves both channels unchanged.*full-right balance mutes only the left channel.*full-left balance mutes only the right channel.*stereo balance clamps to the supported range.*stereo balance leaves mono audio unchanged'; Text=$audioDspTests }
+  @{ Name="Online album artwork lookup is opt-in and persisted in Music Settings"; Pattern='(?s)music/onlineAlbumArt.*false.*onlineArtworkBox.*setChecked.*onlineAlbumArt.*toggled'; Text=$main },
+  @{ Name="Online album artwork fallback runs only after local sidecar and embedded artwork paths"; Pattern='(?s)if\(!sidecarArtworkLoaded\).*loadEmbeddedArtwork\(location,3\).*3800.*lookupOnlineAlbumArtwork\(location\)'; Text=$main },
+  @{ Name="Online album artwork search uses local title and artist tags with filename fallback"; Pattern='(?s)lookupOnlineAlbumArtwork.*MediaTagReader::readLocalFile.*tags\.title.*completeBaseName.*tags\.artist.*itunes\.apple\.com/search'; Text=$main },
+  @{ Name="Online album artwork metadata request is HTTPS-only, redirect-blocked and size/time bounded"; Pattern='(?s)itunes\.apple\.com/search.*ManualRedirectPolicy.*setTransferTimeout\(10000\).*512\*1024'; Text=$main },
+  @{ Name="Online album artwork image accepts only HTTPS Apple CDN responses and bounded image decoding"; Pattern='(?s)mzstatic\.com.*ManualRedirectPolicy.*2\*1024\*1024.*image/.*boundedImageIcon'; Text=$main }
+
 )
 $failed = @()
 foreach ($check in $checks) {
