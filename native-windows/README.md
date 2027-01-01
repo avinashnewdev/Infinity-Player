@@ -155,4 +155,4 @@ Qt deployment keeps its own `plugins/` directory. VLC modules are isolated under
 - PR #65 is merged into `native-windows` as `aa88cafd986949330eae3d41e55b684e52820e23`; its audit/SBOM draft set is included in the PR #66 merge.
 - The engineering audit covers all 17 source-level UI areas. Visual pixel parity and physical Windows 11 acceptance remain open.
 - The `native-windows` branch now carries 361 named source-feature contracts and a 39-case Windows 11 acceptance harness. PR #66 passed latest CI #975: Qt/MSVC Release build, CTest 14/14, CodeQL with 0 findings, all 361 contracts, synthetic playback smoke tests, dependency audit, installer and portable launch smoke tests. Manual Windows 11 acceptance and legal release gates remain open.
-- Release status remains BLOCKED. The SBOM and per-DLL license map are drafts, not legal clearance or final package hash reconciliation.
+- Release status remains BLOCKED. The SPDX aggregate and per-DLL legal conclusions remain drafts; CI #975 staging SHA-256/size/version evidence is now recorded for all 142 VLC candidate DLLs, but this is not legal clearance or final installer/portable package hash reconciliation.
