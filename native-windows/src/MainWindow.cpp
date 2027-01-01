@@ -1576,7 +1576,7 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
     for(int index=0;index<history.size()&&rightRecent->count()<24;++index){
       const QString path=history.at(index);
       const QUrl mediaUrl(path);
-      const QString displayPath=mediaUrl.isLocalFile()?mediaUrl.toLocalFile():mediaUrl.path();
+      const QString displayPath=mediaUrl.isLocalFile()?mediaUrl.toLocalFile():((mediaUrl.scheme()==QStringLiteral("http")||mediaUrl.scheme()==QStringLiteral("https"))?mediaUrl.path():path);
       const QFileInfo info(displayPath.isEmpty()?path:displayPath);
       QString title=info.completeBaseName();
       if(title.isEmpty())title=info.fileName();
