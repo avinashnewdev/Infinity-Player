@@ -1,6 +1,6 @@
 # Qt runtime deployment pruning review — CI #975
 
-**Status: REVIEW REQUIRED — NO AUTOMATIC REMOVAL PERFORMED**  
+**Status: SOURCE FIX PREPARED — CI AND CLEAN-WINDOWS VALIDATION PENDING**  
 **Source:** CI #975 artifact `18390007893`, `DEPENDENCY-MANIFEST.json` (SHA-256 `fbe246859f52dca5039162a85a02f4c363e46acc286ee68ee7e714c20a30443d`)  
 **Runtime directory:** `Release`
 
@@ -19,6 +19,12 @@ This report identifies deployment candidates that should be reviewed before free
 The 13 byte-identical pairs occur under parallel root-level and `plugins/` paths for generic, icon engine, image format, multimedia, network information, platform, style and TLS plugin families. Their matching hashes demonstrate byte-identical copies in this particular CI output; this does not alone prove the application never searches both locations.
 
 The 40 tooling-category entries are located beneath `plugins/designer/`, `plugins/help/`, `plugins/qmllint/`, `plugins/qmlls/`, `plugins/qmltooling/` and `plugins/sqldrivers/`. The 43 debug-style files are identified by a filename ending in `d.dll`.
+
+## Source-level mitigation prepared
+
+`native-windows/scripts/build-windows.ps1` no longer copies the entire `$QtRoot/plugins` SDK tree into the app-local plugin directory. It now asks `windeployqt --release --no-translations --plugindir <app>\\plugins` to place the Release executable's detected runtime plugins in the same app-local directory configured by `QT_PLUGIN_PATH`, then verifies `plugins/platforms/qwindows.dll`. This is intended to prevent the extra debug/tooling plugin families and byte-identical duplicates observed in CI #975 from being bulk-copied.
+
+This change is source-level only until the workflow and clean Windows 11 tests run. The next dependency manifest must confirm that debug-suffixed Qt files, Designer/Help/QML tooling/SQL driver plugins and duplicate path copies have disappeared while platform, image, TLS, Multimedia and network workflows continue to work. If `windeployqt` still deploys an unneeded plugin family, add a separately reviewed explicit exclusion only after validating application use.
 
 ## Required safe cleanup sequence
 
