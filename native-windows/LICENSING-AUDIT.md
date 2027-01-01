@@ -108,6 +108,6 @@ The root-runtime candidate also removes the legacy `axvlc.dll` ActiveX/COM wrapp
 
 ## 6. Follow-up PCM UI branch — dependency impact and release gate
 
-The `feature/native-stereo-balance` follow-up adds stereo-balance DSP, a 64-bin logarithmic FFT presentation and QPainter waveform rendering. CI #968 passed its Release build, CTest 14/14, CodeQL and all 361 source contracts. The source changes add no new third-party runtime, SDK, codec, Qt module or VLC plugin; the audio runtime still relies on the Qt Multimedia QAudioSink / libVLC path introduced in PR #64.
+PR #66 merged the `feature/native-stereo-balance` follow-up into `native-windows` as `4876911e6288ea6c4a824d502c8e27ef08b6b895`. It adds stereo-balance DSP, a 64-bin logarithmic FFT presentation and QPainter waveform rendering. CI #968 passed its Release build, CTest 14/14, CodeQL and all 361 source contracts. The source changes add no new third-party runtime, SDK, codec, Qt module or VLC plugin; the audio runtime still relies on the Qt Multimedia QAudioSink / libVLC path introduced in PR #64.
 
 CI #968 regenerated the package dependency manifest and VLC PE import map for its candidate build and uploaded artifact #18388257960. This is not yet the final signed installer/portable release. Reconcile every staged DLL/hash/version in the final signed package against the SPDX SBOM and VLC per-DLL mapping after the legal allowlist is approved. The SBOM and DLL map remain drafts and cannot be used as a final legal sign-off.
