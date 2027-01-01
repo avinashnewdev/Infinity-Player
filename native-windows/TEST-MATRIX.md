@@ -162,9 +162,9 @@ The app requests --avcodec-hw=any; that is a preference, not proof of GPU decodi
 
 ## Latest automated evidence
 
-Native Windows CI [run #968](https://github.com/avinashnewdev/Infinity-Player/actions/runs/53106244709) passed on PR #66 head `6ed88de45a269badb3eafd76c0dde77c86a047a2`. It passed:
+Native Windows CI [run #975](https://github.com/avinashnewdev/Infinity-Player/actions/runs/53110621814) passed on PR #66 source head `e12d9827c69efe1b5b10fd4b69c9a28219a90e9b`, merged to `native-windows` as `4876911e6288ea6c4a824d502c8e27ef08b6b895`. It passed:
 - Qt/MSVC Release build.
-- Native CTest suite: **14/14 passed, 0 failed**.
+- Native CTest suite: **14/14 passed, 0 failed** (4.21 seconds).
 - CodeQL C++ analysis and findings review: **0 findings, 0 high/critical findings**.
 - Native source-feature contract suite: **all 361 assertions passed**.
 - Synthetic HLS/AAC and alternate-audio HLS, HEVC Main and Main10 software decode, MP3, FLAC, WAV and MP4/H.264/AAC VLC playback smokes.
@@ -173,7 +173,7 @@ Native Windows CI [run #968](https://github.com/avinashnewdev/Infinity-Player/ac
 - Windows installer build, silent install, GUI startup and uninstall.
 - Portable ZIP build, extraction and GUI startup.
 
-The latest dependency/licensing audit artifact is `InfinityPlayer-Dependency-Licensing-Audit` (ID `18388257960`, 45,256 bytes, archive SHA-256 `66977a0abc2113c0d55a053ac2db3b581bfe4d49ea88a07e6b832afa75bad678`, expiry 2027-01-15). It reports 242 package-manifest files, 138 production VLC plugin candidates, four root runtime DLL candidates, 140 VLC plugin/core modules, 620 direct imports, zero unresolved direct imports and zero delay-load imports. These are engineering/static import results, not legal approval or a complete runtime dependency graph.
+The latest dependency/licensing audit artifact is `InfinityPlayer-Dependency-Licensing-Audit` (ID `18390007893`, 45,320 bytes, archive SHA-256 `f20b78073d5a54a1616ee2a827952bb558f2019793489b0f14420312954f0c18`, expiry 2027-01-15). It reports 242 package-manifest files, 138 production VLC plugin candidates, four root runtime DLL candidates, 140 VLC plugin/core modules, 620 direct imports, zero unresolved direct imports and zero delay-load imports. These are engineering/static import results, not legal approval or a complete runtime dependency graph.
 
 Signing and public installer/portable artifact uploads were skipped because the certificate and legal release gates are not cleared. No public native binary release has been published.
 
