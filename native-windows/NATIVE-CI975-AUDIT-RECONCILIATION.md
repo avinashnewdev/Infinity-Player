@@ -38,10 +38,10 @@ Allowlist hashes from this CI staging run:
 ## Important scope limits and findings
 
 1. The 242-entry manifest is an inventory of the CI `Release` runtime directory. It is **not** a hash of the installer or portable ZIP and is not a complete frozen release-package inventory; those deliverables need their own exact file lists and archive hashes.
-2. The 142 DLL hashes are exact for the CI #975 staging run. They must be regenerated and reconciled against the final approved, signed release package after the allowlist is reduced/frozen.
+2. All 142 candidate DLL hashes, byte sizes and reported file versions are now populated in `VLC-DLL-LICENSE-MAPPING-DRAFT.json`, using exact staged-path matching against the two CI #975 allowlist reports. These are exact for that CI staging run; they must be regenerated and reconciled against the final approved, signed release package after the allowlist is reduced/frozen.
 3. PE import results cover direct and delay-load import tables for VLC plugin/core modules. They do not prove closure for runtime `LoadLibrary`, COM activation, plugin discovery, or other runtime-loaded dependencies.
 4. The manifest lists 93 Qt6-labelled files, including Designer, QML tooling, SQL driver and debug-suffixed plugin families. The app's actual Qt module use and runtime needs must be compared with this list and unnecessary deployment candidates removed before release. This is a pruning review item, not a conclusion that every listed file is unused.
-5. Hashes and PE imports do not identify exact upstream source modules/revisions, licence texts, copyright holders, source/relink obligations, or codec patent permissions. Those entries remain `NOASSERTION`/unresolved until reviewed by the appropriate rights holders or qualified counsel.
+5. Hashes and PE imports do not identify exact upstream source modules/revisions, licence texts, copyright holders, source/relink obligations, or codec patent permissions. Those fields remain `NOASSERTION`/unresolved until reviewed by the appropriate rights holders or qualified counsel.
 6. This artifact is evidence for engineering review only. It is not legal clearance and does not authorize redistribution.
 
 ## Acceptance harness count correction
