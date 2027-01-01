@@ -1,21 +1,21 @@
 # Infinity Player native Windows — engineering audit
 
 **Audit date:** 2027-01-01  
-**Branch reviewed:** `native-windows` plus source follow-up `feature/native-stereo-balance`  
+**Branch reviewed:** `feature/native-stereo-balance` at `6ed88de45a269badb3eafd76c0dde77c86a047a2` (PR #66; not yet merged)  
 **Feature baseline:** `f7116a1b7c05bf8486e438fe4cb49f55182fd5f0` (PR #64 merge)  
 **Reference UI:** original `index.html` at `0fb9e6cfbe94491c392e46f007af3f71610d33a7`  
-**Overall release state:** baseline PR #64 build/package validation and PR #65 documentation validation passed; the stereo-balance/64-bin waveform follow-up still needs its own full Windows CI. Visual/device acceptance and legal release clearance remain blocked.
+**Overall release state:** PR #66 passed its full Windows CI #968 (Release build, CTest 14/14, CodeQL, 361 contracts and packaging/playback smoke checks). Visual/device acceptance, per-file legal clearance and trusted Authenticode signing remain blocked.
 
 ## 1. CI and build evidence
 
-GitHub Actions Native Windows CI #948 completed successfully on the PR #64 baseline (job `164359730407`). Documentation-only PR #65 CI #951 also completed successfully on head `18e5538`; its Release build and CodeQL passed, but it did not include the later stereo-balance/64-bin feature branch.
+GitHub Actions Native Windows CI #968 completed successfully for PR #66 head `6ed88de45a269badb3eafd76c0dde77c86a047a2` (run `53106244709`, job `164449968293`). It includes the stereo-balance/64-bin feature branch, latest artwork fallback checks and all updated source contracts. Baseline CI #948 and documentation CI #951 remain historical validation references.
 
 Observed successful job steps:
 - Qt 6.8.3 installation including Qt Multimedia; pinned VLC 3.0.24 SDK/runtime download and SHA-256 verification.
 - CMake configure and Release build.
 - CTest: **14/14 passed, 0 failed**; total test time 4.69 seconds.
 - CodeQL C++ security-extended analysis and SARIF findings review completed successfully.
-- Native feature contracts: all 346 baseline checks passed. The current feature branch adds fourteen checks, for **361 named feature contracts**; the latest ten cover online artwork opt-in, current-track activation, safe catalog matching, sidecar formats, final CDN response validation and the spectrum-gradient compile regression and have not yet run in the full Windows workflow.
+- Native feature contracts: **all 361 named checks passed** in CI #968 (346 baseline checks plus 15 follow-up checks, including artwork matching/sidecar/response validation and the spectrum-gradient compile regression).
 - Windows GUI subsystem verification.
 - HLS, alternate audio, HEVC Main/Main10 and local MP3/FLAC/WAV/MP4-H.264-AAC VLC smoke tests passed.
 - Candidate VLC staging: 140 DLLs during smoke (138 production candidates + 2 CI-only fixtures); CI-only outputs were removed before packaging.
@@ -59,11 +59,11 @@ The source review compared the native implementation inventory and feature contr
 - `MediaController.cpp`: libVLC decoded PCM callbacks call DSP then `NativeAudioOutput::writeFloatSamples`; Qt output format remains stable after callback registration; fallback VLC equalizer remains separately labelled.
 - `AudioPcmRingBuffer.h`: bounded, mutex-protected sequential ring; overflow retains latest PCM and short reads return only queued bytes.
 - Tests: `AudioDspProcessorTests` now also checks stereo-balance centre identity, left/right extremes, clamping, mono passthrough and the logarithmic 64-bin 1.25 kHz mapping; `AudioPcmRingBufferTests` covers ordered partial reads/overflow/drain.
-- Automated evidence: original DSP/ring targets passed as part of CTest 14/14 in #948. The newly extended DSP tests have not yet run in a full Windows build; source contracts currently total 361. This does not establish audible hardware output.
+- Automated evidence: the extended `AudioDspProcessorTests` and `AudioPcmRingBufferTests` passed in CTest **14/14** in CI #968. This verifies DSP calculations and ring-buffer logic, not audible output or physical device routing on the target PC.
 
 The 17-area source audit identified no safe code rewrite for most screen areas without pixel/interaction evidence; the Music Settings online artwork lookup is now implemented behind an opt-in setting; transitions/PiP remain deliberately unadvertised because the current native architecture cannot guarantee them. All 17 parity statuses remain Partial pending target-machine comparison.
 
-The latest source-only refinement is recorded in PR #66: the QPainter analyzer now uses the HTML canvas's bottom waveform baseline, 76% plot-height response, multi-stop tinted fill, 4 px gradient stroke and 0.92 line opacity. These are source-level comparisons, not captured pixel-diff results. Commits `c87ce427cdd931e64eecad3e4d8fc9af166975b9`, `00d458e840a6e1d9742d0ed816dd9efda35a4ab2` and `c3191ac049e2792f361ebf2e70e670f38375c595` contain the DSP, widget and test refinements respectively. GitHub automatically started Native Windows CI #961 on the intermediate source head, but that run was cancelled before a completed result. No successful build or CTest evidence exists for the current head; full validation remains pending.
+The PR #66 QPainter analyzer uses the HTML canvas's bottom waveform baseline, 76% plot-height response, multi-stop tinted fill, 4 px gradient stroke and 0.92 line opacity. These remain source-level comparisons, not captured pixel-diff results. The consolidated latest head passed Release build, CTest, CodeQL, all 361 contracts and the hosted playback/package smoke tests in CI #968. Pixel comparison and physical Windows 11 acceptance remain outstanding.
 
 ### Lyrics and LRCLIB
 
@@ -110,5 +110,6 @@ All three files are **DRAFT — LEGAL REVIEW PENDING**. They are not a final has
 ## 6. CI run references
 
 - [Native Windows CI #948](https://github.com/avinashnewdev/Infinity-Player/actions/runs/53077654462) — run ID `53077654462`, job ID `164359730407`, PR #64 baseline commit `f7116a1b7c05bf8486e438fe4cb49f55182fd5f0`.
-- [Documentation CI #951](https://github.com/avinashnewdev/Infinity-Player/actions/runs/53080378002) — run ID `53080378002`, PR #65 head `18e5538cdf49be13df060e81113a82c8ada0121a`; Release build and CodeQL passed. This run validated the documentation PR, not the later feature branch.
+- [Documentation CI #951](https://github.com/avinashnewdev/Infinity-Player/actions/runs/53080378002) — run ID `53080378002`, PR #65 head `18e5538cdf49be13df060e81113a82c8ada0121a`; Release build and CodeQL passed.
+- [Native Windows CI #968](https://github.com/avinashnewdev/Infinity-Player/actions/runs/53106244709) — run ID `53106244709`, job ID `164449968293`, PR #66 head `6ed88de45a269badb3eafd76c0dde77c86a047a2`; Release build, CTest 14/14, CodeQL, all 361 contracts and configured smoke/package checks passed. Authenticode signing and public binary uploads were skipped.
 - [PR #65](https://github.com/avinashnewdev/Infinity-Player/pull/65) merged to `native-windows` as `aa88cafd986949330eae3d41e55b684e52820e23`.
