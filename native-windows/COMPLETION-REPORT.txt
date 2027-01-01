@@ -13,7 +13,7 @@ COMPLETED AND VERIFIED
 - Qt/MSVC Release build passed.
 - Native CTest suite passed 12/12 (0 failed).
 - CodeQL C++ analysis and findings review passed with 0 findings and 0 high/critical findings.
-- All 346 native source-feature contract assertions passed in CI #947; the current working branch adds five more source contracts, not yet run in Windows CI.
+- All 346 native source-feature contract assertions passed in CI #947; the current working branch adds ten more source contracts (including five online artwork checks), not yet run in Windows CI.
 - Native CTest suite passed 14/14 in CI #947, including AudioDspProcessorTests and AudioPcmRingBufferTests.
 - Qt Multimedia QAudioSink PCM path, bounded PCM ring buffer, twenty actual peaking EQ filters and 4096-sample FFT spectrum widget are merged; ten-band libVLC fallback remains explicit when Qt audio output cannot initialize.
 - CI #947 passed Release build, CodeQL, native feature contracts, synthetic HLS/HEVC and local playback smokes, dependency audit, installer build/install/launch/uninstall and portable ZIP extraction/launch.
@@ -88,13 +88,14 @@ OWNER ACTIONS
 FOLLOW-UP IMPLEMENTATION BATCH — SOURCE NOT YET MERGED / FULL FEATURE CI PENDING
 - Working branch: feature/native-stereo-balance
 - Latest audio/UI source commits: c87ce427cdd931e64eecad3e4d8fc9af166975b9 (FFT range/smoothing), 00d458e840a6e1d9742d0ed816dd9efda35a4ab2 (HTML-matched spectrum rendering) and c3191ac049e2792f361ebf2e70e670f38375c595 (FFT mapping regression expectation). Follow-up audit documentation is committed after these changes.
+- Adds opt-in iTunes missing-album-art lookup for local audio with no sidecar/embedded cover; metadata and image responses are HTTPS/host-validated, redirect-blocked, size-capped and decoded through the bounded image reader.
 - Adds saved Left / Centre / Right balance in Music Settings, applies it in decoded PCM even when EQ is bypassed, clamps to -1..+1 and leaves mono input unchanged. The 10-band fallback disables the control.
 - Adds DSP regression cases for centre identity, left/right extremes, clamping and mono pass-through; EQ remains twenty controls while the visual analyzer consumes 64 logarithmic bins from the 4096-sample FFT.
 - Changes the live analyzer from 20 bars to a smooth gradient waveform rendered from 64 spectrum bins.
-- Adds five source-feature contract checks; 351 total contracts (346 previously CI-verified + 5 new, pending consolidated workflow).
+- Adds ten source-feature contract checks; 356 total contracts (346 previously CI-verified + 10 new, pending consolidated workflow).
 - Source-pattern integration checks: 8/8 passed. A numerical FFT simulation placed a 1.25 kHz test tone in logarithmic bin 38 as expected.
 - Post-audit source refinement: native FFT visual bins now use the original HTML's 20 Hz–18 kHz logarithmic range and asymmetric attack/release smoothing; the QPainter waveform uses the matching bottom baseline, 76% height response, tinted multi-stop fill and 4 px gradient stroke. The test expectation uses the same 18 kHz range.
-- No native build or CTest was run after these latest source edits; no workflow was triggered. The 351 contracts still need the consolidated Windows workflow.
+- No native build or CTest was run after these latest source edits; no workflow was triggered. The 356 contracts still need the consolidated Windows workflow.
 - No full native Qt/MSVC build or complete CTest run was performed for this unmerged branch. No GitHub workflow was triggered. Physical Windows audio, visual parity and Bluetooth/USB tests remain pending.
 - `main` remains untouched. PR #65 documentation-only audit/SBOM changes are merged into `native-windows` as `aa88cafd986949330eae3d41e55b684e52820e23`; the native stereo-balance/64-bin source changes remain only on the feature branch.
 
