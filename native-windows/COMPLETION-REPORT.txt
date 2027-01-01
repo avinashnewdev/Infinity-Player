@@ -2,17 +2,22 @@ Infinity Player Native Windows Completion Report
 Date: 2026-12-31
 
 RESULT
-Native integration is merged into native-windows and the latest merge-triggered CI #932 passed. The player is not yet public-release-ready: exact Windows 11 visual/device acceptance, 20-band EQ/FFT parity, third-party licensing/patent clearance and trusted Authenticode signing remain open.
+Native integration is merged into native-windows. The 20-band DSP follow-up PR #64 is also merged; its pre-merge Windows CI #947 passed all automated gates. Post-merge CI #948 is running. The player is not yet public-release-ready: exact Windows 11 visual/device acceptance, 20-band EQ/FFT parity, third-party licensing/patent clearance and trusted Authenticode signing remain open.
 
 COMPLETED AND VERIFIED
 - PR #60 native integration merged to native-windows as 3101dbefeb9f0faeb6d75198d5aae6a8b3a92fd2.
 - PR #63 documentation-only .txt path-ignore CI fix merged to native-windows as 54de392d69b314d8229f34a597423c2aea377367.
+- PR #64 20-band DSP/FFT follow-up merged to native-windows as f7116a1b7c05bf8486e438fe4cb49f55182fd5f0.
 - Original main branch remains untouched.
 - Latest merge-triggered CI #932 passed: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52957495709
 - Qt/MSVC Release build passed.
 - Native CTest suite passed 12/12 (0 failed).
 - CodeQL C++ analysis and findings review passed with 0 findings and 0 high/critical findings.
-- All 326 native source-feature contract assertions passed.
+- All 346 native source-feature contract assertions passed in CI #947.
+- Native CTest suite passed 14/14 in CI #947, including AudioDspProcessorTests and AudioPcmRingBufferTests.
+- Qt Multimedia QAudioSink PCM path, bounded PCM ring buffer, twenty actual peaking EQ filters and 4096-sample FFT spectrum widget are merged; ten-band libVLC fallback remains explicit when Qt audio output cannot initialize.
+- CI #947 passed Release build, CodeQL, native feature contracts, synthetic HLS/HEVC and local playback smokes, dependency audit, installer build/install/launch/uninstall and portable ZIP extraction/launch.
+- Post-merge CI #948 is running on merge commit f7116a1b7c05bf8486e438fe4cb49f55182fd5f0: https://github.com/avinashnewdev/Infinity-Player/actions/runs/53077654462
 - Follow-up UI consistency fix commit `a9e6629ef3959013aef41c1efc24a97112942d31` synchronizes the Spectrum Visualizer checkbox on the Equalizer page with the Settings checkbox using a shared handler.
 - A new source-feature contract verifies both visualizer controls stay synchronized, increasing the static contract suite from 326 to 327 checks. Follow-up CI run #935 (`52959991891`) is validating that fix; Release compilation is in progress with no failed steps reported yet.
 - Synthetic HLS/AAC and alternate-audio HLS playback passed.
@@ -69,12 +74,12 @@ OWNER ACTIONS
 - Obtain legal redistribution and codec-patent clearance before public packaging.
 - Main branch remains untouched; native work is kept on native-windows.
 
-20-BAND AUDIO FOLLOW-UP — PR #64
-- PR #64: https://github.com/avinashnewdev/Infinity-Player/pull/64 (feature/20-band-dsp-audio → native-windows; not merged at report update).
+20-BAND AUDIO FOLLOW-UP — PR #64 (MERGED)
+- PR #64: https://github.com/avinashnewdev/Infinity-Player/pull/64 (feature/20-band-dsp-audio → native-windows; merged as f7116a1b7c05bf8486e438fe4cb49f55182fd5f0).
 - Added a native Qt Multimedia QAudioSink PCM output and LibVLC decoded-audio callbacks, a bounded ring buffer, twenty actual peaking EQ filters spanning 20 Hz–20 kHz and a 4096-sample FFT spectrum widget.
 - Existing ten-band EQ values and presets are migrated to the twenty-band layout; if the Qt audio sink cannot initialize, the UI explicitly uses the real ten-band libVLC fallback.
 - Added AudioDspProcessorTests and AudioPcmRingBufferTests, bringing the expected CTest suite from 12 to 14; added source-contract checks, Qt Multimedia runtime staging checks and an updated 38-case EQ acceptance prompt.
-- Latest feature CI run #939: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52965891496. Setup, Qt Multimedia install, VLC SDK/runtime verification, CodeQL initialization and CMake configure passed; Release build was still running, with no failed step reported at update.
-- Feature contract assertions: 346 expected; targeted checks for DSP filters, FFT, callback routing, ring buffer, output format, analyzer UI, preset migration and package backend were locally matched against source. This local source match is not a substitute for the pending PowerShell feature-contract CI run.
-- Do not merge PR #64 until Windows Release build, 14/14 CTest, 346 source contracts, CodeQL, HLS/HEVC/local playback smokes, Qt Multimedia packaging, installer and portable smoke tests all pass.
+- Latest feature CI run #947: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52977207974 — completed successfully.
+- Feature contract assertions: all 346 passed in CI #947, including DSP filters, FFT, callback routing, ring buffer, output format, analyzer UI, preset migration and package backend.
+- PR #64 is merged after all required automated CI gates passed. Post-merge CI #948 remains in progress.
 - Real Windows 11 listening, A/V sync, Bluetooth/USB output switching, latency and spectrum presentation still need physical acceptance. 20-band DSP is not considered released until those tests pass.
