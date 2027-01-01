@@ -81,11 +81,11 @@ OWNER ACTIONS
 - Added AudioDspProcessorTests and AudioPcmRingBufferTests, bringing the expected CTest suite from 12 to 14; added source-contract checks, Qt Multimedia runtime staging checks and an updated 38-case EQ acceptance prompt.
 - Latest feature CI run #947: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52977207974 — completed successfully.
 - Feature contract assertions: all 346 passed in CI #947, including DSP filters, FFT, callback routing, ring buffer, output format, analyzer UI, preset migration and package backend.
-- PR #64 is merged after all required automated CI gates passed. Post-merge CI #948 remains in progress.
+- PR #64 is merged after all required automated CI gates passed. Post-merge CI #948 passed.
 - Real Windows 11 listening, A/V sync, Bluetooth/USB output switching, latency and spectrum presentation still need physical acceptance. 20-band DSP is not considered released until those tests pass.
 
 
-FOLLOW-UP IMPLEMENTATION BATCH — UNMERGED / NO WORKFLOW RUN
+FOLLOW-UP IMPLEMENTATION BATCH — SOURCE NOT YET MERGED / FULL FEATURE CI PENDING
 - Working branch: feature/native-stereo-balance
 - Latest source-code commit: 5d0470ca40c6ded0fecf9499ae495087f3781a75; later commits only update documentation and acceptance records.
 - Adds saved Left / Centre / Right balance in Music Settings, applies it in decoded PCM even when EQ is bypassed, clamps to -1..+1 and leaves mono input unchanged. The 10-band fallback disables the control.
@@ -94,4 +94,11 @@ FOLLOW-UP IMPLEMENTATION BATCH — UNMERGED / NO WORKFLOW RUN
 - Adds five source-feature contract checks; 351 total contracts (346 previously CI-verified + 5 new, pending consolidated workflow).
 - Source-pattern integration checks: 8/8 passed. A numerical FFT simulation placed a 1.25 kHz test tone in logarithmic bin 38 as expected.
 - No full native Qt/MSVC build or complete CTest run was performed for this unmerged branch. No GitHub workflow was triggered. Physical Windows audio, visual parity and Bluetooth/USB tests remain pending.
-- main and native-windows have not been changed by this batch.
+- `main` remains untouched. PR #65 documentation-only audit/SBOM changes are merged into `native-windows` as `aa88cafd986949330eae3d41e55b684e52820e23`; the native stereo-balance/64-bin source changes remain only on the feature branch.
+
+
+PR #65 AUDIT / SBOM INTEGRATION
+- PR #65 was merged into native-windows as aa88cafd986949330eae3d41e55b684e52820e23 after CI #951 passed the Release build and CodeQL. All 30 non-post job steps succeeded except the explicitly skipped Authenticode signing and binary artifact upload steps.
+- Its documentation set is integrated into this feature branch by merge commit 9191c1055b3adf11c60e28ce017babd9ee8b75c1: ENGINEERING-AUDIT-2027-01-01.md, LICENSING-AUDIT.md, NATIVE-DEPENDENCY-SBOM-DRAFT.spdx.json, RELEASE-CLEARANCE.md, RELEASE-LEGAL-OBLIGATIONS-DRAFT.md and VLC-DLL-LICENSE-MAPPING-DRAFT.json.
+- The 17-area source audit is retained and updated for 20-band EQ + 64-bin FFT waveform + stereo balance. Pixel parity and physical Windows 11 checks remain pending.
+- SBOM and VLC DLL map remain drafts; no legal redistribution approval is claimed.

@@ -98,7 +98,7 @@ The Qt/C++ player implementation and automated build/test pipeline are in place,
 
 ## UI parity and acceptance tracking
 
-See [UI-PARITY-MATRIX.md](UI-PARITY-MATRIX.md) for the screen-by-screen comparison against the original HTML application and the remaining Windows 11, playback, GPU and release acceptance gates. This matrix is an audit record; it does not mark incomplete items as complete.
+See [UI-PARITY-MATRIX.md](UI-PARITY-MATRIX.md) and [ENGINEERING-AUDIT-2027-01-01.md](ENGINEERING-AUDIT-2027-01-01.md) for the 17-area source-level comparison against the original HTML application. [LICENSING-AUDIT.md](LICENSING-AUDIT.md), [NATIVE-DEPENDENCY-SBOM-DRAFT.spdx.json](NATIVE-DEPENDENCY-SBOM-DRAFT.spdx.json), [VLC-DLL-LICENSE-MAPPING-DRAFT.json](VLC-DLL-LICENSE-MAPPING-DRAFT.json), [RELEASE-LEGAL-OBLIGATIONS-DRAFT.md](RELEASE-LEGAL-OBLIGATIONS-DRAFT.md) and [RELEASE-CLEARANCE.md](RELEASE-CLEARANCE.md) track the separate legal/release gates. This matrix is an audit record; it does not mark incomplete items as complete.
 
 ### Master Search
 
@@ -125,7 +125,7 @@ The original Infinity Player project code remains proprietary. See [../LICENSE](
 
 PR #64 is merged into `native-windows` as `f7116a1b7c05bf8486e438fe4cb49f55182fd5f0`. Post-merge CI #948 passed the Qt/MSVC Release build, CTest 14/14, CodeQL, 346 source-feature contracts, synthetic HLS/HEVC tests, installer install/launch/uninstall and portable ZIP launch smoke tests.
 
-When Qt Multimedia output initializes, the decoded-PCM engine provides twenty actual peaking-EQ filters from 20 Hz to 20 kHz and a 4096-sample FFT. The follow-up branch `feature/native-stereo-balance` (latest source-code commit `5d0470ca40c6ded0fecf9499ae495087f3781a75`) adds a persisted stereo-balance slider and separates the analyzer display from EQ controls with a 64-bin logarithmic FFT feed rendered as a smooth gradient waveform. The 20 EQ sliders are unchanged. This branch is not merged and has not run a full Windows CI or Qt/MSVC build; wait for the consolidated validation before treating these follow-up changes as complete.
+When Qt Multimedia output initializes, the decoded-PCM engine provides twenty actual peaking-EQ filters from 20 Hz to 20 kHz and a 4096-sample FFT. The follow-up source commit `5d0470ca40c6ded0fecf9499ae495087f3781a75` adds a persisted stereo-balance slider and separates the analyzer display from EQ controls with a 64-bin logarithmic FFT feed rendered as a smooth gradient waveform. The 20 EQ sliders are unchanged. The documentation/SBOM audit bundle from PR #65 is integrated into this feature branch via merge commit `9191c1055b3adf11c60e28ce017babd9ee8b75c1`; the native audio/UI source changes remain unmerged to `native-windows` and still need the consolidated Windows CI run.
 
 If Qt audio output cannot initialize, the player explicitly falls back to the ten actual libVLC bands; the stereo-balance control is disabled on that fallback. Physical Windows 11 testing must still verify Bluetooth/USB routing, latency, audio sync, live spectrum response and visual match with the original HTML.
 ## VLC plugin staging candidate
@@ -133,3 +133,11 @@ If Qt audio output cannot initialize, the player explicitly falls back to the te
 The local build script and CI use Stage-VlcRuntimeDlls.ps1 with VLC-RUNTIME-DLL-ALLOWLIST.json (four root DLL candidates) and Stage-VlcPluginAllowlist.ps1 with VLC-PLUGIN-ALLOWLIST.json (138 production plugin candidates). The staging report records exact DLL paths, file versions, byte sizes and SHA-256 values. CI-only dummy output plugins are used only during smoke tests and removed before the final installer/portable build. This is an engineering candidate, not a licence grant or approval to redistribute. Read VLC-PLUGIN-ALLOWLIST.md, LICENSING-AUDIT.md and RELEASE-CLEARANCE.md before changing the runtime set or publishing binaries.
 
 Qt deployment keeps its own `plugins/` directory. VLC modules are isolated under `vlc-plugins/`, and libVLC is started with the explicit app-local `--plugin-path` set to that separate directory.
+
+
+### Current audit and release state
+
+- PR #65 is merged into `native-windows` as `aa88cafd986949330eae3d41e55b684e52820e23`; the complete audit/SBOM draft set is also merged into `feature/native-stereo-balance`.
+- The engineering audit covers all 17 source-level UI areas. Visual pixel parity and physical Windows 11 acceptance remain open.
+- Current feature branch carries 351 source-feature contracts and 38 Windows 11 acceptance checks. Only the 346-contract PR #64 baseline has completed the full feature CI so far; the extended feature branch still needs its own full Qt/MSVC build, CTest, CodeQL and contract run.
+- Release status remains BLOCKED. The SBOM and per-DLL license map are drafts, not legal clearance or final package hash reconciliation.
