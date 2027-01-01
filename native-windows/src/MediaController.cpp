@@ -40,13 +40,14 @@ MediaController::MediaController(QObject *parent) : QObject(parent) {
  };
  QDirIterator pluginIterator(pluginDirectory,QStringList{QStringLiteral("*.dll")},QDir::Files,QDirIterator::Subdirectories);
  int stagedPluginCount=0;while(pluginIterator.hasNext()){pluginIterator.next();++stagedPluginCount;}
- appendDiagnostic(QStringLiteral("Startup preflight: appDir=%1; libvlc.dll=%2; libvlccore.dll=%3; VLC_PLUGIN_PATH=%4; pluginDirExists=%5; pluginDllCount=%6")
-  .arg(QDir::toNativeSeparators(applicationDirectory),
-       QFileInfo(QDir(applicationDirectory).filePath(QStringLiteral("libvlc.dll"))).isFile()?QStringLiteral("present"):QStringLiteral("missing"),
-       QFileInfo(QDir(applicationDirectory).filePath(QStringLiteral("libvlccore.dll"))).isFile()?QStringLiteral("present"):QStringLiteral("missing"),
-       QDir::toNativeSeparators(pluginDirectory),
-       QDir(pluginDirectory).exists()?QStringLiteral("yes"):QStringLiteral("no"),
-       QString::number(stagedPluginCount)));
+ const QString preflight=QStringLiteral("Startup preflight: appDir=%1; libvlc.dll=%2; libvlccore.dll=%3; VLC_PLUGIN_PATH=%4; pluginDirExists=%5; pluginDllCount=%6")
+  .arg(QDir::toNativeSeparators(applicationDirectory))
+  .arg(QFileInfo(QDir(applicationDirectory).filePath(QStringLiteral("libvlc.dll"))).isFile()?QStringLiteral("present"):QStringLiteral("missing"))
+  .arg(QFileInfo(QDir(applicationDirectory).filePath(QStringLiteral("libvlccore.dll"))).isFile()?QStringLiteral("present"):QStringLiteral("missing"))
+  .arg(QDir::toNativeSeparators(pluginDirectory))
+  .arg(QDir(pluginDirectory).exists()?QStringLiteral("yes"):QStringLiteral("no"))
+  .arg(stagedPluginCount);
+ appendDiagnostic(preflight);
  const char * const args[]={"--no-video-title-show","--quiet","--reset-plugins-cache"};
  m_instance=libvlc_new(3,args);
  if(!m_instance){
