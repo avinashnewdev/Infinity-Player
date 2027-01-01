@@ -434,7 +434,7 @@ foreach ($testId in $requiredAcceptanceIds) {
 if ($requiredAcceptanceIds.Count -ne 39 -or $acceptanceContent -notmatch 'total = \$results\.Count') {
   throw "Windows 11 acceptance checklist/report does not contain all 39 required checks and total count."
 }
-Write-Host "PASS: Windows 11 acceptance checklist contains all 38 required test IDs."
+Write-Host "PASS: Windows 11 acceptance checklist contains all 39 required test IDs."
 $pluginStagePath = Join-Path $SourceRoot "scripts/Stage-VlcPluginAllowlist.ps1"
 $pluginStageTokens = $null
 $pluginStageParseErrors = $null
