@@ -162,7 +162,7 @@ $nativeFiles = @(Get-ChildItem -LiteralPath $nativeRoot -Filter "*.png" -File -R
 
 $nativeByRelativePath = @{}
 foreach ($file in $nativeFiles) {
-    $relative = $file.FullName.Substring($nativeRoot.Length).TrimStart('\', '/')
+    $relative = $file.FullName.Substring($nativeRoot.Length).TrimStart([char[]]@('\', '/'))
     $nativeByRelativePath[$relative] = $file
 }
 
@@ -170,7 +170,7 @@ $results = [System.Collections.Generic.List[object]]::new()
 $matched = 0
 
 foreach ($referenceFile in $referenceFiles) {
-    $relative = $referenceFile.FullName.Substring($referenceRoot.Length).TrimStart('\', '/')
+    $relative = $referenceFile.FullName.Substring($referenceRoot.Length).TrimStart([char[]]@('\', '/'))
     $nativeFile = $nativeByRelativePath[$relative]
 
     if ($null -eq $nativeFile) {
@@ -223,15 +223,15 @@ foreach ($referenceFile in $referenceFiles) {
 
 $referenceRelatives = @(
     $referenceFiles | ForEach-Object {
-        $_.FullName.Substring($referenceRoot.Length).TrimStart('\', '/')
+        $_.FullName.Substring($referenceRoot.Length).TrimStart([char[]]@('\', '/'))
     }
 )
 $nativeOnly = @(
     $nativeFiles | Where-Object {
-        $relative = $_.FullName.Substring($nativeRoot.Length).TrimStart('\', '/')
+        $relative = $_.FullName.Substring($nativeRoot.Length).TrimStart([char[]]@('\', '/'))
         $relative -notin $referenceRelatives
     } | ForEach-Object {
-        $_.FullName.Substring($nativeRoot.Length).TrimStart('\', '/')
+        $_.FullName.Substring($nativeRoot.Length).TrimStart([char[]]@('\', '/'))
     }
 )
 
