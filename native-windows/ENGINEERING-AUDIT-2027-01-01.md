@@ -27,7 +27,7 @@ Skipped intentionally: player and installer Authenticode signing; installer and 
 
 ## 2. UI parity — source audit across all 17 areas
 
-The source review compared the native implementation inventory and feature contracts with the original HTML reference. This is **not a pixel-perfect screenshot comparison**: the original and native apps could not both be rendered in an interactive Windows desktop in this execution environment. Every row below is source-level only; the target-PC screenshot/interaction pass remains outstanding.
+The source review compared the native implementation inventory and feature contracts with the original HTML reference. This is **not a pixel-perfect screenshot comparison**: the original and native apps could not both be rendered in an interactive Windows desktop in this execution environment. The new `scripts/Compare-NativeUiParityScreenshots.ps1` helper compares same-named, same-dimension PNG pairs and emits raw pixel-difference metrics; no reference/native screenshot pairs have been captured or reviewed yet. Every row below is source-level only; the target-PC screenshot/interaction pass remains outstanding.
 
 | # | Area | Native implementation found / source-level result | Fix made in this audit | Remaining acceptance |
 |---:|---|---|---|---|
