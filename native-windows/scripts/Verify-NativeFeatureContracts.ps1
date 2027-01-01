@@ -392,6 +392,8 @@ $checks = @(
   @{ Name="Online album artwork metadata request is HTTPS-only, redirect-blocked and size/time bounded"; Pattern='(?s)itunes\.apple\.com/search.*ManualRedirectPolicy.*setTransferTimeout\(10000\).*512\*1024'; Text=$main },
   @{ Name="Online album artwork image accepts only HTTPS Apple CDN responses and bounded image decoding"; Pattern='(?s)mzstatic\.com.*ManualRedirectPolicy.*2\*1024\*1024.*image/.*boundedImageIcon'; Text=$main }
 
+  @{ Name="Now Playing checks common same-name JPG JPEG PNG and WebP artwork before online fallback"; Pattern='(?s)QStringList artworkCandidates.*base.*\.jpg.*\.jpeg.*\.png.*\.webp.*cover\.jpg.*cover\.jpeg.*cover\.png.*cover\.webp.*folder\.jpg.*folder\.jpeg.*folder\.png.*folder\.webp.*front\.jpg.*front\.jpeg.*front\.png.*front\.webp'; Text=$main }
+
 )
 $failed = @()
 foreach ($check in $checks) {
