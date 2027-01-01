@@ -60,9 +60,8 @@ PR #64 introduced Qt Multimedia as a direct application dependency to provide QA
 
 ## 2B. Latest reduced-candidate engineering audit
 
-Native Windows CI [run #932](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52957495709) completed successfully after PR #63's path-filter fix was merged. Its dependency audit artifact (ID 18328160627; SHA-256 a295298361548386ea4460c58ff48aef8f172c0a3bb032ca9bfbf32549e1489d) reports:
+Native Windows CI [run #968](https://github.com/avinashnewdev/Infinity-Player/actions/runs/53106244709) completed successfully for PR #66 head `6ed88de45a269badb3eafd76c0dde77c86a047a2`. Its dependency/licensing audit artifact [#18388257960](https://github.com/avinashnewdev/Infinity-Player/actions/runs/53106244709) (45,256 bytes; archive SHA-256 `66977a0abc2113c0d55a053ac2db3b581bfe4d49ea88a07e6b832afa75bad678`; expires 2027-01-15) includes `DEPENDENCY-MANIFEST.json`, `VLC-PLUGIN-PE-DEPENDENCIES.json`, both staging allowlist reports, notices and release audit documents. It reports 242 package-manifest files and a PE import map for 140 VLC modules: 620 direct imports, zero unresolved direct imports, zero delay-load imports and zero unresolved delay-load imports.
 
-- 230 package-manifest files.
 - 138 production VLC plugin candidates staged by the reduced playback-focused allowlist.
 - Four root runtime DLL candidates.
 - 140 VLC plugin/core modules included in the static PE import audit.
@@ -70,7 +69,7 @@ Native Windows CI [run #932](https://github.com/avinashnewdev/Infinity-Player/ac
 
 These are engineering inventory and static-import results from the reduced candidate. They do not prove that every runtime-loaded dependency is present, that every plugin has compatible redistribution terms, or that patent rights are cleared. Runtime LoadLibrary/COM dependencies and exact plugin source revisions still require review. The historical 360-plugin full-runtime inventory in Section 2A is retained for comparison only and must not be presented as the current staged candidate.
 
-PR #63 added .txt documentation paths to both native CI ignore filters, passed [run #931](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52954744782), and merged as 54de392d69b314d8229f34a597423c2aea377367. Merge-triggered revalidation [run #932](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52957495709) then passed all configured automated steps.
+PR #63's path-filter fix and its baseline CI #932 remain historical references. CI #968 is the latest reduced-candidate evidence for this follow-up branch; it does not replace per-plugin legal review or physical target-machine acceptance.
 
 ## 3. Non-negotiable release blockers
 
@@ -88,7 +87,7 @@ PR #63 added .txt documentation paths to both native CI ignore filters, passed [
 - The historical all-VLC-plugins baseline is NOT approved for public binary redistribution. The reduced candidate is also NOT legally cleared until every retained plugin, its linked/runtime dependencies and all GPL/LGPL/source/notices obligations have been reviewed.
 - ALLOW_NATIVE_TEST_ARTIFACTS must remain disabled for public distribution; test artifacts must not be described as cleared releases.
 - Code signing is a separate trust/integrity control. It does not cure any copyright, copyleft, source-offer or patent issue.
-- The current release gate remains BLOCKED. PR #60 integration and PR #63 path-filter correction are merged, and the post-merge validation run #932 passed. The old Run #762 artifact remains the historical full-runtime pre-allowlist baseline; the latest reduced-candidate engineering counts and artifact digest are in Section 2B. Per-plugin source/licence/dependency mapping, Qt/libVLC/FFmpeg/yt-dlp/MSVC obligations and territory-specific patent clearance remain outstanding.
+- The current release gate remains BLOCKED. The latest reduced-candidate evidence is CI #968 and audit artifact #18388257960 (Section 2B); Run #762 remains the historical full-runtime pre-allowlist baseline. Per-plugin source/licence/dependency mapping, exact installer/portable package hash reconciliation, Qt/libVLC/FFmpeg/yt-dlp/MSVC obligations and territory-specific patent clearance remain outstanding.
 
 ## 5. Primary upstream references
 
@@ -105,3 +104,10 @@ PR #63 added .txt documentation paths to both native CI ignore filters, passed [
 - HEVC Advance licensing scope: https://accessadvance.com/topic-what-do-we-license/
 
 The root-runtime candidate also removes the legacy `axvlc.dll` ActiveX/COM wrapper and keeps only `libvlc.dll`, `libvlccore.dll`, `D3Dcompiler_47.dll` and `opengl32sw.dll`. This is not legal approval; dynamic LoadLibrary/COM dependencies and the exact retained runtime DLL obligations still need review.
+
+
+## 6. Follow-up PCM UI branch — dependency impact and release gate
+
+The `feature/native-stereo-balance` follow-up adds stereo-balance DSP, a 64-bin logarithmic FFT presentation and QPainter waveform rendering. CI #968 passed its Release build, CTest 14/14, CodeQL and all 361 source contracts. The source changes add no new third-party runtime, SDK, codec, Qt module or VLC plugin; the audio runtime still relies on the Qt Multimedia QAudioSink / libVLC path introduced in PR #64.
+
+CI #968 regenerated the package dependency manifest and VLC PE import map for its candidate build and uploaded artifact #18388257960. This is not yet the final signed installer/portable release. Reconcile every staged DLL/hash/version in the final signed package against the SPDX SBOM and VLC per-DLL mapping after the legal allowlist is approved. The SBOM and DLL map remain drafts and cannot be used as a final legal sign-off.

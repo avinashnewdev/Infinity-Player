@@ -1,21 +1,21 @@
 # Infinity Player native Windows — engineering audit
 
 **Audit date:** 2027-01-01  
-**Branch reviewed:** `native-windows`  
+**Branch reviewed:** `feature/native-stereo-balance` at `6ed88de45a269badb3eafd76c0dde77c86a047a2` (PR #66; not yet merged)  
 **Feature baseline:** `f7116a1b7c05bf8486e438fe4cb49f55182fd5f0` (PR #64 merge)  
 **Reference UI:** original `index.html` at `0fb9e6cfbe94491c392e46f007af3f71610d33a7`  
-**Overall release state:** automated build/package validation passed; visual/device acceptance and legal release clearance remain blocked.
+**Overall release state:** PR #66 passed its full Windows CI #968 (Release build, CTest 14/14, CodeQL, 361 contracts and packaging/playback smoke checks). Visual/device acceptance, per-file legal clearance and trusted Authenticode signing remain blocked.
 
 ## 1. CI and build evidence
 
-GitHub Actions Native Windows CI #948 completed with `status=completed`, `conclusion=success`. Job ID: `164359730407`.
+GitHub Actions Native Windows CI #968 completed successfully for PR #66 head `6ed88de45a269badb3eafd76c0dde77c86a047a2` (run `53106244709`, job `164449968293`). It includes the stereo-balance/64-bin feature branch, latest artwork fallback checks and all updated source contracts. Baseline CI #948 and documentation CI #951 remain historical validation references.
 
 Observed successful job steps:
 - Qt 6.8.3 installation including Qt Multimedia; pinned VLC 3.0.24 SDK/runtime download and SHA-256 verification.
 - CMake configure and Release build.
 - CTest: **14/14 passed, 0 failed**; total test time 4.69 seconds.
 - CodeQL C++ security-extended analysis and SARIF findings review completed successfully.
-- Native feature contracts: all checks passed. The checked-in contract script contains **346 named feature contracts**.
+- Native feature contracts: **all 361 named checks passed** in CI #968 (346 baseline checks plus 15 follow-up checks, including artwork matching/sidecar/response validation and the spectrum-gradient compile regression).
 - Windows GUI subsystem verification.
 - HLS, alternate audio, HEVC Main/Main10 and local MP3/FLAC/WAV/MP4-H.264-AAC VLC smoke tests passed.
 - Candidate VLC staging: 140 DLLs during smoke (138 production candidates + 2 CI-only fixtures); CI-only outputs were removed before packaging.
@@ -38,9 +38,9 @@ The source review compared the native implementation inventory and feature contr
 | 5 | Now Playing / Full Player | libVLC surface, transport, seek, volume/speed, track selectors, streaming CC separate from offline subtitle load, gestures, fit/fill/stretch, zoom/crop, double-click fullscreen and Escape. | Verified fullscreen controls are scheduled to hide after 5 seconds and reappear on activity; no source rewrite justified. | Check actual surface continuity, brightness, gesture boundaries, subtitle/CC timing and overlay positions on Windows 11. |
 | 6 | Queue / Playlists | Queue dock, reorder, repeat, shuffle, next/previous, M3U import/export and profile-scoped Audio/Video named playlists with load/save/rename/delete. | No confirmed missing source interaction from read-through. | Compare queue manager and playlist editing visuals; test real files and profiles. |
 | 7 | Lyrics | LRC/SRT/VTT parsing, same-name sidecars, manual file load and LRCLIB search/fetch; cue display uses current and next lines. LRCLIB requests require HTTPS lrclib.net:443, forbid automatic redirects and have a 15-second timeout/2 MiB response cap. | Corrected only a stale DSP test diagnostic below; no lyric networking change was justified by current evidence. | Live LRCLIB lookup, real track matching, offset/synchronization, malformed/empty data and UI comparison on Windows 11. |
-| 8 | Equalizer / Audio Output | PR #64 adds decoded PCM callback → 20 biquad bands (20 Hz–20 kHz) → bounded PCM ring → Qt QAudioSink; 4096-sample FFT produces 20 spectrum bands. Native path is selected when Qt output initializes; labelled 10-band VLC fallback remains. | Updated stale docs from “pending PR” to merged/CI-passed state; fixed test wording from 1024 to 4096 samples. | Listen through real default/Bluetooth/USB endpoints; verify gain, clipping, latency, device switching, IPTV/video sync and FFT smoothness. |
+| 8 | Equalizer / Audio Output | PR #64 supplies decoded PCM → twenty actual biquad EQ bands (20 Hz–20 kHz) → bounded PCM ring → Qt QAudioSink. The follow-up source commits `c87ce427cdd931e64eecad3e4d8fc9af166975b9`, `00d458e840a6e1d9742d0ed816dd9efda35a4ab2` and `c3191ac049e2792f361ebf2e70e670f38375c595` keeps the twenty EQ controls but feeds the analyzer with 64 logarithmic bins from the 4096-sample FFT, rendered as a smooth gradient waveform. It also adds persisted stereo balance in the native PCM path, including EQ-bypass behavior. | Added left/centre/right pan processing, 64-bin FFT display feed, waveform renderer, DSP tests and source contracts; the 10-band fallback disables stereo balance instead of advertising unsupported behavior. | Full Qt/MSVC Release build, extended CTest, 361 source contracts, audio listening/device routing and waveform comparison on target Windows 11. |
 | 9 | Settings — General & Appearance | Theme/glass/accent/background/wallpaper, motion level, waveform/transition and click-sound settings are present with scrollable tabs. | No speculative redesign. | Compare visual details, persistence, contrast and reduced-motion behavior on target PC. |
-| 10 | Settings — Music | Built-in/custom presets, 20-band page when available, preamp, sub-bass boost, preserve-pitch and sleep timer; unsupported crossfade/gapless controls are not falsely exposed. | Updated stale MUSIC-07/08 test-state text to reflect CI #948. | Listen-test presets, sub-bass, preserve-pitch and timer. |
+| 10 | Settings — Music | Native Music Settings exposes presets, custom EQ/preamp, sub-bass, pitch, sleep timer and persisted stereo balance on the 20-band PCM engine; the control is disabled on the ten-band VLC fallback. | Ported the original opt-in iTunes missing-album-art lookup: it is disabled by default, searches local title/artist tags after sidecar/embedded art, requires a title/artist-matching catalog result, rejects redirects and non-Apple or credentialed/nonstandard-port hosts, caps metadata/image payloads and decodes through the bounded image reader. Crossfade/gapless controls in original markup have no active event handlers in the reference snapshot; native keeps them unadvertised rather than adding nonfunctional controls. | Build and test the iTunes lookup with network disabled/enabled, malformed responses, redirects, oversized payloads and no-match tracks; listen-test balance, sub-bass, pitch and timer on Windows 11. |
 | 11 | Settings — Profile & Folders | Profile-scoped library/history/favourites/playlists, manage/switch/edit and folder management, avatar/bio and backup/restore. | No missing source control confirmed. | Verify dialogs, persistence, folder scan and backup restore with real user data. |
 | 12 | IPTV / M3U / M3U8 | Local/remote M3U import, M3U/M3U8 export, channel metadata, shared queue, named IPTV lists, reconnect policy and audio-track refresh. | Existing HLS/alternate-audio smoke path confirmed; no provider-specific speculative fix. | Test real provider streams, auth, audio renditions, subtitles and reconnect on Windows 11. |
 | 13 | XMLTV / EPG | Local/remote XMLTV import/refresh, bounded 25 MiB input and 20-second deadline, no external DTD fetch, capped non-downgrade redirects, ID-first channel matching and UTC parser. | No source defect identified from static review/CI. | Validate real provider feeds, current programme/local-time rendering and guide-to-channel playback. |
@@ -55,11 +55,15 @@ The source review compared the native implementation inventory and feature contr
 
 ### 20-band EQ and FFT
 
-- `AudioDspProcessor.h`: 20 centre frequencies from 20 Hz to 20 kHz, per-channel biquad peaking filters, gains clamped to ±20 dB, bounded preamp, bypass and 4096-sample windowed FFT mapped to 20 bands.
+- `AudioDspProcessor.h`: 20 centre frequencies from 20 Hz to 20 kHz, per-channel biquad peaking filters, gains clamped to ±20 dB, bounded preamp, bypass and a 4096-sample windowed FFT mapped to 64 logarithmic display bins over the original HTML's 20 Hz–18 kHz range. The visualizer smoothing now follows the reference's faster attack (0.68 new / 0.32 previous), slower release (0.84 previous) and 0.003 noise floor.
 - `MediaController.cpp`: libVLC decoded PCM callbacks call DSP then `NativeAudioOutput::writeFloatSamples`; Qt output format remains stable after callback registration; fallback VLC equalizer remains separately labelled.
 - `AudioPcmRingBuffer.h`: bounded, mutex-protected sequential ring; overflow retains latest PCM and short reads return only queued bytes.
-- Tests: `AudioDspProcessorTests` verifies gain response, bypass, preamp clamp and 1.25 kHz spectrum mapping; `AudioPcmRingBufferTests` covers ordered partial reads/overflow/drain.
-- Automated evidence: both test targets passed as part of CTest 14/14 in #948. This does not establish audible hardware output.
+- Tests: `AudioDspProcessorTests` now also checks stereo-balance centre identity, left/right extremes, clamping, mono passthrough and the logarithmic 64-bin 1.25 kHz mapping; `AudioPcmRingBufferTests` covers ordered partial reads/overflow/drain.
+- Automated evidence: the extended `AudioDspProcessorTests` and `AudioPcmRingBufferTests` passed in CTest **14/14** in CI #968. This verifies DSP calculations and ring-buffer logic, not audible output or physical device routing on the target PC.
+
+The 17-area source audit identified no safe code rewrite for most screen areas without pixel/interaction evidence; the Music Settings online artwork lookup is now implemented behind an opt-in setting; transitions/PiP remain deliberately unadvertised because the current native architecture cannot guarantee them. All 17 parity statuses remain Partial pending target-machine comparison.
+
+The PR #66 QPainter analyzer uses the HTML canvas's bottom waveform baseline, 76% plot-height response, multi-stop tinted fill, 4 px gradient stroke and 0.92 line opacity. These remain source-level comparisons, not captured pixel-diff results. The consolidated latest head passed Release build, CTest, CodeQL, all 361 contracts and the hosted playback/package smoke tests in CI #968. Pixel comparison and physical Windows 11 acceptance remain outstanding.
 
 ### Lyrics and LRCLIB
 
@@ -103,6 +107,9 @@ All three files are **DRAFT — LEGAL REVIEW PENDING**. They are not a final has
 6. **Authenticode:** configure a valid trusted CA certificate and secret values; CI signing was skipped.
 7. **Public delivery:** do not enable `ALLOW_NATIVE_TEST_ARTIFACTS` or distribute binaries until the legal and release gates are signed off.
 
-## 6. CI run reference
+## 6. CI run references
 
-[Native Windows CI #948](https://github.com/avinashnewdev/Infinity-Player/actions/runs/53077654462) — run ID `53077654462`, job ID `164359730407`, commit `f7116a1b7c05bf8486e438fe4cb49f55182fd5f0`.
+- [Native Windows CI #948](https://github.com/avinashnewdev/Infinity-Player/actions/runs/53077654462) — run ID `53077654462`, job ID `164359730407`, PR #64 baseline commit `f7116a1b7c05bf8486e438fe4cb49f55182fd5f0`.
+- [Documentation CI #951](https://github.com/avinashnewdev/Infinity-Player/actions/runs/53080378002) — run ID `53080378002`, PR #65 head `18e5538cdf49be13df060e81113a82c8ada0121a`; Release build and CodeQL passed.
+- [Native Windows CI #968](https://github.com/avinashnewdev/Infinity-Player/actions/runs/53106244709) — run ID `53106244709`, job ID `164449968293`, PR #66 head `6ed88de45a269badb3eafd76c0dde77c86a047a2`; Release build, CTest 14/14, CodeQL, all 361 contracts and configured smoke/package checks passed. Authenticode signing and public binary uploads were skipped.
+- [PR #65](https://github.com/avinashnewdev/Infinity-Player/pull/65) merged to `native-windows` as `aa88cafd986949330eae3d41e55b684e52820e23`.

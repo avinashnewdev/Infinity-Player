@@ -41,6 +41,8 @@ public:
     bool loadExternalSubtitle(const QString &path);
     void setPlaybackRate(float rate);
     void setVisualizerEnabled(bool enabled);
+    void setStereoBalance(float balance);
+    float stereoBalance() const noexcept { return m_stereoBalance; }
     bool hasTwentyBandAudioEngine() const noexcept { return m_customAudioOutputEnabled; }
     void setHardwareDecodingEnabled(bool enabled);
     void setNetworkCaching(int milliseconds);
@@ -79,6 +81,7 @@ private:
     AudioDspProcessor m_audioDsp;
     QVector<float> m_equalizerBaseBands;
     float m_subBassBoostDb = 0.0f;
+    float m_stereoBalance = 0.0f;
     bool m_equalizerEnabled = false;
     bool m_artworkParseStarted = false;
     QString m_audioOutputDeviceId;

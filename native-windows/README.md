@@ -23,7 +23,7 @@ Run from the repository root in PowerShell 7 (pwsh):
 - Native Qt window and libVLC video output surface; no embedded browser runtime.
 - Local media picker and network URL input; play, pause, stop, seek, volume and playback speed.
 - Audio, video and subtitle track selection; external subtitle loading.
-- Native 20-band decoded-PCM DSP equalizer (20 Hz–20 kHz) with a 4096-sample / 20-band live FFT analyzer when Qt Multimedia output initializes; the explicitly labelled 10-band libVLC equalizer remains as a fallback. Presets, per-band gains and preamp persist, including up to 32 saved custom EQ presets (with preamp values).
+- Native decoded-PCM 20-band peaking EQ (20 Hz–20 kHz), persistent stereo balance and 4096-sample / 64-bin logarithmic FFT waveform when Qt Multimedia output initializes; the explicitly labelled 10-band libVLC EQ remains the fallback. Seven built-in presets, preamp and up to 32 custom EQ presets persist.
 - Video zoom in 0.1x steps, aspect-ratio presets and crop-geometry presets; zoom, aspect ratio and crop selection persist across restarts.
 - Separate Settings → Video Decoder tab with independent H.264/AVC and H.265/HEVC Auto or Software-only preferences. libVLC 3 exposes one shared `hw-dec` hardware-decoding switch, so a Software-only selection for either codec conservatively applies to both; Automatic lets supported GPU paths run and falls back when unsupported. Saved preferences initialize the libVLC instance at launch; restart Infinity Player after changing them to guarantee the new global policy. Hardware capability is codec/profile/GPU specific, and NVIDIA GT 710 (GK208/Kepler) requires software HEVC decoding.
 - VLC audio spectrum visualizer toggle (runtime/plugin validation on target hardware remains pending).
@@ -53,16 +53,16 @@ Run from the repository root in PowerShell 7 (pwsh):
 - Main and mini-player transport bars expose previous/next and 10-second back/forward controls; mini-player volume is synchronized with the main player and its slider registration is removed safely on close.
 - Native video is rendered inside a clipped viewport. The 4-Side Stretch panel independently scales and translates top, bottom, left and right edges from -50.0% to +100.0% in 0.1% increments; zoom and edge preferences persist and Reset restores the defaults. Geometry is isolated in `VideoViewportTransform` and has a dedicated CTest target for zoom, asymmetric edges, clamping and empty viewports.
 - Native Screen Mode offers Fit (source/manual aspect), Fill (crop to the current viewport ratio) and Stretch (force the viewport ratio without crop). The selected mode persists; resize/fullscreen updates the target ratio, while explicit Aspect/Crop preferences are retained and used again in Fit mode.
-- Stereo balance, overlapping crossfade and true gapless transitions remain unavailable in the current single-player audio pipeline. Four-edge video stretch is implemented through a clipped viewport with saved per-edge values; full original overlay/drawer states and OS-level PiP parity remain.
+- Persisted stereo balance is available in the decoded-PCM native audio path; the control is disabled with the ten-band libVLC fallback. Overlapping crossfade and true gapless transitions remain unavailable in the current single-player pipeline. Four-edge video stretch is implemented through a clipped viewport with saved per-edge values; full original overlay/drawer states and OS-level PiP parity remain.
 - Configurable network/HLS buffering presets: low-latency 2 s, balanced 4 s, stable 8 s.
 
 ## Latest CI validation
 
-GitHub Actions [Native Windows CI run #932](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52957495709) passed on commit `54de392d69b314d8229f34a597423c2aea377367`. It passed the Qt/MSVC Release build, all 12 CTest targets, CodeQL with 0 findings and 0 high/critical findings, all 326 native source-feature contracts, synthetic HLS/AAC and alternate-audio HLS, HEVC Main/Main10, MP3/FLAC/WAV/MP4 playback smokes, best-effort YouTube extraction, dependency audit generation, installer build/install/launch/uninstall, and portable ZIP build/extraction/launch. The separate dependency audit is artifact #18328160627 (42,763 bytes; SHA-256 `a295298361548386ea4460c58ff48aef8f172c0a3bb032ca9bfbf32549e1489d`; expires 2027-01-14). Signing and binary artifact uploads were intentionally skipped. PR #63's documentation path-filter correction passed [run #931](https://github.com/avinashnewdev/Infinity-Player/actions/runs/52954744782) and was merged as `54de392d69b314d8229f34a597423c2aea377367`.
+GitHub Actions [Native Windows CI run #968](https://github.com/avinashnewdev/Infinity-Player/actions/runs/53106244709) passed for PR #66 head `6ed88de45a269badb3eafd76c0dde77c86a047a2`. It passed the Qt/MSVC Release build, all 14 CTest targets, CodeQL review, all 361 native source-feature contracts, synthetic HLS/AAC and alternate-audio HLS, HEVC Main/Main10, MP3/FLAC/WAV/MP4 playback smokes, best-effort YouTube extraction, dependency audit generation, installer build/install/launch/uninstall and portable ZIP build/extraction/launch. The dependency/licensing audit artifact #18388257960 contains the 242-file manifest and PE import map for 140 VLC modules (620 direct imports, zero unresolved direct imports and zero delay-load imports); archive SHA-256 `66977a0abc2113c0d55a053ac2db3b581bfe4d49ea88a07e6b832afa75bad678`, expires 2027-01-15. Signing and public binary artifact uploads were intentionally skipped. Earlier runs #932 and #931 remain historical baseline references.
 
 The integration also fixes the earlier Windows startup crash: the IPTV proxy was constructed before the shared playlist model existed. The model is now initialized before the proxy and the startup smoke verifies normal installed-app execution.
 
-Authenticode signing and public native artifact uploads remain disabled. Hosted CI cannot prove real provider IPTV audio, live YouTube A/V/caption sync, Bluetooth/USB output, actual GPU HEVC decoding, visual parity on the target Windows 11 PC or legal/patent clearance. The 38-case acceptance harness remains a manual Windows 11 task. Run #932 also passed 12/12 CTest targets, 326 native source-feature contracts and CodeQL with zero findings.
+Authenticode signing and public native artifact uploads remain disabled. Hosted CI cannot prove real provider IPTV audio, live YouTube A/V/caption sync, Bluetooth/USB output, actual GPU HEVC decoding, visual parity on the target Windows 11 PC or legal/patent clearance. The 39-case acceptance harness remains a manual Windows 11 task. CI #968 passed 14/14 CTest targets, all 361 native source-feature contracts and CodeQL; target-PC and legal release gates remain open.
 
 ## Remaining work and release blockers
 
@@ -98,7 +98,7 @@ The Qt/C++ player implementation and automated build/test pipeline are in place,
 
 ## UI parity and acceptance tracking
 
-See [UI-PARITY-MATRIX.md](UI-PARITY-MATRIX.md) for the screen-by-screen comparison against the original HTML application and the remaining Windows 11, playback, GPU and release acceptance gates. This matrix is an audit record; it does not mark incomplete items as complete.
+See [UI-PARITY-MATRIX.md](UI-PARITY-MATRIX.md) and [ENGINEERING-AUDIT-2027-01-01.md](ENGINEERING-AUDIT-2027-01-01.md) for the 17-area source-level comparison against the original HTML application. [LICENSING-AUDIT.md](LICENSING-AUDIT.md), [NATIVE-DEPENDENCY-SBOM-DRAFT.spdx.json](NATIVE-DEPENDENCY-SBOM-DRAFT.spdx.json), [VLC-DLL-LICENSE-MAPPING-DRAFT.json](VLC-DLL-LICENSE-MAPPING-DRAFT.json), [RELEASE-LEGAL-OBLIGATIONS-DRAFT.md](RELEASE-LEGAL-OBLIGATIONS-DRAFT.md) and [RELEASE-CLEARANCE.md](RELEASE-CLEARANCE.md) track the separate legal/release gates. This matrix is an audit record; it does not mark incomplete items as complete.
 
 ### Master Search
 
@@ -121,12 +121,23 @@ The original Infinity Player project code remains proprietary. See [../LICENSE](
 - Native responsive layouts now reflow the Home feature cards and Audio/Video artwork grids on resize; Master Search filter chips remain horizontally reachable at narrow widths.
 - IPTV includes a searchable channel browser linked to the shared playback queue and a separate XMLTV guide card. Online Video exposes YouTube playlist import, and synchronized lyrics emphasise the current cue separately from the next cue.
 
-## Native 20-band audio engine (PR #64 — pending Windows CI)
+## Native 20-band audio engine (PR #64 merged; PR #66 feature branch validated by CI #968)
 
-The `feature/20-band-dsp-audio` pull request adds a decoded-PCM path using LibVLC callbacks and a Qt Multimedia `QAudioSink`. When a compatible audio output initializes, it exposes twenty actual peaking-EQ DSP bands from 20 Hz to 20 kHz and a 4096-sample live FFT spectrum. Existing ten-band settings and saved presets are migrated to the 20-band frequency layout. If the Qt audio output cannot initialize, the player explicitly falls back to the ten actual libVLC bands rather than displaying a false 20-band control. The PR adds dedicated DSP and PCM ring-buffer CTest targets and requires the Qt `plugins/multimedia` backend in both installer and portable packages. This feature is not merged until its Windows Release build, all CTest targets, source contracts, CodeQL and package smoke tests pass; physical Windows 11 audio/latency and device-switching acceptance remains separate.
+PR #64 is merged into `native-windows` as `f7116a1b7c05bf8486e438fe4cb49f55182fd5f0`. Its baseline CI #948 passed the Qt/MSVC Release build, CTest 14/14, CodeQL, 346 source-feature contracts, synthetic HLS/HEVC tests, installer install/launch/uninstall and portable ZIP launch smoke tests.
 
+PR #66 adds persistent stereo balance to the native PCM path and separates the twenty EQ controls from a 64-bin logarithmic FFT feed rendered as a smooth gradient waveform. It also adds the opt-in iTunes missing-art fallback and matching/safe-response checks. Native Windows CI #968 passed on PR #66 head `6ed88de45a269badb3eafd76c0dde77c86a047a2`: Qt/MSVC Release build, CTest 14/14, CodeQL, all 361 feature contracts, synthetic HLS/HEVC/VLC playback tests, YouTube probe, dependency inventory, installer build/install/launch/uninstall and portable extraction/launch. PR #66 is still open against `native-windows`; signing and public binary upload were skipped, and physical Windows 11 acceptance plus legal release clearance remain open.
+
+If Qt audio output cannot initialize, the player explicitly falls back to the ten actual libVLC bands; the stereo-balance control is disabled on that fallback. Physical Windows 11 testing must still verify Bluetooth/USB routing, latency, audio sync, live spectrum response and visual match with the original HTML.
 ## VLC plugin staging candidate
 
 The local build script and CI use Stage-VlcRuntimeDlls.ps1 with VLC-RUNTIME-DLL-ALLOWLIST.json (four root DLL candidates) and Stage-VlcPluginAllowlist.ps1 with VLC-PLUGIN-ALLOWLIST.json (138 production plugin candidates). The staging report records exact DLL paths, file versions, byte sizes and SHA-256 values. CI-only dummy output plugins are used only during smoke tests and removed before the final installer/portable build. This is an engineering candidate, not a licence grant or approval to redistribute. Read VLC-PLUGIN-ALLOWLIST.md, LICENSING-AUDIT.md and RELEASE-CLEARANCE.md before changing the runtime set or publishing binaries.
 
 Qt deployment keeps its own `plugins/` directory. VLC modules are isolated under `vlc-plugins/`, and libVLC is started with the explicit app-local `--plugin-path` set to that separate directory.
+
+
+### Current audit and release state
+
+- PR #65 is merged into `native-windows` as `aa88cafd986949330eae3d41e55b684e52820e23`; the complete audit/SBOM draft set is also merged into `feature/native-stereo-balance`.
+- The engineering audit covers all 17 source-level UI areas. Visual pixel parity and physical Windows 11 acceptance remain open.
+- Current feature branch carries 361 named source-feature contracts and 39 Windows 11 acceptance checks. The full PR #66 feature branch passed Native Windows CI #968: Qt/MSVC Release build, CTest 14/14, CodeQL, all 361 contracts, synthetic playback smoke tests, dependency audit, installer and portable launch smoke tests. Manual Windows 11 acceptance and legal release gates remain open.
+- Release status remains BLOCKED. The SBOM and per-DLL license map are drafts, not legal clearance or final package hash reconciliation.

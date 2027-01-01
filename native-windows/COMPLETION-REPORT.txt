@@ -1,8 +1,8 @@
 Infinity Player Native Windows Completion Report
-Date: 2026-12-31
+Date: 2027-01-01
 
 RESULT
-Native integration is merged into native-windows. The 20-band DSP follow-up PR #64 is also merged; its pre-merge Windows CI #947 passed all automated gates. Post-merge CI #948 is running. The player is not yet public-release-ready: exact Windows 11 visual/device acceptance, 20-band EQ/FFT parity, third-party licensing/patent clearance and trusted Authenticode signing remain open.
+Native integration and PR #64 are merged into native-windows. PR #66 adds native stereo balance, 64-bin FFT waveform and opt-in online missing-art lookup; its full Windows CI #968 passed on head 6ed88de45a269badb3eafd76c0dde77c86a047a2, but PR #66 is still open and not yet merged. The player is not public-release-ready: physical Windows 11 visual/device acceptance, per-file licensing/patent clearance and trusted Authenticode signing remain open.
 
 COMPLETED AND VERIFIED
 - PR #60 native integration merged to native-windows as 3101dbefeb9f0faeb6d75198d5aae6a8b3a92fd2.
@@ -13,30 +13,30 @@ COMPLETED AND VERIFIED
 - Qt/MSVC Release build passed.
 - Native CTest suite passed 12/12 (0 failed).
 - CodeQL C++ analysis and findings review passed with 0 findings and 0 high/critical findings.
-- All 346 native source-feature contract assertions passed in CI #947.
+- All 361 native source-feature contract assertions passed in PR #66 CI #968 (346 baseline + 15 follow-up checks, including online artwork validation and the spectrum-gradient compile regression).
 - Native CTest suite passed 14/14 in CI #947, including AudioDspProcessorTests and AudioPcmRingBufferTests.
 - Qt Multimedia QAudioSink PCM path, bounded PCM ring buffer, twenty actual peaking EQ filters and 4096-sample FFT spectrum widget are merged; ten-band libVLC fallback remains explicit when Qt audio output cannot initialize.
 - CI #947 passed Release build, CodeQL, native feature contracts, synthetic HLS/HEVC and local playback smokes, dependency audit, installer build/install/launch/uninstall and portable ZIP extraction/launch.
-- Post-merge CI #948 is running on merge commit f7116a1b7c05bf8486e438fe4cb49f55182fd5f0: https://github.com/avinashnewdev/Infinity-Player/actions/runs/53077654462
+- Post-merge CI #948 passed on merge commit f7116a1b7c05bf8486e438fe4cb49f55182fd5f0: https://github.com/avinashnewdev/Infinity-Player/actions/runs/53077654462
 - Follow-up UI consistency fix commit `a9e6629ef3959013aef41c1efc24a97112942d31` synchronizes the Spectrum Visualizer checkbox on the Equalizer page with the Settings checkbox using a shared handler.
 - A new source-feature contract verifies both visualizer controls stay synchronized, increasing the static contract suite from 326 to 327 checks. Follow-up CI run #935 (`52959991891`) is validating that fix; Release compilation is in progress with no failed steps reported yet.
 - Synthetic HLS/AAC and alternate-audio HLS playback passed.
 - HEVC Main and Main10 10-bit software-decoding smoke tests passed.
 - Local MP3, FLAC, WAV and MP4/H.264/AAC playback smoke tests passed.
 - Best-effort YouTube resolver extraction smoke test passed; real DASH audio/video sync and caption timing remain unverified.
-- Native dependency audit generated artifact #18328160627 (42,763 bytes; SHA-256 a295298361548386ea4460c58ff48aef8f172c0a3bb032ca9bfbf32549e1489d; expires 2027-01-14).
+- Native dependency/licensing audit artifact #18388257960 generated in CI #968 (45,256 bytes; archive SHA-256 66977a0abc2113c0d55a053ac2db3b581bfe4d49ea88a07e6b832afa75bad678; expires 2027-01-15). It includes the package manifest and VLC PE dependency map.
 - Engineering inventory: 230 package-manifest files, 138 production VLC plugin candidates, four root runtime DLL candidates, 140 VLC plugin/core modules, 620 direct imports, 0 unresolved direct imports and 0 delay-load imports.
 - Installer build, silent installation, GUI launch and uninstall smoke tests passed.
 - Portable ZIP build, extraction and GUI launch smoke tests passed.
 - Qt plugins and VLC plugins are staged in separate directories; CI-only dummy output plugins are removed before package creation.
-- The Windows 11 acceptance script contains 38 unique manual checks; it has not been run on a real target PC.
+- The Windows 11 acceptance script contains 39 unique manual checks; it has not been run on a real target PC.
 - No public native installer/portable binary was uploaded. Signing and binary artifact-upload steps were skipped intentionally.
 
 17 UI AREA SOURCE AUDIT
 - All 17 screen/workflow rows in UI-PARITY-MATRIX.md were reviewed against current native source and feature-contract checks.
 - Core native implementations exist for Home, Search, Audio, Video, Now Playing, Playlists, Lyrics, Settings, Profiles, IPTV/M3U, XMLTV/EPG, YouTube, effects and package workflows.
 - All 17 parity rows remain Partial because pixel-level HTML comparison and target Windows 11 interaction acceptance have not been performed; Partial is not a claim that all requested behavior is complete.
-- Confirmed gaps: native DSP has ten actual libVLC EQ bands versus twenty original HTML points; native QPainter response curve is not the original real-time FFT analyzer; stereo balance, overlapping crossfade and guaranteed gapless playback are not implemented; mini-player is floating always-on-top, not OS-integrated PiP.
+- Confirmed remaining parity gaps: Windows 11 pixel/interaction acceptance remains outstanding; actual device routing and real provider playback remain unverified; crossfade/gapless transitions and OS-integrated PiP remain unavailable. The current unmerged feature batch adds stereo balance and a 64-bin gradient FFT waveform renderer; these changes still need consolidated CI and physical acceptance.
 
 REMAINING REAL-WINDOWS ACCEPTANCE
 - Run all 38 checks on the target Windows 11 PC and retain its JSON report.
@@ -48,9 +48,9 @@ REMAINING REAL-WINDOWS ACCEPTANCE
 - Test actual fullscreen, mini-player stacking, gestures and Home responsiveness on Windows 11.
 
 REMAINING IMPLEMENTATION WORK
-- 20-band EQ DSP requires replacing/augmenting stock libVLC's fixed ten-band equalizer with a real PCM processing path; adding 20 sliders that map to ten DSP bands would be misleading and was not done.
-- True real-time FFT spectrum analysis equivalent to the original WebAudio analyser remains open; VLC's spectrum visualizer is not claimed as equivalent.
-- Stereo balance, overlapping crossfade and true gapless playback remain unavailable in the current single-player architecture.
+- PR #64 has added the native 20-band PCM DSP and 4096-sample FFT path; CI #948 passed. The follow-up branch separates the 20 EQ controls from a 64-bin logarithmic FFT display.
+- PR #66 adds native stereo balance and smooth waveform rendering; its full Qt/MSVC Release build, CTest 14/14, CodeQL and all 361 source contracts passed in CI #968. PR #66 is still unmerged; physical Windows 11 audio/visual acceptance remains pending.
+- Overlapping crossfade, guaranteed gapless transitions and OS-integrated PiP remain unavailable in the current architecture.
 
 SECURITY, LICENSING AND RELEASE BLOCKERS
 - Per-plugin VLC source/version/licence and transitive runtime dependency mapping.
@@ -62,13 +62,13 @@ SECURITY, LICENSING AND RELEASE BLOCKERS
 - Keep ALLOW_NATIVE_TEST_ARTIFACTS disabled until all clearance gates are complete.
 
 CI EVIDENCE
-- Run #932 passed: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52957495709
+- Run #968 passed: https://github.com/avinashnewdev/Infinity-Player/actions/runs/53106244709
 - PR #60: https://github.com/avinashnewdev/Infinity-Player/pull/60
 - PR #63: https://github.com/avinashnewdev/Infinity-Player/pull/63
-- Dependency audit artifact ID: 18328160627
+- Latest dependency/licensing audit artifact ID: 18388257960
 
 OWNER ACTIONS
-- Run the 38-case Windows 11 acceptance harness:
+- Run the 39-case Windows 11 acceptance harness:
   pwsh -NoProfile -ExecutionPolicy Bypass -File native-windows/scripts/Invoke-Windows11Acceptance.ps1
 - Supply a trusted code-signing certificate only when authorized and ready.
 - Obtain legal redistribution and codec-patent clearance before public packaging.
@@ -78,8 +78,30 @@ OWNER ACTIONS
 - PR #64: https://github.com/avinashnewdev/Infinity-Player/pull/64 (feature/20-band-dsp-audio → native-windows; merged as f7116a1b7c05bf8486e438fe4cb49f55182fd5f0).
 - Added a native Qt Multimedia QAudioSink PCM output and LibVLC decoded-audio callbacks, a bounded ring buffer, twenty actual peaking EQ filters spanning 20 Hz–20 kHz and a 4096-sample FFT spectrum widget.
 - Existing ten-band EQ values and presets are migrated to the twenty-band layout; if the Qt audio sink cannot initialize, the UI explicitly uses the real ten-band libVLC fallback.
-- Added AudioDspProcessorTests and AudioPcmRingBufferTests, bringing the expected CTest suite from 12 to 14; added source-contract checks, Qt Multimedia runtime staging checks and an updated 38-case EQ acceptance prompt.
+- Added AudioDspProcessorTests and AudioPcmRingBufferTests, bringing the expected CTest suite from 12 to 14; added source-contract checks, Qt Multimedia runtime staging checks and an updated 39-case artwork/audio acceptance prompts.
 - Latest feature CI run #947: https://github.com/avinashnewdev/Infinity-Player/actions/runs/52977207974 — completed successfully.
 - Feature contract assertions: all 346 passed in CI #947, including DSP filters, FFT, callback routing, ring buffer, output format, analyzer UI, preset migration and package backend.
-- PR #64 is merged after all required automated CI gates passed. Post-merge CI #948 remains in progress.
+- PR #64 is merged after all required automated CI gates passed. Post-merge CI #948 passed.
 - Real Windows 11 listening, A/V sync, Bluetooth/USB output switching, latency and spectrum presentation still need physical acceptance. 20-band DSP is not considered released until those tests pass.
+
+
+FOLLOW-UP IMPLEMENTATION BATCH — PR #66 FULL FEATURE CI PASSED / MERGE PENDING
+- Working branch: feature/native-stereo-balance
+- Latest audio/UI source commits: c87ce427cdd931e64eecad3e4d8fc9af166975b9 (FFT range/smoothing), 00d458e840a6e1d9742d0ed816dd9efda35a4ab2 (HTML-matched spectrum rendering) and c3191ac049e2792f361ebf2e70e670f38375c595 (FFT mapping regression expectation). Follow-up audit documentation is committed after these changes.
+- Adds opt-in iTunes missing-album-art lookup for local audio with no sidecar/embedded cover; metadata and image responses are HTTPS/host-validated, redirect-blocked, size-capped and decoded through the bounded image reader.
+- Adds saved Left / Centre / Right balance in Music Settings, applies it in decoded PCM even when EQ is bypassed, clamps to -1..+1 and leaves mono input unchanged. The 10-band fallback disables the control.
+- Adds DSP regression cases for centre identity, left/right extremes, clamping and mono pass-through; EQ remains twenty controls while the visual analyzer consumes 64 logarithmic bins from the 4096-sample FFT.
+- Changes the live analyzer from 20 bars to a smooth gradient waveform rendered from 64 spectrum bins.
+- Adds fifteen source-feature contract checks; all 361 total contracts passed in consolidated CI #968.
+- Source-pattern integration checks: 8/8 passed. A numerical FFT simulation placed a 1.25 kHz test tone in logarithmic bin 38 as expected.
+- Post-audit source refinement: native FFT visual bins now use the original HTML's 20 Hz–18 kHz logarithmic range and asymmetric attack/release smoothing; the QPainter waveform uses the matching bottom baseline, 76% height response, tinted multi-stop fill and 4 px gradient stroke. The test expectation uses the same 18 kHz range.
+- Native Windows CI #968 passed on PR #66 head `6ed88de45a269badb3eafd76c0dde77c86a047a2`: Qt/MSVC Release build, CTest 14/14, CodeQL, 361/361 contracts, synthetic HLS/HEVC/VLC playback, YouTube extraction probe, dependency inventory, installer build/install/launch/uninstall and portable ZIP extraction/launch. Authenticode signing and public binary uploads were skipped. The 39-case Windows 11 acceptance and physical device checks remain manual.
+- Full Qt/MSVC Release build and complete CTest are verified for this branch; CTest passed 14/14. Physical Windows audio, visual parity and Bluetooth/USB tests remain pending.
+- `main` remains untouched. PR #65 documentation-only audit/SBOM changes are merged into `native-windows` as `aa88cafd986949330eae3d41e55b684e52820e23`; the native stereo-balance/64-bin source changes remain only on the feature branch.
+
+
+PR #65 AUDIT / SBOM INTEGRATION
+- PR #65 was merged into native-windows as aa88cafd986949330eae3d41e55b684e52820e23 after CI #951 passed the Release build and CodeQL. All 30 non-post job steps succeeded except the explicitly skipped Authenticode signing and binary artifact upload steps.
+- Its documentation set is integrated into this feature branch by merge commit 9191c1055b3adf11c60e28ce017babd9ee8b75c1: ENGINEERING-AUDIT-2027-01-01.md, LICENSING-AUDIT.md, NATIVE-DEPENDENCY-SBOM-DRAFT.spdx.json, RELEASE-CLEARANCE.md, RELEASE-LEGAL-OBLIGATIONS-DRAFT.md and VLC-DLL-LICENSE-MAPPING-DRAFT.json.
+- The 17-area source audit is retained and updated for 20-band EQ + 64-bin FFT waveform + stereo balance. All 17 rows remain Partial until pixel parity and physical Windows 11 acceptance are completed.
+- SBOM and VLC DLL map remain drafts; no legal redistribution approval is claimed.

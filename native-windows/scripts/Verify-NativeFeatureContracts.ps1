@@ -363,7 +363,7 @@ $checks = @(
   @{ Name="Video viewport transform tests cover zoom edges clamping and empty bounds"; Pattern='(?s)default fit.*2x zoom.*left-edge stretch.*asymmetric horizontal stretch.*clamped.*empty viewport'; Text=$videoTransformTests },
   @{ Name="Video viewport transform regression test is registered in CTest"; Pattern='(?s)VideoViewportTransformTests.*add_test\(NAME VideoViewportTransformTests'; Text=$cmake },
   @{ Name="Native audio DSP defines exactly twenty peaking EQ bands across 20 Hz to 20 kHz"; Pattern='(?s)BandCount = 20.*20\.0f, 31\.5f.*18000\.0f, 20000\.0f.*setBandGain.*setPreamp.*void process'; Text=$dsp },
-  @{ Name="Native 20-band DSP calculates a 4096-sample FFT and exposes twenty spectrum levels"; Pattern='(?s)FftSize = 4096.*Spectrum = std::array<float, BandCount>.*calculateSpectrum.*m_smoothedSpectrum\[band\]'; Text=$dsp },
+  @{ Name="Native 20-band DSP calculates a 4096-sample FFT and exposes sixty-four logarithmic spectrum bins"; Pattern='(?s)BandCount = 20.*SpectrumCount = 64.*FftSize = 4096.*Spectrum = std::array<float, SpectrumCount>.*calculateSpectrum.*logRange.*m_smoothedSpectrum\[band\]'; Text=$dsp },
   @{ Name="Native 20-band DSP regression test is registered with CTest"; Pattern='(?s)AudioDspProcessorTests.*add_test\(NAME AudioDspProcessorTests COMMAND AudioDspProcessorTests\)'; Text=$cmake },
   @{ Name="Qt Multimedia is linked for the native PCM output sink"; Pattern='(?s)find_package\(Qt6 6\.5 REQUIRED COMPONENTS.*Multimedia.*Qt6::Multimedia'; Text=$cmake },
   @{ Name="Windows CI installs the Qt Multimedia module"; Pattern='(?s)install-qt-action@v4.*modules: qtmultimedia'; Text=$workflow },
@@ -375,12 +375,33 @@ $checks = @(
   @{ Name="Custom audio output exposes twenty actual DSP bands and the fallback keeps ten VLC bands"; Pattern='(?s)m_customAudioOutputEnabled.*AudioDspProcessor::BandCount.*libvlc_audio_equalizer_get_band_count.*nativeNames.*vlcNames'; Text=$media },
   @{ Name="Equalizer page selects the native 20-band engine when Qt audio output is available"; Pattern='(?s)hasTwentyBandAudioEngine.*Open 20-band Equalizer.*Open 10-band VLC fallback Equalizer'; Text=$main },
   @{ Name="Equalizer page exposes the live FFT spectrum widget and audio signal"; Pattern='(?s)class SpectrumAnalyzerWidget.*setNativeFftSupported.*Open 20-band Equalizer.*m_media,&MediaController::spectrumFrameReady.*spectrum->setLevels'; Text=$main },
+  @{ Name="Native spectrum analyzer renders the decoded FFT levels as a smooth gradient waveform, not replacement bar meters"; Pattern='(?s)class SpectrumAnalyzerWidget.*QPainterPath wave.*QLinearGradient lineGradient.*drawPath\(wave\).*LIVE FFT'; Text=$main },
   @{ Name="Legacy 10-band settings and custom presets migrate to twenty native bands"; Pattern='(?s)const int anchors\[10\]=\{2,4,6,7,8,10,12,16,17,18\}.*audio/eq/19.*bands\.size\(\)==10&&sliders\.size\(\)==20'; Text=$main },
   @{ Name="Spectrum visualizer toggles synchronize with the live FFT analyzer"; Pattern='(?s)void MainWindow::setSpectrumVisualizerEnabled.*m_spectrumWidget->setActive\(enabled\).*m_visualizerToggles'; Text=$main },
   @{ Name="Native audio PCM ring buffer regression target is registered with CTest"; Pattern='(?s)AudioPcmRingBufferTests.*add_test\(NAME AudioPcmRingBufferTests COMMAND AudioPcmRingBufferTests\)'; Text=$cmake },
   @{ Name="Native audio PCM ring buffer tests cover ordered reads and bounded overflow"; Pattern='(?s)Audio ring buffer did not preserve partial sequential PCM reads.*overflow did not retain the newest.*returned bytes after it was drained'; Text=$audioRingTests },
-  @{ Name="Native DSP regression tests cover gain response bypass and FFT mapping"; Pattern='(?s)twenty-band DSP changes the signal.*bypass leaves PCM unchanged.*FFT maps a 1.25 kHz test tone'; Text=$audioDspTests },
-  @{ Name="Saved 20-band EQ gains and preamp restore automatically during media controller startup"; Pattern='(?s)audio/eq/19.*m_audioDsp\.setBandGain.*audio/eqPreamp.*audio/equalizerEnabled.*m_audioDsp\.setEnabled'; Text=$media }
+  @{ Name="Native DSP regression tests cover gain response bypass and logarithmic 64-bin FFT mapping"; Pattern='(?s)sixty-four independent spectrum bins.*twenty-band DSP changes the signal.*bypass leaves PCM unchanged.*expected logarithmic spectrum bin'; Text=$audioDspTests },
+  @{ Name="Saved 20-band EQ gains and preamp restore automatically during media controller startup"; Pattern='(?s)audio/eq/19.*m_audioDsp\.setBandGain.*audio/eqPreamp.*audio/equalizerEnabled.*m_audioDsp\.setEnabled'; Text=$media },
+  @{ Name="Native stereo balance DSP clamps pan and applies independent left/right channel gains"; Pattern='(?s)setStereoBalance.*std::clamp\(balance, -1\.0f, 1\.0f\).*leftBalanceGain.*rightBalanceGain.*value \*= leftBalanceGain.*value \*= rightBalanceGain'; Text=$dsp },
+  @{ Name="Native stereo balance controller restores and applies the persisted value"; Pattern='(?s)audio/stereoBalance.*m_audioDsp\.setStereoBalance\(m_stereoBalance\).*MediaController::setStereoBalance.*m_audioDsp\.setStereoBalance\(m_stereoBalance\)'; Text=$media },
+  @{ Name="Music Settings stereo balance slider persists values and is disabled for the ten-band fallback"; Pattern='(?s)Stereo Balance.*balanceSlider->setRange\(-100,100\).*audio/stereoBalance.*balanceSlider->setEnabled\(m_media&&m_media->hasTwentyBandAudioEngine\(\)\)'; Text=$main },
+  @{ Name="Stereo balance regression tests cover centre, both extremes, clamping and mono input"; Pattern='(?s)centre stereo balance leaves both channels unchanged.*full-right balance mutes only the left channel.*full-left balance mutes only the right channel.*stereo balance clamps to the supported range.*stereo balance leaves mono audio unchanged'; Text=$audioDspTests }
+  @{ Name="Online album artwork lookup is opt-in and persisted in Music Settings"; Pattern='(?s)onlineArtworkBox.*music/onlineAlbumArt.*false.*onlineAlbumArt.*toggled'; Text=$main },
+  @{ Name="Online album artwork fallback runs only after local sidecar and embedded artwork paths"; Pattern='(?s)if\(!sidecarArtworkLoaded\).*loadEmbeddedArtwork\(location,3\).*3800.*lookupOnlineAlbumArtwork\(location\)'; Text=$main },
+  @{ Name="Online album artwork search uses local title and artist tags with filename fallback"; Pattern='(?s)lookupOnlineAlbumArtwork.*MediaTagReader::readLocalFile.*tags\.title.*completeBaseName.*tags\.artist.*itunes\.apple\.com/search'; Text=$main },
+  @{ Name="Online album artwork metadata request is HTTPS-only, redirect-blocked and size/time bounded"; Pattern='(?s)itunes\.apple\.com/search.*ManualRedirectPolicy.*setTransferTimeout\(10000\).*512\*1024'; Text=$main },
+  @{ Name="Online album artwork image accepts only HTTPS Apple CDN responses and bounded image decoding"; Pattern='(?s)mzstatic\.com.*ManualRedirectPolicy.*2\*1024\*1024.*image/.*boundedImageIcon'; Text=$main }
+
+  @{ Name="Now Playing checks common same-name JPG JPEG PNG and WebP artwork before online fallback"; Pattern='(?s)QStringList artworkCandidates.*base.*\.jpg.*\.jpeg.*\.png.*\.webp.*cover\.jpg.*cover\.jpeg.*cover\.png.*cover\.webp.*folder\.jpg.*folder\.jpeg.*folder\.png.*folder\.webp.*front\.jpg.*front\.jpeg.*front\.png.*front\.webp'; Text=$main }
+
+  @{ Name="Online artwork selects a title-and-artist-matching iTunes result and rejects credentialed or nonstandard-port CDN URLs"; Pattern='(?s)limit.*5.*expectedTitle.*expectedArtist.*trackName.*artistName.*titleMatches.*artistMatches.*imageUrl\.userInfo\(\).*imageUrl\.port\(\).*imageUrl\.fragment\(\)'; Text=$main }
+
+  @{ Name="Enabling online album artwork during playback schedules lookup for the current missing-cover track"; Pattern='(?s)onlineArtworkBox.*toggled,this,\[this\].*if\(enabled.*m_currentMediaLocation.*QTimer::singleShot\(3800.*lookupOnlineAlbumArtwork\(location\)'; Text=$main }
+
+  @{ Name="Online artwork validates final CDN response credentials port and fragment as well as its hostname"; Pattern='(?s)const QUrl finalUrl.*trustedImage.*finalUrl\.userInfo\(\).*finalUrl\.port\(\).*finalUrl\.fragment\(\)'; Text=$main }
+
+  @{ Name="Spectrum gradient uses the widget bounds center instead of an undefined coordinate"; Pattern='QLinearGradient lineGradient\(area\.left\(\),area\.center\(\)\.y\(\),area\.right\(\),area\.center\(\)\.y\(\)\)'; Text=$main }
+
 )
 $failed = @()
 foreach ($check in $checks) {
@@ -396,7 +417,7 @@ if ($acceptanceParseErrors.Count -gt 0) { throw "Windows 11 acceptance script ha
 Write-Host "PASS: Windows 11 acceptance script parses with PowerShell."
 $acceptanceContent = Get-Content $acceptancePath -Raw
 $requiredAcceptanceIds = @(
-  "HOME-00", "ARTWORK-01", "HOME-02", "LIB-11", "SEARCH-10", "SEARCH-11", "SETTINGS-RESPONSIVE-01", "NETWORK-UI-RESPONSIVE-01", "APP-PLUGIN-DIRS-01", "PLAYLIST-17",
+  "HOME-00", "ARTWORK-01", "ARTWORK-02", "HOME-02", "LIB-11", "SEARCH-10", "SEARCH-11", "SETTINGS-RESPONSIVE-01", "NETWORK-UI-RESPONSIVE-01", "APP-PLUGIN-DIRS-01", "PLAYLIST-17",
   "AUDIO-01", "EQ-01", "MUSIC-03", "MUSIC-04", "MUSIC-05", "IPTV-M3U-01",
   "IPTV-01", "IPTV-02", "CC-01", "EPG-01", "YT-01", "LYRICS-01",
   "VIDEO-01", "PLAYER-01", "PLAYER-02", "PLAYER-03", "VIDEO-EDGE-01",
@@ -410,10 +431,10 @@ foreach ($testId in $requiredAcceptanceIds) {
     throw "Windows 11 acceptance checklist is missing required test ID: $testId"
   }
 }
-if ($requiredAcceptanceIds.Count -ne 38 -or $acceptanceContent -notmatch 'total = \$results\.Count') {
-  throw "Windows 11 acceptance checklist/report does not contain all 38 required checks and total count."
+if ($requiredAcceptanceIds.Count -ne 39 -or $acceptanceContent -notmatch 'total = \$results\.Count') {
+  throw "Windows 11 acceptance checklist/report does not contain all 39 required checks and total count."
 }
-Write-Host "PASS: Windows 11 acceptance checklist contains all 38 required test IDs."
+Write-Host "PASS: Windows 11 acceptance checklist contains all 39 required test IDs."
 $pluginStagePath = Join-Path $SourceRoot "scripts/Stage-VlcPluginAllowlist.ps1"
 $pluginStageTokens = $null
 $pluginStageParseErrors = $null

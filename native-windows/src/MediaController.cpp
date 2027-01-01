@@ -54,6 +54,8 @@ MediaController::MediaController(QObject *parent) : QObject(parent) {
  }
  QSettings audioSettings;
  m_subBassBoostDb=qBound(0.0f,audioSettings.value(QStringLiteral("audio/subBassBoostDb"),0.0).toFloat(),12.0f);
+ m_stereoBalance=qBound(-1.0f,audioSettings.value(QStringLiteral("audio/stereoBalance"),0.0).toFloat(),1.0f);
+ m_audioDsp.setStereoBalance(m_stereoBalance);
  if(m_customAudioOutputEnabled){
   const int anchors[10]={2,4,6,7,8,10,12,16,17,18};
   if(!audioSettings.contains(QStringLiteral("audio/eq/19"))){
@@ -237,7 +239,12 @@ bool MediaController::loadExternalSubtitle(const QString &path){if(!m_player)ret
 void MediaController::setPlaybackRate(float rate){if(m_player)libvlc_media_player_set_rate(m_player,rate);}
 void MediaController::setVisualizerEnabled(bool enabled){
  m_visualizerEnabled=enabled;
- if(!enabled)emit spectrumFrameReady(QVector<float>(20,0.0f));
+ if(!enabled)emit spectrumFrameReady(QVector<float>(static_cast<qsizetype>(AudioDspProcessor::SpectrumCount),0.0f));
+}
+void MediaController::setStereoBalance(float balance){
+ if(!std::isfinite(balance))return;
+ m_stereoBalance=qBound(-1.0f,balance,1.0f);
+ if(m_customAudioOutputEnabled)m_audioDsp.setStereoBalance(m_stereoBalance);
 }
 void MediaController::setHardwareDecodingEnabled(bool enabled){m_hardwareDecodingEnabled=enabled;}
 void MediaController::setNetworkCaching(int milliseconds){m_networkCachingMs=qBound(1000,milliseconds,15000);}

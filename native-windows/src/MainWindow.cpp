@@ -581,15 +581,15 @@ private:
 
 class SpectrumAnalyzerWidget final : public QWidget {
 public:
- explicit SpectrumAnalyzerWidget(QWidget *parent=nullptr):QWidget(parent),m_levels(20,0.0f){
+ explicit SpectrumAnalyzerWidget(QWidget *parent=nullptr):QWidget(parent),m_levels(static_cast<qsizetype>(AudioDspProcessor::SpectrumCount),0.0f){
   setObjectName(QStringLiteral("liveFftSpectrum"));
   setMinimumHeight(108);
   setMaximumHeight(150);
   setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
-  setToolTip(tr("Live 20-band FFT spectrum from decoded audio"));
+  setToolTip(tr("Live 64-bin FFT waveform from decoded audio"));
  }
  void setLevels(const QVector<float> &levels){
-  if(levels.size()!=20)return;
+  if(levels.size()!=static_cast<qsizetype>(AudioDspProcessor::SpectrumCount))return;
   m_levels=levels;
   update();
  }
@@ -610,31 +610,71 @@ protected:
   painter.setPen(Qt::NoPen);
   painter.setBrush(palette().color(QPalette::Base).darker(112));
   painter.drawRoundedRect(area,10,10);
-  const qreal gap=4.0;
-  const qreal barWidth=(area.width()-gap*19.0)/20.0;
-  if(barWidth<=0)return;
-  QLinearGradient gradient(area.left(),area.bottom(),area.left(),area.top());
-  gradient.setColorAt(0.0,QColor(QStringLiteral("#65E6C4")));
-  gradient.setColorAt(0.58,QColor(QStringLiteral("#A78BFA")));
-  gradient.setColorAt(1.0,QColor(QStringLiteral("#EC86C4")));
-  painter.setBrush(gradient);
-  for(int i=0;i<20;++i){
-   const qreal level=(m_active&&m_nativeFft)?qBound<qreal>(0.0,m_levels.value(i),1.0):0.0;
-   const qreal height=qMax<qreal>(2.0,level*qMax<qreal>(4.0,area.height()-14.0));
-   const qreal x=area.left()+i*(barWidth+gap);
-   painter.drawRoundedRect(QRectF(x,area.bottom()-height-5,barWidth,height),3,3);
+
+  const bool live=m_active&&m_nativeFft;
+  const qreal baseline=area.bottom()-12.0;
+  const qreal amplitude=qMax<qreal>(8.0,area.height()*0.76);
+  if(live){
+   QPainterPath wave;
+   QPointF previous;
+   for(qsizetype i=0;i<m_levels.size();++i){
+    const qreal x=area.left()+area.width()*static_cast<qreal>(i)
+        /static_cast<qreal>(m_levels.size()-1);
+    const qreal level=qBound<qreal>(0.0,m_levels.at(i),1.0);
+    const QPointF point(x,baseline-level*amplitude);
+    if(i==0)wave.moveTo(point);
+    else{
+     const QPointF midpoint((previous.x()+point.x())*0.5,(previous.y()+point.y())*0.5);
+     wave.quadTo(previous,midpoint);
+    }
+    previous=point;
+   }
+   wave.lineTo(previous);
+   QPainterPath filled=wave;
+   filled.lineTo(area.right(),baseline+2.0);
+   filled.lineTo(area.left(),baseline+2.0);
+   filled.closeSubpath();
+
+   QLinearGradient lineGradient(area.left(),area.center().y(),area.right(),area.center().y());
+   lineGradient.setColorAt(0.0,QColor(QStringLiteral("#6D28D9")));
+   lineGradient.setColorAt(0.28,QColor(QStringLiteral("#EC4899")));
+   lineGradient.setColorAt(0.55,QColor(QStringLiteral("#F97316")));
+   lineGradient.setColorAt(0.78,QColor(QStringLiteral("#FACC15")));
+   lineGradient.setColorAt(1.0,QColor(QStringLiteral("#2DD4BF")));
+
+   QLinearGradient fillGradient(area.left(),baseline-amplitude,area.right(),baseline);
+   fillGradient.setColorAt(0.0,QColor(109,40,217,56));
+   fillGradient.setColorAt(0.35,QColor(236,72,153,61));
+   fillGradient.setColorAt(0.70,QColor(249,115,22,51));
+   fillGradient.setColorAt(1.0,QColor(45,212,191,56));
+   painter.setPen(Qt::NoPen);
+   painter.setBrush(fillGradient);
+   painter.drawPath(filled);
+
+   painter.setBrush(Qt::NoBrush);
+   painter.setPen(QPen(QBrush(lineGradient),5.0,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+   painter.setOpacity(0.20);
+   painter.drawPath(wave);
+   painter.setOpacity(1.0);
+   painter.setPen(QPen(QBrush(lineGradient),4.0,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+   painter.setOpacity(0.92);
+   painter.drawPath(wave);
+   painter.setOpacity(1.0);
+  }else{
+   painter.setPen(QPen(palette().color(QPalette::Mid),1.2,Qt::SolidLine));
+   painter.drawLine(QPointF(area.left()+8.0,baseline),QPointF(area.right()-8.0,baseline));
   }
+
   painter.setPen(palette().color(QPalette::Mid));
   QFont labelFont=font();labelFont.setPointSizeF(qMax(7.0,labelFont.pointSizeF()-2.0));painter.setFont(labelFont);
   painter.drawText(area.adjusted(8,2,-8,-2),Qt::AlignLeft|Qt::AlignTop,
-                   !m_nativeFft?tr("VLC VISUALIZER · NEXT TRACK"):m_active?tr("LIVE FFT · 20 BANDS"):tr("FFT SPECTRUM OFF"));
+                   !m_nativeFft?tr("VLC VISUALIZER · NEXT TRACK"):live?tr("LIVE FFT · 64 BINS"):tr("FFT SPECTRUM OFF"));
  }
 private:
  QVector<float> m_levels;
  bool m_active=false;
  bool m_nativeFft=true;
 };
-
 class AuroraBackdrop final : public QWidget {
 public:
  explicit AuroraBackdrop(QWidget *parent)
@@ -1250,8 +1290,44 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
  connect(h264Mode,qOverload<int>(&QComboBox::activated),this,[applyCodecDecodePreferences](int){applyCodecDecodePreferences();});
  connect(hevcMode,qOverload<int>(&QComboBox::activated),this,[applyCodecDecodePreferences](int){applyCodecDecodePreferences();});
  applyCodecDecodePreferences();decoderLayout->addStretch();settingsLayout->addWidget(new QLabel(tr("Audio output device"),settingsPage));auto *audioDeviceRow=new QHBoxLayout;auto *audioDeviceBox=new QComboBox(settingsPage);auto *refreshAudioDevices=new QPushButton(tr("Refresh devices"),settingsPage);audioDeviceRow->addWidget(audioDeviceBox,1);audioDeviceRow->addWidget(refreshAudioDevices);settingsLayout->addLayout(audioDeviceRow);auto refreshOutputDevices=[this,audioDeviceBox]{const QString preferred=QSettings().value(QStringLiteral("audio/outputDevice")).toString();QSignalBlocker blocker(audioDeviceBox);audioDeviceBox->clear();audioDeviceBox->addItem(tr("System default"),QString());for(const auto &device:m_media->audioOutputDevices())audioDeviceBox->addItem(device.second,device.first);int index=audioDeviceBox->findData(preferred);if(index<0)index=0;audioDeviceBox->setCurrentIndex(index);m_media->setAudioOutputDevice(audioDeviceBox->currentData().toString());};refreshOutputDevices();connect(refreshAudioDevices,&QPushButton::clicked,this,refreshOutputDevices);connect(audioDeviceBox,qOverload<int>(&QComboBox::activated),this,[this,audioDeviceBox]{const QString id=audioDeviceBox->currentData().toString();if(m_media->setAudioOutputDevice(id)){QSettings().setValue(QStringLiteral("audio/outputDevice"),id);m_status->setText(id.isEmpty()?tr("Audio output: system default requested."):tr("Audio output device selection requested."));}});settingsLayout->addWidget(new QLabel(tr("Select the Windows output device for playback. Refresh after connecting or disconnecting Bluetooth/USB headphones."),settingsPage));settingsLayout->addWidget(new QLabel(tr("Network / IPTV buffering"),settingsPage));auto *cacheBox=new QComboBox(settingsPage);cacheBox->addItem(tr("Low latency · 2 seconds"),2000);cacheBox->addItem(tr("Balanced · 4 seconds"),4000);cacheBox->addItem(tr("Stable · 8 seconds"),8000);cacheBox->setCurrentIndex(qMax(0,cacheBox->findData(QSettings().value(QStringLiteral("network/bufferMs"),4000).toInt())));m_media->setNetworkCaching(cacheBox->currentData().toInt());connect(cacheBox,qOverload<int>(&QComboBox::activated),this,[this,cacheBox](int i){const int milliseconds=cacheBox->itemData(i).toInt();QSettings().setValue(QStringLiteral("network/bufferMs"),milliseconds);m_media->setNetworkCaching(milliseconds);});settingsLayout->addWidget(cacheBox);settingsLayout->addWidget(new QLabel(tr("Buffer changes apply to newly opened network streams. Higher buffering can reduce interruptions but adds startup delay."),settingsPage));settingsLayout->addWidget(new QLabel(tr("Player settings such as volume, equalizer, playlist and window layout are saved automatically."),settingsPage));auto *diagnosticsButton=new QPushButton(tr("Open playback diagnostics log"),settingsPage);diagnosticsButton->setToolTip(tr("Opens the private local libVLC warning/error log. Review and redact signed URLs or account tokens before sharing it."));connect(diagnosticsButton,&QPushButton::clicked,this,[this]{QDesktopServices::openUrl(QUrl::fromLocalFile(m_media->diagnosticsLogPath()));});settingsLayout->addWidget(diagnosticsButton);settingsLayout->addStretch();m_pages->addWidget(settingsPage);
- auto *musicSettingsPage=new QWidget(settingsTabs);auto *musicLayout=new QVBoxLayout(musicSettingsPage);auto *musicTitle=new QLabel(tr("Music Settings"),musicSettingsPage);musicTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));musicLayout->addWidget(musicTitle);musicLayout->addWidget(new QLabel(tr("Audio processing controls that are supported by the native libVLC engine."),musicSettingsPage));musicLayout->addWidget(new QLabel(tr("Default equalizer preset"),musicSettingsPage));auto *musicPreset=new QComboBox(musicSettingsPage);for(const QString &name:{QStringLiteral("Custom"),QStringLiteral("Flat"),QStringLiteral("Bass Boost"),QStringLiteral("Vocal"),QStringLiteral("Rock"),QStringLiteral("Pop"),QStringLiteral("Classical"),QStringLiteral("Night Mode")})musicPreset->addItem(name,name);const QString savedMusicPreset=QSettings().value(QStringLiteral("audio/defaultPreset"),QStringLiteral("Custom")).toString();musicPreset->setCurrentIndex(qMax(0,musicPreset->findData(savedMusicPreset)));musicLayout->addWidget(musicPreset);connect(musicPreset,qOverload<int>(&QComboBox::activated),this,[this,musicPreset](int index){const QString name=musicPreset->itemData(index).toString();QSettings().setValue(QStringLiteral("audio/defaultPreset"),name);if(name!=QStringLiteral("Custom"))this->applyMusicPreset(name);});if(savedMusicPreset!=QStringLiteral("Custom"))this->applyMusicPreset(savedMusicPreset);musicLayout->addWidget(new QLabel(tr("Sleep timer"),musicSettingsPage));auto *sleepTimerBox=new QComboBox(musicSettingsPage);sleepTimerBox->addItem(tr("Off"),0);sleepTimerBox->addItem(tr("15 minutes"),15);sleepTimerBox->addItem(tr("30 minutes"),30);sleepTimerBox->addItem(tr("60 minutes"),60);sleepTimerBox->addItem(tr("90 minutes"),90);musicLayout->addWidget(sleepTimerBox);m_sleepTimer=new QTimer(this);m_sleepTimer->setSingleShot(true);connect(m_sleepTimer,&QTimer::timeout,this,[this]{m_media->stop();if(m_eqTestSignalActive)cleanupEqualizerTestSignal(500);if(m_status)m_status->setText(tr("Sleep timer stopped playback."));});connect(sleepTimerBox,qOverload<int>(&QComboBox::activated),this,[this,sleepTimerBox](int index){const int minutes=sleepTimerBox->itemData(index).toInt();m_sleepTimer->stop();if(minutes>0)m_sleepTimer->start(minutes*60*1000);});musicLayout->addWidget(new QLabel(tr("Sleep timer applies to the current app session. Crossfade and advanced pitch controls are not exposed until the native engine can guarantee their behavior."),musicSettingsPage));musicLayout->addStretch();auto *bassTitle=new QLabel(m_media->hasTwentyBandAudioEngine()?tr("Sub-Bass Boost · 50 Hz"):tr("Sub-Bass Boost · 60 Hz"),musicSettingsPage);musicLayout->addWidget(bassTitle);auto *bassValue=new QLabel(musicSettingsPage);const double savedBass=qBound(0.0,QSettings().value(QStringLiteral("audio/subBassBoostDb"),0.0).toDouble(),12.0);bassValue->setText(QStringLiteral("%1 dB").arg(savedBass,0,'f',1));auto *bassSlider=new QSlider(Qt::Horizontal,musicSettingsPage);bassSlider->setRange(0,24);bassSlider->setValue(qRound(savedBass*2.0));musicLayout->addWidget(bassValue);musicLayout->addWidget(bassSlider);connect(bassSlider,&QSlider::valueChanged,this,[this,bassValue](int value){const float db=static_cast<float>(value)/2.0f;const QString label=QStringLiteral("%1 dB").arg(db,0,'f',1);bassValue->setText(label);QSettings().setValue(QStringLiteral("audio/subBassBoostDb"),db);if(m_media)m_media->setSubBassBoost(db);});
-  auto *pitchBox=new QCheckBox(tr("Preserve pitch when playback speed changes"),musicSettingsPage);pitchBox->setChecked(QSettings().value(QStringLiteral("audio/preservePitch"),true).toBool());musicLayout->addWidget(pitchBox);connect(pitchBox,&QCheckBox::toggled,this,[this](bool enabled){QSettings().setValue(QStringLiteral("audio/preservePitch"),enabled);if(m_status)m_status->setText(tr("Pitch preservation preference saved. Restart Infinity Player to recreate the VLC audio engine."));});musicLayout->addWidget(new QLabel(tr("Pitch preservation uses VLC audio time-stretching and takes effect after restarting the app. Stereo balance, overlapping crossfade and true gapless transitions remain unavailable in the current single-player audio pipeline; no non-working switches are shown."),musicSettingsPage));
+ auto *musicSettingsPage=new QWidget(settingsTabs);auto *musicLayout=new QVBoxLayout(musicSettingsPage);auto *musicTitle=new QLabel(tr("Music Settings"),musicSettingsPage);musicTitle->setStyleSheet(QStringLiteral("font-size:24px;font-weight:800;"));musicLayout->addWidget(musicTitle);musicLayout->addWidget(new QLabel(tr("Native audio processing controls."),musicSettingsPage));musicLayout->addWidget(new QLabel(tr("Default equalizer preset"),musicSettingsPage));auto *musicPreset=new QComboBox(musicSettingsPage);for(const QString &name:{QStringLiteral("Custom"),QStringLiteral("Flat"),QStringLiteral("Bass Boost"),QStringLiteral("Vocal"),QStringLiteral("Rock"),QStringLiteral("Pop"),QStringLiteral("Classical"),QStringLiteral("Night Mode")})musicPreset->addItem(name,name);const QString savedMusicPreset=QSettings().value(QStringLiteral("audio/defaultPreset"),QStringLiteral("Custom")).toString();musicPreset->setCurrentIndex(qMax(0,musicPreset->findData(savedMusicPreset)));musicLayout->addWidget(musicPreset);connect(musicPreset,qOverload<int>(&QComboBox::activated),this,[this,musicPreset](int index){const QString name=musicPreset->itemData(index).toString();QSettings().setValue(QStringLiteral("audio/defaultPreset"),name);if(name!=QStringLiteral("Custom"))this->applyMusicPreset(name);});if(savedMusicPreset!=QStringLiteral("Custom"))this->applyMusicPreset(savedMusicPreset);musicLayout->addWidget(new QLabel(tr("Sleep timer"),musicSettingsPage));auto *sleepTimerBox=new QComboBox(musicSettingsPage);sleepTimerBox->addItem(tr("Off"),0);sleepTimerBox->addItem(tr("15 minutes"),15);sleepTimerBox->addItem(tr("30 minutes"),30);sleepTimerBox->addItem(tr("60 minutes"),60);sleepTimerBox->addItem(tr("90 minutes"),90);musicLayout->addWidget(sleepTimerBox);m_sleepTimer=new QTimer(this);m_sleepTimer->setSingleShot(true);connect(m_sleepTimer,&QTimer::timeout,this,[this]{m_media->stop();if(m_eqTestSignalActive)cleanupEqualizerTestSignal(500);if(m_status)m_status->setText(tr("Sleep timer stopped playback."));});connect(sleepTimerBox,qOverload<int>(&QComboBox::activated),this,[this,sleepTimerBox](int index){const int minutes=sleepTimerBox->itemData(index).toInt();m_sleepTimer->stop();if(minutes>0)m_sleepTimer->start(minutes*60*1000);});musicLayout->addWidget(new QLabel(tr("Sleep timer applies to the current app session. Crossfade and advanced pitch controls are not exposed until the native engine can guarantee their behavior."),musicSettingsPage));musicLayout->addStretch();auto *bassTitle=new QLabel(m_media->hasTwentyBandAudioEngine()?tr("Sub-Bass Boost · 50 Hz"):tr("Sub-Bass Boost · 60 Hz"),musicSettingsPage);musicLayout->addWidget(bassTitle);auto *bassValue=new QLabel(musicSettingsPage);const double savedBass=qBound(0.0,QSettings().value(QStringLiteral("audio/subBassBoostDb"),0.0).toDouble(),12.0);bassValue->setText(QStringLiteral("%1 dB").arg(savedBass,0,'f',1));auto *bassSlider=new QSlider(Qt::Horizontal,musicSettingsPage);bassSlider->setRange(0,24);bassSlider->setValue(qRound(savedBass*2.0));musicLayout->addWidget(bassValue);musicLayout->addWidget(bassSlider);connect(bassSlider,&QSlider::valueChanged,this,[this,bassValue](int value){const float db=static_cast<float>(value)/2.0f;const QString label=QStringLiteral("%1 dB").arg(db,0,'f',1);bassValue->setText(label);QSettings().setValue(QStringLiteral("audio/subBassBoostDb"),db);if(m_media)m_media->setSubBassBoost(db);});
+  musicLayout->addWidget(new QLabel(tr("Stereo Balance"),musicSettingsPage));
+  auto *balanceValue=new QLabel(musicSettingsPage);
+  auto *balanceSlider=new QSlider(Qt::Horizontal,musicSettingsPage);
+  balanceSlider->setRange(-100,100);
+  const float savedBalance=qBound(-1.0f,QSettings().value(QStringLiteral("audio/stereoBalance"),0.0).toFloat(),1.0f);
+  balanceSlider->setValue(qRound(savedBalance*100.0f));
+  const auto balanceText=[](int value){
+   if(value==0)return QStringLiteral("Center");
+   if(value<0)return QStringLiteral("Left %1%").arg(-value);
+   return QStringLiteral("Right %1%").arg(value);
+  };
+  balanceValue->setText(balanceText(balanceSlider->value()));
+  musicLayout->addWidget(balanceValue);
+  musicLayout->addWidget(balanceSlider);
+  balanceSlider->setEnabled(m_media&&m_media->hasTwentyBandAudioEngine());
+  if(!balanceSlider->isEnabled())balanceSlider->setToolTip(tr("Stereo balance requires the native PCM audio engine; the ten-band libVLC fallback does not provide this processing path."));
+  connect(balanceSlider,&QSlider::valueChanged,this,[this,balanceValue,balanceText](int value){
+   balanceValue->setText(balanceText(value));
+   const float balance=static_cast<float>(value)/100.0f;
+   QSettings().setValue(QStringLiteral("audio/stereoBalance"),balance);
+   if(m_media)m_media->setStereoBalance(balance);
+  });
+  auto *onlineArtworkBox=new QCheckBox(tr("Look up missing album art online (iTunes)"),musicSettingsPage);
+  onlineArtworkBox->setToolTip(tr("When a local audio track has no embedded or sidecar cover, search the iTunes catalog using its title and artist. The lookup is optional and sends those tags to Apple."));
+  onlineArtworkBox->setChecked(QSettings().value(QStringLiteral("music/onlineAlbumArt"),false).toBool());
+  musicLayout->addWidget(onlineArtworkBox);
+  connect(onlineArtworkBox,&QCheckBox::toggled,this,[this](bool enabled){
+   QSettings().setValue(QStringLiteral("music/onlineAlbumArt"),enabled);
+   if(enabled&&!m_currentMediaLocation.isEmpty()&&m_artworkLabel&&!m_artworkLabel->text().isEmpty()){
+    const QString location=m_currentMediaLocation;
+    QTimer::singleShot(3800,this,[this,location]{
+     if(m_currentMediaLocation==location&&m_artworkLabel&&!m_artworkLabel->text().isEmpty())
+      lookupOnlineAlbumArtwork(location);
+    });
+   }
+  });
+  auto *pitchBox=new QCheckBox(tr("Preserve pitch when playback speed changes"),musicSettingsPage);pitchBox->setChecked(QSettings().value(QStringLiteral("audio/preservePitch"),true).toBool());musicLayout->addWidget(pitchBox);connect(pitchBox,&QCheckBox::toggled,this,[this](bool enabled){QSettings().setValue(QStringLiteral("audio/preservePitch"),enabled);if(m_status)m_status->setText(tr("Pitch preservation preference saved. Restart Infinity Player to recreate the VLC audio engine."));});musicLayout->addWidget(new QLabel(tr("Pitch preservation uses VLC audio time-stretching and takes effect after restarting the app. Overlapping crossfade and true gapless transitions are not exposed until the native engine can guarantee their timing."),musicSettingsPage));
   settingsTabs->insertTab(1,musicSettingsPage,tr("Music Settings"));
   auto *profileSettingsPage=new QWidget(settingsTabs);auto *profileLayout=new QVBoxLayout(profileSettingsPage);auto *profileHeading=new QLabel(tr("Offline Profile"),profileSettingsPage);profileHeading->setStyleSheet(QStringLiteral("font-size:20px;font-weight:800;"));profileLayout->addWidget(profileHeading);auto *profileNameLabel=new QLabel(profileSettingsPage);profileNameLabel->setStyleSheet(QStringLiteral("font-size:16px;font-weight:800;"));profileLayout->addWidget(profileNameLabel);auto *profileBioLabel=new QLabel(profileSettingsPage);profileBioLabel->setWordWrap(true);profileLayout->addWidget(profileBioLabel);auto refreshProfileSummary=[this,profileNameLabel,profileBioLabel]{const QString active=m_library.activeProfile();QSettings metadata;metadata.beginGroup(QStringLiteral("profiles/metadata/")+active);const QString display=metadata.value(QStringLiteral("displayName"),active).toString().trimmed();const QString bio=metadata.value(QStringLiteral("bio")).toString().trimmed();metadata.endGroup();profileNameLabel->setText(display.isEmpty()?active:display+QStringLiteral("  ·  ")+active);profileBioLabel->setText(bio.isEmpty()?tr("No profile bio is set. This profile and its Library data are stored locally on this PC."):bio);};refreshProfileSummary();connect(profileBox,&QComboBox::currentTextChanged,this,[refreshProfileSummary](const QString &){refreshProfileSummary();});auto *profileActions=new QHBoxLayout;auto *manageProfilesButton=new QPushButton(tr("Manage profiles & backups"),profileSettingsPage);auto *manageFoldersButton=new QPushButton(tr("Manage Library folders"),profileSettingsPage);auto *addFolderButton=new QPushButton(tr("Add folder & scan"),profileSettingsPage);profileActions->addWidget(manageProfilesButton);profileActions->addWidget(manageFoldersButton);profileActions->addWidget(addFolderButton);profileActions->addStretch();profileLayout->addLayout(profileActions);connect(manageProfilesButton,&QPushButton::clicked,this,[newProfile,refreshProfileSummary]{newProfile->click();refreshProfileSummary();});connect(manageFoldersButton,&QPushButton::clicked,this,&MainWindow::manageLibraryFolders);connect(addFolderButton,&QPushButton::clicked,this,&MainWindow::addFolderToLibrary);profileLayout->addWidget(new QLabel(tr("Profile switching, editing, avatar and bio changes, and .ipprofile export/import are available in the profile manager. Folder registrations are isolated per profile; forgetting a folder never deletes the underlying media files."),profileSettingsPage));
   auto *privacyHeading=new QLabel(tr("Privacy & Storage"),profileSettingsPage);privacyHeading->setStyleSheet(QStringLiteral("font-size:17px;font-weight:850;padding-top:8px;"));profileLayout->addWidget(privacyHeading);
@@ -2355,7 +2431,7 @@ void MainWindow::loadNowPlayingMetadata(const QString &location){
  if(m_artworkLabel){m_artworkLabel->setPixmap(QPixmap());m_artworkLabel->setText(tr("Artwork"));}
  const QFileInfo mediaInfo(location);if(!mediaInfo.exists()||!mediaInfo.isFile())return;
  const QString directory=mediaInfo.absolutePath(),base=mediaInfo.completeBaseName();
- QStringList artworkCandidates{directory+QLatin1Char('/')+base+QStringLiteral(".jpg"),directory+QLatin1Char('/')+base+QStringLiteral(".png"),directory+QLatin1Char('/')+base+QStringLiteral(".jpeg"),directory+QStringLiteral("/cover.jpg"),directory+QStringLiteral("/folder.jpg"),directory+QStringLiteral("/front.jpg")};
+ QStringList artworkCandidates{directory+QLatin1Char('/')+base+QStringLiteral(".jpg"),directory+QLatin1Char('/')+base+QStringLiteral(".jpeg"),directory+QLatin1Char('/')+base+QStringLiteral(".png"),directory+QLatin1Char('/')+base+QStringLiteral(".webp"),directory+QStringLiteral("/cover.jpg"),directory+QStringLiteral("/cover.jpeg"),directory+QStringLiteral("/cover.png"),directory+QStringLiteral("/cover.webp"),directory+QStringLiteral("/folder.jpg"),directory+QStringLiteral("/folder.jpeg"),directory+QStringLiteral("/folder.png"),directory+QStringLiteral("/folder.webp"),directory+QStringLiteral("/front.jpg"),directory+QStringLiteral("/front.jpeg"),directory+QStringLiteral("/front.png"),directory+QStringLiteral("/front.webp")};
  bool sidecarArtworkLoaded=false;
  for(const QString &candidate:artworkCandidates){
   QFileInfo info(candidate);
@@ -2365,9 +2441,139 @@ void MainWindow::loadNowPlayingMetadata(const QString &location){
   const QIcon icon=boundedImageIcon(&imageFile,m_artworkLabel?m_artworkLabel->size():QSize(88,88));
   if(!icon.isNull()&&m_artworkLabel){m_artworkLabel->setPixmap(icon.pixmap(m_artworkLabel->size()));sidecarArtworkLoaded=true;break;}
  }
- if(!sidecarArtworkLoaded)loadEmbeddedArtwork(location,3);
+ if(!sidecarArtworkLoaded){
+  loadEmbeddedArtwork(location,3);
+  if(QSettings().value(QStringLiteral("music/onlineAlbumArt"),false).toBool()){
+   QTimer::singleShot(3800,this,[this,location]{
+    if(m_currentMediaLocation==location&&m_artworkLabel&&!m_artworkLabel->text().isEmpty()
+       &&QSettings().value(QStringLiteral("music/onlineAlbumArt"),false).toBool())
+     lookupOnlineAlbumArtwork(location);
+   });
+  }
+ }
  const QStringList lyricExtensions{QStringLiteral("lrc"),QStringLiteral("srt"),QStringLiteral("vtt"),QStringLiteral("txt")};
  for(const QString &extension:lyricExtensions){const QString lyricsPath=directory+QLatin1Char('/')+base+QLatin1Char('.')+extension;if(QFileInfo::exists(lyricsPath)){loadLyricsFile(lyricsPath);break;}}
+}
+
+void MainWindow::lookupOnlineAlbumArtwork(const QString &location){
+ if(!m_network||!m_artworkLabel||m_currentMediaLocation!=location
+    ||!QSettings().value(QStringLiteral("music/onlineAlbumArt"),false).toBool()
+    ||m_onlineArtworkAttemptedLocation==location)
+  return;
+ const QFileInfo mediaInfo(location);
+ if(!mediaInfo.exists()||!mediaInfo.isFile()
+    ||!MediaLibraryQuery::matchesMediaType(location,QStringLiteral("audio")))
+  return;
+ m_onlineArtworkAttemptedLocation=location;
+
+ MediaTagReader::Tags tags;
+ MediaTagReader::readLocalFile(mediaInfo.absoluteFilePath(),&tags);
+ QString title=tags.title.trimmed();
+ if(title.isEmpty())title=mediaInfo.completeBaseName().trimmed();
+ if(title.isEmpty())return;
+ QString term=title;
+ if(!tags.artist.trimmed().isEmpty())term=tags.artist.trimmed()+QStringLiteral(" ")+title;
+
+ QUrl searchUrl(QStringLiteral("https://itunes.apple.com/search"));
+ QUrlQuery query;
+ query.addQueryItem(QStringLiteral("entity"),QStringLiteral("song"));
+ query.addQueryItem(QStringLiteral("limit"),QStringLiteral("5"));
+ query.addQueryItem(QStringLiteral("term"),term.left(240));
+ searchUrl.setQuery(query);
+ QNetworkRequest request(searchUrl);
+ request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::ManualRedirectPolicy);
+ request.setTransferTimeout(10000);
+ request.setHeader(QNetworkRequest::UserAgentHeader,QStringLiteral("InfinityPlayer/1.0"));
+ QNetworkReply *searchReply=m_network->get(request);
+ connect(searchReply,&QNetworkReply::downloadProgress,searchReply,[searchReply](qint64 received,qint64 total){
+  if(received>512*1024||total>512*1024){searchReply->setProperty("artTooLarge",true);searchReply->abort();}
+ });
+ connect(searchReply,&QNetworkReply::finished,this,[this,searchReply,location,expectedTitle=title,expectedArtist=tags.artist.trimmed()]{
+  const int status=searchReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+  const QString contentType=searchReply->header(QNetworkRequest::ContentTypeHeader).toString();
+  const bool tooLarge=searchReply->property("artTooLarge").toBool();
+  const bool safeOrigin=searchReply->url().scheme()==QStringLiteral("https")
+      &&searchReply->url().host().compare(QStringLiteral("itunes.apple.com"),Qt::CaseInsensitive)==0
+      &&searchReply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl().isEmpty();
+  const QByteArray body=searchReply->read(512*1024+1);
+  searchReply->deleteLater();
+  if(m_currentMediaLocation!=location||!m_artworkLabel
+     ||!QSettings().value(QStringLiteral("music/onlineAlbumArt"),false).toBool()
+     ||!safeOrigin||tooLarge||body.size()>512*1024||status!=200
+     ||!contentType.contains(QStringLiteral("json"),Qt::CaseInsensitive))
+   return;
+  QJsonParseError parseError;
+  const QJsonDocument document=QJsonDocument::fromJson(body,&parseError);
+  if(parseError.error!=QJsonParseError::NoError||!document.isObject())return;
+  const QJsonArray results=document.object().value(QStringLiteral("results")).toArray();
+  QString artwork;
+  for(const QJsonValue &value:results){
+   if(!value.isObject())continue;
+   const QJsonObject candidate=value.toObject();
+   const QString resultTitle=candidate.value(QStringLiteral("trackName")).toString().simplified();
+   const QString resultArtist=candidate.value(QStringLiteral("artistName")).toString().simplified();
+   const bool titleMatches=!resultTitle.isEmpty()
+       &&(resultTitle.compare(expectedTitle,Qt::CaseInsensitive)==0
+          ||resultTitle.contains(expectedTitle,Qt::CaseInsensitive)
+          ||expectedTitle.contains(resultTitle,Qt::CaseInsensitive));
+   const bool artistMatches=expectedArtist.isEmpty()
+       ||(!resultArtist.isEmpty()
+          &&(resultArtist.compare(expectedArtist,Qt::CaseInsensitive)==0
+             ||resultArtist.contains(expectedArtist,Qt::CaseInsensitive)
+             ||expectedArtist.contains(resultArtist,Qt::CaseInsensitive)));
+   if(titleMatches&&artistMatches){
+    artwork=candidate.value(QStringLiteral("artworkUrl100")).toString();
+    if(!artwork.isEmpty())break;
+   }
+  }
+  if(artwork.isEmpty())return;
+  artwork.replace(QStringLiteral("100x100"),QStringLiteral("300x300"));
+  const QUrl imageUrl(artwork);
+  const QString host=imageUrl.host().toLower();
+  if(!imageUrl.isValid()||imageUrl.scheme()!=QStringLiteral("https")
+     ||!imageUrl.userInfo().isEmpty()
+     ||(imageUrl.port()!=-1&&imageUrl.port()!=443)
+     ||!imageUrl.fragment().isEmpty()
+     ||!(host==QStringLiteral("mzstatic.com")||host.endsWith(QStringLiteral(".mzstatic.com"))))
+   return;
+
+  QNetworkRequest imageRequest(imageUrl);
+  imageRequest.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::ManualRedirectPolicy);
+  imageRequest.setTransferTimeout(10000);
+  imageRequest.setHeader(QNetworkRequest::UserAgentHeader,QStringLiteral("InfinityPlayer/1.0"));
+  QNetworkReply *imageReply=m_network->get(imageRequest);
+  connect(imageReply,&QNetworkReply::downloadProgress,imageReply,[imageReply](qint64 received,qint64 total){
+   if(received>2*1024*1024||total>2*1024*1024){imageReply->setProperty("artTooLarge",true);imageReply->abort();}
+  });
+  connect(imageReply,&QNetworkReply::finished,this,[this,imageReply,location]{
+   const int imageStatus=imageReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+   const QString imageType=imageReply->header(QNetworkRequest::ContentTypeHeader).toString();
+   const bool imageTooLarge=imageReply->property("artTooLarge").toBool();
+   const QUrl finalUrl=imageReply->url();
+   const QString finalHost=finalUrl.host().toLower();
+   const bool trustedImage=finalUrl.scheme()==QStringLiteral("https")
+       &&(finalHost==QStringLiteral("mzstatic.com")||finalHost.endsWith(QStringLiteral(".mzstatic.com")))
+       &&finalUrl.userInfo().isEmpty()
+       &&(finalUrl.port()==-1||finalUrl.port()==443)
+       &&finalUrl.fragment().isEmpty()
+       &&imageReply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl().isEmpty();
+   const QByteArray bytes=imageReply->read(2*1024*1024+1);
+   imageReply->deleteLater();
+   if(m_currentMediaLocation!=location||!m_artworkLabel
+      ||!QSettings().value(QStringLiteral("music/onlineAlbumArt"),false).toBool()
+      ||!trustedImage||imageTooLarge||bytes.isEmpty()||bytes.size()>2*1024*1024
+      ||imageStatus!=200||!imageType.startsWith(QStringLiteral("image/"),Qt::CaseInsensitive))
+    return;
+   QBuffer buffer;
+   buffer.setData(bytes);
+   if(!buffer.open(QIODevice::ReadOnly))return;
+   const QIcon icon=boundedImageIcon(&buffer,m_artworkLabel->size());
+   if(!icon.isNull()&&m_currentMediaLocation==location){
+    m_artworkLabel->setPixmap(icon.pixmap(m_artworkLabel->size()));
+    m_artworkLabel->setToolTip(tr("Album artwork supplied by the iTunes catalog."));
+   }
+  });
+ });
 }
 
 void MainWindow::loadEmbeddedArtwork(const QString &location,int attemptsRemaining){

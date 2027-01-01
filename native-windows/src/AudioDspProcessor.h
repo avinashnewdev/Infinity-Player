@@ -10,8 +10,9 @@
 class AudioDspProcessor final {
 public:
     static constexpr std::size_t BandCount = 20;
+    static constexpr std::size_t SpectrumCount = 64;
     static constexpr std::size_t FftSize = 4096;
-    using Spectrum = std::array<float, BandCount>;
+    using Spectrum = std::array<float, SpectrumCount>;
 
     AudioDspProcessor() {
         m_gains.fill(0.0f);
@@ -64,6 +65,21 @@ public:
         return m_gains[index];
     }
 
+    // Balance follows the original Music Settings pan control. Positive values
+    // favour the right channel; negative values favour the left. The untouched
+    // channel remains at unity gain so the centre position does not reduce level.
+    void setStereoBalance(float balance) {
+        if (!std::isfinite(balance))
+            return;
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_stereoBalance = std::clamp(balance, -1.0f, 1.0f);
+    }
+
+    float stereoBalance() const {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        return m_stereoBalance;
+    }
+
     void setPreamp(float gainDb) {
         std::lock_guard<std::mutex> lock(m_mutex);
         m_preampDb = std::isfinite(gainDb) ? std::clamp(gainDb, -20.0f, 20.0f) : 0.0f;
@@ -98,6 +114,10 @@ public:
         const int activeChannels = std::clamp(channels, 1, 2);
         const double preamp = m_enabled
             ? std::pow(10.0, static_cast<double>(m_preampDb) / 20.0) : 1.0;
+        const double leftBalanceGain = m_stereoBalance > 0.0f
+            ? 1.0 - static_cast<double>(m_stereoBalance) : 1.0;
+        const double rightBalanceGain = m_stereoBalance < 0.0f
+            ? 1.0 + static_cast<double>(m_stereoBalance) : 1.0;
 
         for (std::size_t frame = 0; frame < frames; ++frame) {
             double mono = 0.0;
@@ -109,6 +129,12 @@ public:
                     value *= preamp;
                     for (std::size_t band = 0; band < BandCount; ++band)
                         value = m_filters[channel][band].process(value, channel);
+                }
+                if (activeChannels == 2) {
+                    if (channel == 0)
+                        value *= leftBalanceGain;
+                    else if (channel == 1)
+                        value *= rightBalanceGain;
                 }
                 value = std::clamp(value, -1.0, 1.0);
                 interleaved[sampleIndex] = static_cast<float>(value);
@@ -213,12 +239,14 @@ private:
         }
 
         const double binHz = static_cast<double>(m_sampleRate) / FftSize;
-        const auto frequencies = centerFrequencies();
-        for (std::size_t band = 0; band < BandCount; ++band) {
-            const double previous = band == 0 ? frequencies[band] / 1.438 : frequencies[band - 1];
-            const double next = band + 1 == BandCount ? frequencies[band] * 1.438 : frequencies[band + 1];
-            const double lowHz = std::sqrt(previous * frequencies[band]);
-            const double highHz = std::sqrt(frequencies[band] * next);
+        constexpr double minFrequency = 20.0;
+        const double maxFrequency = std::min(18000.0, static_cast<double>(m_sampleRate) * 0.475);
+        const double logRange = std::log(maxFrequency / minFrequency);
+        for (std::size_t band = 0; band < SpectrumCount; ++band) {
+            const double lowHz = minFrequency * std::exp(
+                logRange * static_cast<double>(band) / static_cast<double>(SpectrumCount));
+            const double highHz = minFrequency * std::exp(
+                logRange * static_cast<double>(band + 1) / static_cast<double>(SpectrumCount));
             const std::size_t firstBin = std::clamp<std::size_t>(
                 static_cast<std::size_t>(std::floor(lowHz / binHz)), 1, FftSize / 2 - 1);
             const std::size_t lastBin = std::clamp<std::size_t>(
@@ -232,7 +260,11 @@ private:
             const double amplitude = count ? std::sqrt(power / count) * (4.0 / FftSize) : 0.0;
             const double db = amplitude > 1.0e-7 ? 20.0 * std::log10(amplitude) : -140.0;
             const float level = static_cast<float>(std::clamp((db + 60.0) / 60.0, 0.0, 1.0));
-            m_smoothedSpectrum[band] = 0.62f * m_smoothedSpectrum[band] + 0.38f * level;
+            const float previous = m_smoothedSpectrum[band];
+            const float smoothed = level > previous
+                ? previous * 0.32f + level * 0.68f
+                : previous * 0.84f;
+            m_smoothedSpectrum[band] = smoothed < 0.003f ? 0.0f : smoothed;
         }
     }
 
@@ -245,6 +277,7 @@ private:
     int m_sampleRate = 48000;
     int m_channels = 2;
     float m_preampDb = 0.0f;
+    float m_stereoBalance = 0.0f;
     bool m_enabled = false;
     bool m_spectrumReady = false;
 };
