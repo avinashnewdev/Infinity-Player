@@ -13,7 +13,7 @@ COMPLETED AND VERIFIED
 - Qt/MSVC Release build passed.
 - Native CTest suite passed 12/12 (0 failed).
 - CodeQL C++ analysis and findings review passed with 0 findings and 0 high/critical findings.
-- All 346 native source-feature contract assertions passed in CI #947; the current working branch adds twelve more source contracts (including six artwork checks), not yet run in Windows CI.
+- All 346 native source-feature contract assertions passed in CI #947; the current working branch adds twelve more source contracts (including seven artwork checks), not yet run in Windows CI.
 - Native CTest suite passed 14/14 in CI #947, including AudioDspProcessorTests and AudioPcmRingBufferTests.
 - Qt Multimedia QAudioSink PCM path, bounded PCM ring buffer, twenty actual peaking EQ filters and 4096-sample FFT spectrum widget are merged; ten-band libVLC fallback remains explicit when Qt audio output cannot initialize.
 - CI #947 passed Release build, CodeQL, native feature contracts, synthetic HLS/HEVC and local playback smokes, dependency audit, installer build/install/launch/uninstall and portable ZIP extraction/launch.
