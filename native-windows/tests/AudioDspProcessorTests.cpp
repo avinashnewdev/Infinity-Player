@@ -62,6 +62,52 @@ int main() {
     expect(std::abs(rms(bypass) - rms(tone)) < 0.0001,
            "bypass leaves PCM unchanged");
 
+    // Stereo balance remains active when EQ is bypassed, matching the original
+    // WebAudio StereoPannerNode behaviour without changing the centre level.
+    processor.setStereoBalance(0.0f);
+    std::vector<float> centered = tone;
+    processor.process(centered.data(), frames, channels, false);
+    expect(std::abs(rms(centered) - rms(tone)) < 0.0001,
+           "centre stereo balance leaves both channels unchanged");
+
+    processor.setStereoBalance(1.0f);
+    std::vector<float> rightOnly = tone;
+    processor.process(rightOnly.data(), frames, channels, false);
+    double leftPower = 0.0, rightPower = 0.0;
+    for (std::size_t frame = 0; frame < frames; ++frame) {
+        leftPower += static_cast<double>(rightOnly[frame * 2]) * rightOnly[frame * 2];
+        rightPower += static_cast<double>(rightOnly[frame * 2 + 1]) * rightOnly[frame * 2 + 1];
+    }
+    const double leftRms = std::sqrt(leftPower / frames);
+    const double rightRms = std::sqrt(rightPower / frames);
+    expect(leftRms < 1.0e-7 && rightRms > 0.06,
+           "full-right balance mutes only the left channel");
+
+    processor.setStereoBalance(-1.0f);
+    std::vector<float> leftOnly = tone;
+    processor.process(leftOnly.data(), frames, channels, false);
+    leftPower = 0.0;
+    rightPower = 0.0;
+    for (std::size_t frame = 0; frame < frames; ++frame) {
+        leftPower += static_cast<double>(leftOnly[frame * 2]) * leftOnly[frame * 2];
+        rightPower += static_cast<double>(leftOnly[frame * 2 + 1]) * leftOnly[frame * 2 + 1];
+    }
+    expect(std::sqrt(leftPower / frames) > 0.06
+               && std::sqrt(rightPower / frames) < 1.0e-7,
+           "full-left balance mutes only the right channel");
+
+    processor.setStereoBalance(2.0f);
+    expect(std::abs(processor.stereoBalance() - 1.0f) < 0.001f,
+           "stereo balance clamps to the supported range");
+
+    std::vector<float> mono(frames, 0.1f);
+    const double monoBefore = rms(mono);
+    processor.setStereoBalance(-1.0f);
+    processor.process(mono.data(), frames, 1, false);
+    expect(std::abs(rms(mono) - monoBefore) < 0.0001,
+           "stereo balance leaves mono audio unchanged");
+
+    processor.setStereoBalance(0.0f);
     processor.setPreamp(6.0f);
     expect(std::abs(processor.preamp() - 6.0f) < 0.001f,
            "preamp gain is retained");
@@ -83,7 +129,7 @@ int main() {
     bool spectrumReady = false;
     processor.process(fftInput.data(), AudioDspProcessor::FftSize, channels, true,
                       &spectrum, &spectrumReady);
-    expect(spectrumReady, "FFT produces a spectrum frame after 1024 samples");
+    expect(spectrumReady, "FFT produces a spectrum frame after 4096 samples");
     const auto peak = std::max_element(spectrum.begin(), spectrum.end());
     expect(peak != spectrum.end() && static_cast<std::size_t>(peak - spectrum.begin()) == 9,
            "FFT maps a 1.25 kHz test tone to the matching spectrum band");

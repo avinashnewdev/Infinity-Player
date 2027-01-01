@@ -64,6 +64,21 @@ public:
         return m_gains[index];
     }
 
+    // Balance follows the original Music Settings pan control. Positive values
+    // favour the right channel; negative values favour the left. The untouched
+    // channel remains at unity gain so the centre position does not reduce level.
+    void setStereoBalance(float balance) {
+        if (!std::isfinite(balance))
+            return;
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_stereoBalance = std::clamp(balance, -1.0f, 1.0f);
+    }
+
+    float stereoBalance() const {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        return m_stereoBalance;
+    }
+
     void setPreamp(float gainDb) {
         std::lock_guard<std::mutex> lock(m_mutex);
         m_preampDb = std::isfinite(gainDb) ? std::clamp(gainDb, -20.0f, 20.0f) : 0.0f;
@@ -98,6 +113,10 @@ public:
         const int activeChannels = std::clamp(channels, 1, 2);
         const double preamp = m_enabled
             ? std::pow(10.0, static_cast<double>(m_preampDb) / 20.0) : 1.0;
+        const double leftBalanceGain = m_stereoBalance > 0.0f
+            ? 1.0 - static_cast<double>(m_stereoBalance) : 1.0;
+        const double rightBalanceGain = m_stereoBalance < 0.0f
+            ? 1.0 + static_cast<double>(m_stereoBalance) : 1.0;
 
         for (std::size_t frame = 0; frame < frames; ++frame) {
             double mono = 0.0;
@@ -109,6 +128,12 @@ public:
                     value *= preamp;
                     for (std::size_t band = 0; band < BandCount; ++band)
                         value = m_filters[channel][band].process(value, channel);
+                }
+                if (activeChannels == 2) {
+                    if (channel == 0)
+                        value *= leftBalanceGain;
+                    else if (channel == 1)
+                        value *= rightBalanceGain;
                 }
                 value = std::clamp(value, -1.0, 1.0);
                 interleaved[sampleIndex] = static_cast<float>(value);
@@ -245,6 +270,7 @@ private:
     int m_sampleRate = 48000;
     int m_channels = 2;
     float m_preampDb = 0.0f;
+    float m_stereoBalance = 0.0f;
     bool m_enabled = false;
     bool m_spectrumReady = false;
 };
