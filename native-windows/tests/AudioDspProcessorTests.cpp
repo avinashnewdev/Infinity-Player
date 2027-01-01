@@ -83,7 +83,7 @@ int main() {
     bool spectrumReady = false;
     processor.process(fftInput.data(), AudioDspProcessor::FftSize, channels, true,
                       &spectrum, &spectrumReady);
-    expect(spectrumReady, "FFT produces a spectrum frame after 1024 samples");
+    expect(spectrumReady, "FFT produces a spectrum frame after 4096 samples");
     const auto peak = std::max_element(spectrum.begin(), spectrum.end());
     expect(peak != spectrum.end() && static_cast<std::size_t>(peak - spectrum.begin()) == 9,
            "FFT maps a 1.25 kHz test tone to the matching spectrum band");
