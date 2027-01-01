@@ -35,6 +35,10 @@ Allowlist hashes from this CI staging run:
 - VLC plugin allowlist: `ee2f98529ac969a09d402700b5fa3c60a675e43fa81c17480d578e2f015e24ad`
 - VLC root runtime allowlist: `62ede3d084a8eedd31d4a1caac1acdd6f4872d8b85a14492092fb530366d5be0`
 
+## Qt runtime directory pruning finding
+
+The 242-file manifest contains 93 Qt6-labelled files. It includes 43 debug-suffixed `d.dll` files (37.32 MiB), 40 files under Designer/Help/QML lint/language-server/tooling/SQL plugin categories (23.15 MiB), and 13 byte-identical duplicate plugin copies across root and `plugins/` trees (3.13 MiB duplicate bytes). The old build script ran `windeployqt` and then copied the complete Qt SDK `plugins` folder into the app-local plugin directory. A source-level correction now passes `--plugindir <app>\\plugins` to `windeployqt` and removes that bulk copy. CI and a fresh manifest must still verify the intended pruning and preserve required runtime plugins. Full details: `QT-RUNTIME-PRUNING-REVIEW.md`.
+
 ## Important scope limits and findings
 
 1. The 242-entry manifest is an inventory of the CI `Release` runtime directory. It is **not** a hash of the installer or portable ZIP and is not a complete frozen release-package inventory; those deliverables need their own exact file lists and archive hashes.
