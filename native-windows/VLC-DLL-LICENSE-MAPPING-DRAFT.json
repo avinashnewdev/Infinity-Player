@@ -4,7 +4,7 @@
   "generatedOn": "2027-01-01",
   "status": "DRAFT — LEGAL REVIEW PENDING — NOT APPROVED FOR REDISTRIBUTION",
   "sourceBranch": "native-windows",
-  "baseCommit": "f7116a1b7c05bf8486e438fe4cb49f55182fd5f0",
+  "baseCommit": "4876911e6288ea6c4a824d502c8e27ef08b6b895",
   "candidate": {
     "vlcVersion": "3.0.24",
     "productionPluginCount": 138,
@@ -24,13 +24,15 @@
     "rootAllowlistFile": "VLC-RUNTIME-DLL-ALLOWLIST.json"
   },
   "evidence": {
-    "ciRun": "https://github.com/avinashnewdev/Infinity-Player/actions/runs/53077654462",
+    "ciRun": "https://github.com/avinashnewdev/Infinity-Player/actions/runs/53110621814",
     "ciRunConclusion": "success",
-    "stagingStep": "CI #948 reports candidate staging success; log says 140 DLLs staged for test (138 production candidates + 2 CI-only plugins). CI-only plugins are removed before packaging.",
-    "dependencyAuditArtifactId": "18377002165",
-    "dependencyAuditArtifactBytes": 44307,
-    "packageManifestSha256": null,
-    "note": "Exact per-file binary SHA-256 and byte sizes must be imported from the CI artifact for the frozen installer/portable ZIP. They are intentionally null here rather than fabricated."
+    "stagingStep": "CI #975 artifact #18390007893 reports 138 production plugin candidates and four root runtime DLL candidates staged with SHA-256 and byte sizes; 140 VLC plugin/core modules were included in PE direct/delay-load import analysis. CI-only test fixtures were not packaged.",
+    "dependencyAuditArtifactId": "18390007893",
+    "dependencyAuditArtifactBytes": 45320,
+    "packageManifestSha256": "fbe246859f52dca5039162a85a02f4c363e46acc286ee68ee7e714c20a30443d",
+    "note": "The 242-file DEPENDENCY-MANIFEST.json SHA-256 is recorded above, but it inventories the CI Release runtime directory only—not the full installer or portable ZIP. Rebuild the exact approved package and regenerate all per-file hashes at release freeze. No unknown licence/source/dependency field is inferred.",
+    "candidateHashEvidence": "CI #975 artifact contains exact run-specific hashes for 138 plugin candidates and four root runtime DLL candidates; see VLC-PLUGIN-ALLOWLIST-REPORT.json and VLC-RUNTIME-DLL-ALLOWLIST-REPORT.json. The per-file licensing map remains a draft and must be reconciled to the final approved package.",
+    "artifactArchiveSha256": "f20b78073d5a54a1616ee2a827952bb558f2019793489b0f14420312954f0c18"
   },
   "legalMappingRules": {
     "noAssumedUniformLicense": true,
