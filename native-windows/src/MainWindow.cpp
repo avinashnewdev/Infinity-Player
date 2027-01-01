@@ -612,8 +612,8 @@ protected:
   painter.drawRoundedRect(area,10,10);
 
   const bool live=m_active&&m_nativeFft;
-  const qreal mid=area.center().y()+6.0;
-  const qreal amplitude=qMax<qreal>(8.0,area.height()*0.40);
+  const qreal baseline=area.bottom()-12.0;
+  const qreal amplitude=qMax<qreal>(8.0,area.height()*0.76);
   if(live){
    QPainterPath wave;
    QPointF previous;
@@ -621,7 +621,7 @@ protected:
     const qreal x=area.left()+area.width()*static_cast<qreal>(i)
         /static_cast<qreal>(m_levels.size()-1);
     const qreal level=qBound<qreal>(0.0,m_levels.at(i),1.0);
-    const QPointF point(x,mid-level*amplitude);
+    const QPointF point(x,baseline-level*amplitude);
     if(i==0)wave.moveTo(point);
     else{
      const QPointF midpoint((previous.x()+point.x())*0.5,(previous.y()+point.y())*0.5);
@@ -631,8 +631,8 @@ protected:
    }
    wave.lineTo(previous);
    QPainterPath filled=wave;
-   filled.lineTo(area.right(),mid+2.0);
-   filled.lineTo(area.left(),mid+2.0);
+   filled.lineTo(area.right(),baseline+2.0);
+   filled.lineTo(area.left(),baseline+2.0);
    filled.closeSubpath();
 
    QLinearGradient lineGradient(area.left(),mid,area.right(),mid);
@@ -642,9 +642,11 @@ protected:
    lineGradient.setColorAt(0.78,QColor(QStringLiteral("#FACC15")));
    lineGradient.setColorAt(1.0,QColor(QStringLiteral("#2DD4BF")));
 
-   QLinearGradient fillGradient(area.left(),area.top(),area.left(),area.bottom());
-   fillGradient.setColorAt(0.0,QColor(167,139,250,42));
-   fillGradient.setColorAt(1.0,QColor(167,139,250,0));
+   QLinearGradient fillGradient(area.left(),baseline-amplitude,area.right(),baseline);
+   fillGradient.setColorAt(0.0,QColor(109,40,217,56));
+   fillGradient.setColorAt(0.35,QColor(236,72,153,61));
+   fillGradient.setColorAt(0.70,QColor(249,115,22,51));
+   fillGradient.setColorAt(1.0,QColor(45,212,191,56));
    painter.setPen(Qt::NoPen);
    painter.setBrush(fillGradient);
    painter.drawPath(filled);
@@ -654,11 +656,13 @@ protected:
    painter.setOpacity(0.20);
    painter.drawPath(wave);
    painter.setOpacity(1.0);
-   painter.setPen(QPen(QBrush(lineGradient),2.2,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+   painter.setPen(QPen(QBrush(lineGradient),4.0,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+   painter.setOpacity(0.92);
    painter.drawPath(wave);
+   painter.setOpacity(1.0);
   }else{
-   painter.setPen(QPen(palette().color(QPalette::Mid),1.2,Qt::DashLine));
-   painter.drawLine(QPointF(area.left()+8.0,mid),QPointF(area.right()-8.0,mid));
+   painter.setPen(QPen(palette().color(QPalette::Mid),1.2,Qt::SolidLine));
+   painter.drawLine(QPointF(area.left()+8.0,baseline),QPointF(area.right()-8.0,baseline));
   }
 
   painter.setPen(palette().color(QPalette::Mid));
