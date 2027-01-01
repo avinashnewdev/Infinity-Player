@@ -363,7 +363,7 @@ $checks = @(
   @{ Name="Video viewport transform tests cover zoom edges clamping and empty bounds"; Pattern='(?s)default fit.*2x zoom.*left-edge stretch.*asymmetric horizontal stretch.*clamped.*empty viewport'; Text=$videoTransformTests },
   @{ Name="Video viewport transform regression test is registered in CTest"; Pattern='(?s)VideoViewportTransformTests.*add_test\(NAME VideoViewportTransformTests'; Text=$cmake },
   @{ Name="Native audio DSP defines exactly twenty peaking EQ bands across 20 Hz to 20 kHz"; Pattern='(?s)BandCount = 20.*20\.0f, 31\.5f.*18000\.0f, 20000\.0f.*setBandGain.*setPreamp.*void process'; Text=$dsp },
-  @{ Name="Native 20-band DSP calculates a 4096-sample FFT and exposes sixty-four logarithmic spectrum bins"; Pattern='(?s)BandCount = 20.*SpectrumCount = 64.*FftSize = 4096.*Spectrum = std::array<float, SpectrumCount>.*logRange.*calculateSpectrum.*m_smoothedSpectrum\[band\]'; Text=$dsp },
+  @{ Name="Native 20-band DSP calculates a 4096-sample FFT and exposes sixty-four logarithmic spectrum bins"; Pattern='(?s)BandCount = 20.*SpectrumCount = 64.*FftSize = 4096.*Spectrum = std::array<float, SpectrumCount>.*calculateSpectrum.*logRange.*m_smoothedSpectrum\[band\]'; Text=$dsp },
   @{ Name="Native 20-band DSP regression test is registered with CTest"; Pattern='(?s)AudioDspProcessorTests.*add_test\(NAME AudioDspProcessorTests COMMAND AudioDspProcessorTests\)'; Text=$cmake },
   @{ Name="Qt Multimedia is linked for the native PCM output sink"; Pattern='(?s)find_package\(Qt6 6\.5 REQUIRED COMPONENTS.*Multimedia.*Qt6::Multimedia'; Text=$cmake },
   @{ Name="Windows CI installs the Qt Multimedia module"; Pattern='(?s)install-qt-action@v4.*modules: qtmultimedia'; Text=$workflow },
