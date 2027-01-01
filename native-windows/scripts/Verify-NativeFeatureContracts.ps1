@@ -394,6 +394,8 @@ $checks = @(
 
   @{ Name="Now Playing checks common same-name JPG JPEG PNG and WebP artwork before online fallback"; Pattern='(?s)QStringList artworkCandidates.*base.*\.jpg.*\.jpeg.*\.png.*\.webp.*cover\.jpg.*cover\.jpeg.*cover\.png.*cover\.webp.*folder\.jpg.*folder\.jpeg.*folder\.png.*folder\.webp.*front\.jpg.*front\.jpeg.*front\.png.*front\.webp'; Text=$main }
 
+  @{ Name="Online artwork selects a title-and-artist-matching iTunes result and rejects credentialed or nonstandard-port CDN URLs"; Pattern='(?s)limit.*5.*expectedTitle.*expectedArtist.*trackName.*artistName.*titleMatches.*artistMatches.*imageUrl\.userInfo\(\).*imageUrl\.port\(\).*imageUrl\.fragment\(\)'; Text=$main }
+
 )
 $failed = @()
 foreach ($check in $checks) {
