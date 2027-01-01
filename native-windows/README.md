@@ -23,7 +23,7 @@ Run from the repository root in PowerShell 7 (pwsh):
 - Native Qt window and libVLC video output surface; no embedded browser runtime.
 - Local media picker and network URL input; play, pause, stop, seek, volume and playback speed.
 - Audio, video and subtitle track selection; external subtitle loading.
-- Native 10-band audio equalizer with persistent band/enable settings, seven built-in presets, persistent preamp and up to 32 saved custom EQ presets (including preamp values).
+- Native decoded-PCM 20-band peaking EQ (20 Hz–20 kHz), persistent stereo balance and 4096-sample / 64-bin logarithmic FFT waveform when Qt Multimedia output initializes; the explicitly labelled 10-band libVLC EQ remains the fallback. Seven built-in presets, preamp and up to 32 custom EQ presets persist.
 - Video zoom in 0.1x steps, aspect-ratio presets and crop-geometry presets; zoom, aspect ratio and crop selection persist across restarts.
 - Separate Settings → Video Decoder tab with independent H.264/AVC and H.265/HEVC Auto or Software-only preferences. libVLC 3 exposes one shared `hw-dec` hardware-decoding switch, so a Software-only selection for either codec conservatively applies to both; Automatic lets supported GPU paths run and falls back when unsupported. Saved preferences initialize the libVLC instance at launch; restart Infinity Player after changing them to guarantee the new global policy. Hardware capability is codec/profile/GPU specific, and NVIDIA GT 710 (GK208/Kepler) requires software HEVC decoding.
 - VLC audio spectrum visualizer toggle (runtime/plugin validation on target hardware remains pending).
@@ -121,11 +121,11 @@ The original Infinity Player project code remains proprietary. See [../LICENSE](
 - Native responsive layouts now reflow the Home feature cards and Audio/Video artwork grids on resize; Master Search filter chips remain horizontally reachable at narrow widths.
 - IPTV includes a searchable channel browser linked to the shared playback queue and a separate XMLTV guide card. Online Video exposes YouTube playlist import, and synchronized lyrics emphasise the current cue separately from the next cue.
 
-## Native 20-band audio engine (PR #64 merged; follow-up FFT/balance batch in progress)
+## Native 20-band audio engine (PR #64 merged; PR #66 feature branch validated by CI #968)
 
-PR #64 is merged into `native-windows` as `f7116a1b7c05bf8486e438fe4cb49f55182fd5f0`. Post-merge CI #948 passed the Qt/MSVC Release build, CTest 14/14, CodeQL, 346 source-feature contracts, synthetic HLS/HEVC tests, installer install/launch/uninstall and portable ZIP launch smoke tests.
+PR #64 is merged into `native-windows` as `f7116a1b7c05bf8486e438fe4cb49f55182fd5f0`. Its baseline CI #948 passed the Qt/MSVC Release build, CTest 14/14, CodeQL, 346 source-feature contracts, synthetic HLS/HEVC tests, installer install/launch/uninstall and portable ZIP launch smoke tests.
 
-When Qt Multimedia output initializes, the decoded-PCM engine provides twenty actual peaking-EQ filters from 20 Hz to 20 kHz and a 4096-sample FFT. The follow-up source commit `5d0470ca40c6ded0fecf9499ae495087f3781a75` adds a persisted stereo-balance slider and separates the analyzer display from EQ controls with a 64-bin logarithmic FFT feed rendered as a smooth gradient waveform. The 20 EQ sliders are unchanged. The documentation/SBOM audit bundle from PR #65 is integrated into this feature branch via merge commit `9191c1055b3adf11c60e28ce017babd9ee8b75c1`; the native audio/UI source changes remain unmerged to `native-windows` and still need the consolidated Windows CI run.
+PR #66 adds persistent stereo balance to the native PCM path and separates the twenty EQ controls from a 64-bin logarithmic FFT feed rendered as a smooth gradient waveform. It also adds the opt-in iTunes missing-art fallback and matching/safe-response checks. Native Windows CI #968 passed on PR #66 head `6ed88de45a269badb3eafd76c0dde77c86a047a2`: Qt/MSVC Release build, CTest 14/14, CodeQL, all 361 feature contracts, synthetic HLS/HEVC/VLC playback tests, YouTube probe, dependency inventory, installer build/install/launch/uninstall and portable extraction/launch. PR #66 is still open against `native-windows`; signing and public binary upload were skipped, and physical Windows 11 acceptance plus legal release clearance remain open.
 
 If Qt audio output cannot initialize, the player explicitly falls back to the ten actual libVLC bands; the stereo-balance control is disabled on that fallback. Physical Windows 11 testing must still verify Bluetooth/USB routing, latency, audio sync, live spectrum response and visual match with the original HTML.
 ## VLC plugin staging candidate
@@ -139,5 +139,5 @@ Qt deployment keeps its own `plugins/` directory. VLC modules are isolated under
 
 - PR #65 is merged into `native-windows` as `aa88cafd986949330eae3d41e55b684e52820e23`; the complete audit/SBOM draft set is also merged into `feature/native-stereo-balance`.
 - The engineering audit covers all 17 source-level UI areas. Visual pixel parity and physical Windows 11 acceptance remain open.
-- Current feature branch carries 351 source-feature contracts and 38 Windows 11 acceptance checks. Only the 346-contract PR #64 baseline has completed the full feature CI so far; the extended feature branch still needs its own full Qt/MSVC build, CTest, CodeQL and contract run.
+- Current feature branch carries 361 named source-feature contracts and 39 Windows 11 acceptance checks. The full PR #66 feature branch passed Native Windows CI #968: Qt/MSVC Release build, CTest 14/14, CodeQL, all 361 contracts, synthetic playback smoke tests, dependency audit, installer and portable launch smoke tests. Manual Windows 11 acceptance and legal release gates remain open.
 - Release status remains BLOCKED. The SBOM and per-DLL license map are drafts, not legal clearance or final package hash reconciliation.
