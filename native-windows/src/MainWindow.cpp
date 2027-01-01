@@ -1313,6 +1313,11 @@ MainWindow::MainWindow(QWidget *parent):QMainWindow(parent),m_network(new QNetwo
    QSettings().setValue(QStringLiteral("audio/stereoBalance"),balance);
    if(m_media)m_media->setStereoBalance(balance);
   });
+  auto *onlineArtworkBox=new QCheckBox(tr("Look up missing album art online (iTunes)"),musicSettingsPage);
+  onlineArtworkBox->setToolTip(tr("When a local audio track has no embedded or sidecar cover, search the iTunes catalog using its title and artist. The lookup is optional and sends those tags to Apple."));
+  onlineArtworkBox->setChecked(QSettings().value(QStringLiteral("music/onlineAlbumArt"),false).toBool());
+  musicLayout->addWidget(onlineArtworkBox);
+  connect(onlineArtworkBox,&QCheckBox::toggled,this,[](bool enabled){QSettings().setValue(QStringLiteral("music/onlineAlbumArt"),enabled);});
   auto *pitchBox=new QCheckBox(tr("Preserve pitch when playback speed changes"),musicSettingsPage);pitchBox->setChecked(QSettings().value(QStringLiteral("audio/preservePitch"),true).toBool());musicLayout->addWidget(pitchBox);connect(pitchBox,&QCheckBox::toggled,this,[this](bool enabled){QSettings().setValue(QStringLiteral("audio/preservePitch"),enabled);if(m_status)m_status->setText(tr("Pitch preservation preference saved. Restart Infinity Player to recreate the VLC audio engine."));});musicLayout->addWidget(new QLabel(tr("Pitch preservation uses VLC audio time-stretching and takes effect after restarting the app. Overlapping crossfade and true gapless transitions are not exposed until the native engine can guarantee their timing."),musicSettingsPage));
   settingsTabs->insertTab(1,musicSettingsPage,tr("Music Settings"));
   auto *profileSettingsPage=new QWidget(settingsTabs);auto *profileLayout=new QVBoxLayout(profileSettingsPage);auto *profileHeading=new QLabel(tr("Offline Profile"),profileSettingsPage);profileHeading->setStyleSheet(QStringLiteral("font-size:20px;font-weight:800;"));profileLayout->addWidget(profileHeading);auto *profileNameLabel=new QLabel(profileSettingsPage);profileNameLabel->setStyleSheet(QStringLiteral("font-size:16px;font-weight:800;"));profileLayout->addWidget(profileNameLabel);auto *profileBioLabel=new QLabel(profileSettingsPage);profileBioLabel->setWordWrap(true);profileLayout->addWidget(profileBioLabel);auto refreshProfileSummary=[this,profileNameLabel,profileBioLabel]{const QString active=m_library.activeProfile();QSettings metadata;metadata.beginGroup(QStringLiteral("profiles/metadata/")+active);const QString display=metadata.value(QStringLiteral("displayName"),active).toString().trimmed();const QString bio=metadata.value(QStringLiteral("bio")).toString().trimmed();metadata.endGroup();profileNameLabel->setText(display.isEmpty()?active:display+QStringLiteral("  ·  ")+active);profileBioLabel->setText(bio.isEmpty()?tr("No profile bio is set. This profile and its Library data are stored locally on this PC."):bio);};refreshProfileSummary();connect(profileBox,&QComboBox::currentTextChanged,this,[refreshProfileSummary](const QString &){refreshProfileSummary();});auto *profileActions=new QHBoxLayout;auto *manageProfilesButton=new QPushButton(tr("Manage profiles & backups"),profileSettingsPage);auto *manageFoldersButton=new QPushButton(tr("Manage Library folders"),profileSettingsPage);auto *addFolderButton=new QPushButton(tr("Add folder & scan"),profileSettingsPage);profileActions->addWidget(manageProfilesButton);profileActions->addWidget(manageFoldersButton);profileActions->addWidget(addFolderButton);profileActions->addStretch();profileLayout->addLayout(profileActions);connect(manageProfilesButton,&QPushButton::clicked,this,[newProfile,refreshProfileSummary]{newProfile->click();refreshProfileSummary();});connect(manageFoldersButton,&QPushButton::clicked,this,&MainWindow::manageLibraryFolders);connect(addFolderButton,&QPushButton::clicked,this,&MainWindow::addFolderToLibrary);profileLayout->addWidget(new QLabel(tr("Profile switching, editing, avatar and bio changes, and .ipprofile export/import are available in the profile manager. Folder registrations are isolated per profile; forgetting a folder never deletes the underlying media files."),profileSettingsPage));
@@ -2427,9 +2432,115 @@ void MainWindow::loadNowPlayingMetadata(const QString &location){
   const QIcon icon=boundedImageIcon(&imageFile,m_artworkLabel?m_artworkLabel->size():QSize(88,88));
   if(!icon.isNull()&&m_artworkLabel){m_artworkLabel->setPixmap(icon.pixmap(m_artworkLabel->size()));sidecarArtworkLoaded=true;break;}
  }
- if(!sidecarArtworkLoaded)loadEmbeddedArtwork(location,3);
+ if(!sidecarArtworkLoaded){
+  loadEmbeddedArtwork(location,3);
+  if(QSettings().value(QStringLiteral("music/onlineAlbumArt"),false).toBool()){
+   QTimer::singleShot(3800,this,[this,location]{
+    if(m_currentMediaLocation==location&&m_artworkLabel&&!m_artworkLabel->text().isEmpty()
+       &&QSettings().value(QStringLiteral("music/onlineAlbumArt"),false).toBool())
+     lookupOnlineAlbumArtwork(location);
+   });
+  }
+ }
  const QStringList lyricExtensions{QStringLiteral("lrc"),QStringLiteral("srt"),QStringLiteral("vtt"),QStringLiteral("txt")};
  for(const QString &extension:lyricExtensions){const QString lyricsPath=directory+QLatin1Char('/')+base+QLatin1Char('.')+extension;if(QFileInfo::exists(lyricsPath)){loadLyricsFile(lyricsPath);break;}}
+}
+
+void MainWindow::lookupOnlineAlbumArtwork(const QString &location){
+ if(!m_network||!m_artworkLabel||m_currentMediaLocation!=location
+    ||!QSettings().value(QStringLiteral("music/onlineAlbumArt"),false).toBool()
+    ||m_onlineArtworkAttemptedLocation==location)
+  return;
+ const QFileInfo mediaInfo(location);
+ if(!mediaInfo.exists()||!mediaInfo.isFile()
+    ||!MediaLibraryQuery::matchesMediaType(location,QStringLiteral("audio")))
+  return;
+ m_onlineArtworkAttemptedLocation=location;
+
+ MediaTagReader::Tags tags;
+ MediaTagReader::readLocalFile(mediaInfo.absoluteFilePath(),&tags);
+ QString title=tags.title.trimmed();
+ if(title.isEmpty())title=mediaInfo.completeBaseName().trimmed();
+ if(title.isEmpty())return;
+ QString term=title;
+ if(!tags.artist.trimmed().isEmpty())term=tags.artist.trimmed()+QStringLiteral(" ")+title;
+
+ QUrl searchUrl(QStringLiteral("https://itunes.apple.com/search"));
+ QUrlQuery query;
+ query.addQueryItem(QStringLiteral("entity"),QStringLiteral("song"));
+ query.addQueryItem(QStringLiteral("limit"),QStringLiteral("1"));
+ query.addQueryItem(QStringLiteral("term"),term.left(240));
+ searchUrl.setQuery(query);
+ QNetworkRequest request(searchUrl);
+ request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::ManualRedirectPolicy);
+ request.setTransferTimeout(10000);
+ request.setHeader(QNetworkRequest::UserAgentHeader,QStringLiteral("InfinityPlayer/1.0"));
+ QNetworkReply *searchReply=m_network->get(request);
+ connect(searchReply,&QNetworkReply::downloadProgress,searchReply,[searchReply](qint64 received,qint64 total){
+  if(received>512*1024||total>512*1024){searchReply->setProperty("artTooLarge",true);searchReply->abort();}
+ });
+ connect(searchReply,&QNetworkReply::finished,this,[this,searchReply,location]{
+  const int status=searchReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+  const QString contentType=searchReply->header(QNetworkRequest::ContentTypeHeader).toString();
+  const bool tooLarge=searchReply->property("artTooLarge").toBool();
+  const bool safeOrigin=searchReply->url().scheme()==QStringLiteral("https")
+      &&searchReply->url().host().compare(QStringLiteral("itunes.apple.com"),Qt::CaseInsensitive)==0
+      &&searchReply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl().isEmpty();
+  const QByteArray body=searchReply->read(512*1024+1);
+  searchReply->deleteLater();
+  if(m_currentMediaLocation!=location||!m_artworkLabel
+     ||!QSettings().value(QStringLiteral("music/onlineAlbumArt"),false).toBool()
+     ||!safeOrigin||tooLarge||body.size()>512*1024||status!=200
+     ||!contentType.contains(QStringLiteral("json"),Qt::CaseInsensitive))
+   return;
+  QJsonParseError parseError;
+  const QJsonDocument document=QJsonDocument::fromJson(body,&parseError);
+  if(parseError.error!=QJsonParseError::NoError||!document.isObject())return;
+  const QJsonArray results=document.object().value(QStringLiteral("results")).toArray();
+  if(results.isEmpty()||!results.first().isObject())return;
+  QString artwork=results.first().toObject().value(QStringLiteral("artworkUrl100")).toString();
+  if(artwork.isEmpty())return;
+  artwork.replace(QStringLiteral("100x100"),QStringLiteral("300x300"));
+  const QUrl imageUrl(artwork);
+  const QString host=imageUrl.host().toLower();
+  if(!imageUrl.isValid()||imageUrl.scheme()!=QStringLiteral("https")
+     ||!(host==QStringLiteral("mzstatic.com")||host.endsWith(QStringLiteral(".mzstatic.com"))))
+   return;
+
+  QNetworkRequest imageRequest(imageUrl);
+  imageRequest.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::ManualRedirectPolicy);
+  imageRequest.setTransferTimeout(10000);
+  imageRequest.setHeader(QNetworkRequest::UserAgentHeader,QStringLiteral("InfinityPlayer/1.0"));
+  QNetworkReply *imageReply=m_network->get(imageRequest);
+  connect(imageReply,&QNetworkReply::downloadProgress,imageReply,[imageReply](qint64 received,qint64 total){
+   if(received>2*1024*1024||total>2*1024*1024){imageReply->setProperty("artTooLarge",true);imageReply->abort();}
+  });
+  connect(imageReply,&QNetworkReply::finished,this,[this,imageReply,location]{
+   const int imageStatus=imageReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+   const QString imageType=imageReply->header(QNetworkRequest::ContentTypeHeader).toString();
+   const bool imageTooLarge=imageReply->property("artTooLarge").toBool();
+   const QUrl finalUrl=imageReply->url();
+   const QString finalHost=finalUrl.host().toLower();
+   const bool trustedImage=finalUrl.scheme()==QStringLiteral("https")
+       &&(finalHost==QStringLiteral("mzstatic.com")||finalHost.endsWith(QStringLiteral(".mzstatic.com")))
+       &&imageReply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl().isEmpty();
+   const QByteArray bytes=imageReply->read(2*1024*1024+1);
+   imageReply->deleteLater();
+   if(m_currentMediaLocation!=location||!m_artworkLabel
+      ||!QSettings().value(QStringLiteral("music/onlineAlbumArt"),false).toBool()
+      ||!trustedImage||imageTooLarge||bytes.isEmpty()||bytes.size()>2*1024*1024
+      ||imageStatus!=200||!imageType.startsWith(QStringLiteral("image/"),Qt::CaseInsensitive))
+    return;
+   QBuffer buffer;
+   buffer.setData(bytes);
+   if(!buffer.open(QIODevice::ReadOnly))return;
+   const QIcon icon=boundedImageIcon(&buffer,m_artworkLabel->size());
+   if(!icon.isNull()&&m_currentMediaLocation==location){
+    m_artworkLabel->setPixmap(icon.pixmap(m_artworkLabel->size()));
+    m_artworkLabel->setToolTip(tr("Album artwork supplied by the iTunes catalog."));
+   }
+  });
+ });
 }
 
 void MainWindow::loadEmbeddedArtwork(const QString &location,int attemptsRemaining){
