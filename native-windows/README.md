@@ -147,7 +147,7 @@ If Qt audio output cannot initialize, the player explicitly falls back to the te
 
 The local build script and CI use Stage-VlcRuntimeDlls.ps1 with VLC-RUNTIME-DLL-ALLOWLIST.json (four root DLL candidates) and Stage-VlcPluginAllowlist.ps1 with VLC-PLUGIN-ALLOWLIST.json (138 production plugin candidates). The staging report records exact DLL paths, file versions, byte sizes and SHA-256 values. CI-only dummy output plugins are used only during smoke tests and removed before the final installer/portable build. This is an engineering candidate, not a licence grant or approval to redistribute. Read VLC-PLUGIN-ALLOWLIST.md, LICENSING-AUDIT.md and RELEASE-CLEARANCE.md before changing the runtime set or publishing binaries.
 
-Qt deployment keeps its own `plugins/` directory. VLC modules are isolated under `vlc-plugins/`, and libVLC is started with the explicit app-local `--plugin-path` set to that separate directory.
+Qt deployment uses `windeployqt --plugindir` to populate the app-local `plugins/` directory with detected Release runtime plugins; it no longer copies the entire Qt SDK plugin tree. VLC modules are isolated under `vlc-plugins/`, and libVLC is started with the explicit app-local `--plugin-path` set to that separate directory. See [QT-RUNTIME-PRUNING-REVIEW.md](QT-RUNTIME-PRUNING-REVIEW.md) for the CI #975 evidence and pending clean-build validation.
 
 
 ### Current audit and release state
