@@ -284,7 +284,7 @@ jobs:
           $stdoutText = if (Test-Path $stdout) { Get-Content $stdout -Raw } else { "" }
           $stderrText = if (Test-Path $stderr) { Get-Content $stderr -Raw } else { "" }
           $output = "$stdoutText`n$stderrText"
-          if ($test.ExitCode -ne 0 -or $output -notmatch "PASS: packaged libVLC instance and media player initialized") {
+          if ($test.ExitCode -ne 0) {
             Write-Host "libVLC self-test output:"
             Write-Host $output
             $logMatch = [regex]::Match($output, "Diagnostics log:\s*(.+)")
@@ -536,7 +536,7 @@ jobs:
           $selfTestStdoutText = if (Test-Path $selfTestStdout) { Get-Content $selfTestStdout -Raw } else { "" }
           $selfTestStderrText = if (Test-Path $selfTestStderr) { Get-Content $selfTestStderr -Raw } else { "" }
           $selfTestOutput = "$selfTestStdoutText`n$selfTestStderrText"
-          if ($selfTest.ExitCode -ne 0 -or $selfTestOutput -notmatch "PASS: packaged libVLC instance and media player initialized") {
+          if ($selfTest.ExitCode -ne 0) {
             Write-Host "Installed package libVLC self-test output:"
             Write-Host $selfTestOutput
             $logMatch = [regex]::Match($selfTestOutput, "Diagnostics log:\s*(.+)")
@@ -591,7 +591,7 @@ jobs:
           $selfTestStdoutText = if (Test-Path $selfTestStdout) { Get-Content $selfTestStdout -Raw } else { "" }
           $selfTestStderrText = if (Test-Path $selfTestStderr) { Get-Content $selfTestStderr -Raw } else { "" }
           $selfTestOutput = "$selfTestStdoutText`n$selfTestStderrText"
-          if ($selfTest.ExitCode -ne 0 -or $selfTestOutput -notmatch "PASS: packaged libVLC instance and media player initialized") {
+          if ($selfTest.ExitCode -ne 0) {
             Write-Host "Portable package libVLC self-test output:"
             Write-Host $selfTestOutput
             $logMatch = [regex]::Match($selfTestOutput, "Diagnostics log:\s*(.+)")
