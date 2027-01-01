@@ -1,0 +1,108 @@
+# Infinity Player native Windows — engineering audit
+
+**Audit date:** 2027-01-01  
+**Branch reviewed:** `native-windows`  
+**Feature baseline:** `f7116a1b7c05bf8486e438fe4cb49f55182fd5f0` (PR #64 merge)  
+**Reference UI:** original `index.html` at `0fb9e6cfbe94491c392e46f007af3f71610d33a7`  
+**Overall release state:** automated build/package validation passed; visual/device acceptance and legal release clearance remain blocked.
+
+## 1. CI and build evidence
+
+GitHub Actions Native Windows CI #948 completed with `status=completed`, `conclusion=success`. Job ID: `164359730407`.
+
+Observed successful job steps:
+- Qt 6.8.3 installation including Qt Multimedia; pinned VLC 3.0.24 SDK/runtime download and SHA-256 verification.
+- CMake configure and Release build.
+- CTest: **14/14 passed, 0 failed**; total test time 4.69 seconds.
+- CodeQL C++ security-extended analysis and SARIF findings review completed successfully.
+- Native feature contracts: all checks passed. The checked-in contract script contains **346 named feature contracts**.
+- Windows GUI subsystem verification.
+- HLS, alternate audio, HEVC Main/Main10 and local MP3/FLAC/WAV/MP4-H.264-AAC VLC smoke tests passed.
+- Candidate VLC staging: 140 DLLs during smoke (138 production candidates + 2 CI-only fixtures); CI-only outputs were removed before packaging.
+- Dependency manifest / PE dependency audit / package notices generated; non-binary audit artifact uploaded (ID `18377002165`, 44,307 bytes).
+- Portable ZIP created, extracted and launched successfully.
+- Inno Setup installer built, silently installed, application launched, then uninstalled successfully.
+
+Skipped intentionally: player and installer Authenticode signing; installer and portable ZIP binary artifact uploads. A skipped step is not a pass and the build is not a public release.
+
+## 2. UI parity — source audit across all 17 areas
+
+The source review compared the native implementation inventory and feature contracts with the original HTML reference. This is **not a pixel-perfect screenshot comparison**: the original and native apps could not both be rendered in an interactive Windows desktop in this execution environment. Every row below is source-level only; the target-PC screenshot/interaction pass remains outstanding.
+
+| # | Area | Native implementation found / source-level result | Fix made in this audit | Remaining acceptance |
+|---:|---|---|---|---|
+| 1 | Home | Time-aware greeting, mood and saved-playlist rails, Daily Mix/Continue, Most Played, Recently Added/Played, import actions, folder list and profile-scoped playlist chips are present. Responsive feature card stack is source-wired. | No missing source interaction confirmed; preserve existing layout and no extra stats row. | Compare card/chip dimensions, artwork treatment, hover and compact/wide breakpoints on Windows 11. |
+| 2 | Master Search | Source-scoped Library/History/Favourites filtering; All/Audio/Video/Other/Playlists/Artists & Albums filters; async tag grouping. | No unverified UI rewrite. | Match original grouped results, empty/loading states, search focus and large-library performance. |
+| 3 | Audio Library | Native folder navigation, sorting, responsive icon-grid cards, Tracks/Artists/Albums index and queue actions. | No confirmed missing interaction from source review. | Pixel compare card sizes, cover hover, folder navigation and large-library behavior. |
+| 4 | Video Library | Native folder navigation, sorting, poster cards with sidecar artwork and fallback. | No confirmed missing interaction from source review. | Verify poster rails, launch actions, resize and large-library behavior. |
+| 5 | Now Playing / Full Player | libVLC surface, transport, seek, volume/speed, track selectors, streaming CC separate from offline subtitle load, gestures, fit/fill/stretch, zoom/crop, double-click fullscreen and Escape. | Verified fullscreen controls are scheduled to hide after 5 seconds and reappear on activity; no source rewrite justified. | Check actual surface continuity, brightness, gesture boundaries, subtitle/CC timing and overlay positions on Windows 11. |
+| 6 | Queue / Playlists | Queue dock, reorder, repeat, shuffle, next/previous, M3U import/export and profile-scoped Audio/Video named playlists with load/save/rename/delete. | No confirmed missing source interaction from read-through. | Compare queue manager and playlist editing visuals; test real files and profiles. |
+| 7 | Lyrics | LRC/SRT/VTT parsing, same-name sidecars, manual file load and LRCLIB search/fetch; cue display uses current and next lines. LRCLIB requests require HTTPS lrclib.net:443, forbid automatic redirects and have a 15-second timeout/2 MiB response cap. | Corrected only a stale DSP test diagnostic below; no lyric networking change was justified by current evidence. | Live LRCLIB lookup, real track matching, offset/synchronization, malformed/empty data and UI comparison on Windows 11. |
+| 8 | Equalizer / Audio Output | PR #64 adds decoded PCM callback → 20 biquad bands (20 Hz–20 kHz) → bounded PCM ring → Qt QAudioSink; 4096-sample FFT produces 20 spectrum bands. Native path is selected when Qt output initializes; labelled 10-band VLC fallback remains. | Updated stale docs from “pending PR” to merged/CI-passed state; fixed test wording from 1024 to 4096 samples. | Listen through real default/Bluetooth/USB endpoints; verify gain, clipping, latency, device switching, IPTV/video sync and FFT smoothness. |
+| 9 | Settings — General & Appearance | Theme/glass/accent/background/wallpaper, motion level, waveform/transition and click-sound settings are present with scrollable tabs. | No speculative redesign. | Compare visual details, persistence, contrast and reduced-motion behavior on target PC. |
+| 10 | Settings — Music | Built-in/custom presets, 20-band page when available, preamp, sub-bass boost, preserve-pitch and sleep timer; unsupported crossfade/gapless controls are not falsely exposed. | Updated stale MUSIC-07/08 test-state text to reflect CI #948. | Listen-test presets, sub-bass, preserve-pitch and timer. |
+| 11 | Settings — Profile & Folders | Profile-scoped library/history/favourites/playlists, manage/switch/edit and folder management, avatar/bio and backup/restore. | No missing source control confirmed. | Verify dialogs, persistence, folder scan and backup restore with real user data. |
+| 12 | IPTV / M3U / M3U8 | Local/remote M3U import, M3U/M3U8 export, channel metadata, shared queue, named IPTV lists, reconnect policy and audio-track refresh. | Existing HLS/alternate-audio smoke path confirmed; no provider-specific speculative fix. | Test real provider streams, auth, audio renditions, subtitles and reconnect on Windows 11. |
+| 13 | XMLTV / EPG | Local/remote XMLTV import/refresh, bounded 25 MiB input and 20-second deadline, no external DTD fetch, capped non-downgrade redirects, ID-first channel matching and UTC parser. | No source defect identified from static review/CI. | Validate real provider feeds, current programme/local-time rendering and guide-to-channel playback. |
+| 14 | Online Video / YouTube | Bundled yt-dlp resolver, separate DASH audio/video input-slave, resolution cap, caption and playlist paths, bounded retries/timeouts/cancellation. | CI's best-effort extractor smoke passed; no unobserved live-stream patch made. | Real YouTube DASH sync, caption timing, playlist import and extractor failure handling on Windows 11. |
+| 15 | Profile Dialogs / Login-Switch / Edit | Native create/delete/switch/edit/save profile dialogs, avatar and bio handling. | No missing source action confirmed. | Visual compare and verify persistence/backup restoration on Windows 11. |
+| 16 | Visual Effects / Transitions | Animated Aurora backdrop, Full/Subtle/Off motion, waveform progress, page fades and local click feedback. | No speculative animation change; preserve existing implementation. | Compare exact Aurora/hover motion and all reduced-motion states against original. |
+| 17 | Installer / App Identity | CI built Windows Release executable, portable ZIP and Inno Setup installer; installer install/launch/uninstall and portable extract/launch passed. | Corrected release/audit docs and added draft dependency/SBOM evidence. | Legal clearance, certificate/signature, clean end-user PC acceptance and explicit release approval before binary publication. |
+
+**Interpretation:** implementation inventory/source-contract review is complete for all 17; pixel-perfect UI parity is not certified. The repository's `UI-PARITY-MATRIX.md` correctly remains `Partial` for visual acceptance.
+
+## 3. Audio and video logic-level review
+
+### 20-band EQ and FFT
+
+- `AudioDspProcessor.h`: 20 centre frequencies from 20 Hz to 20 kHz, per-channel biquad peaking filters, gains clamped to ±20 dB, bounded preamp, bypass and 4096-sample windowed FFT mapped to 20 bands.
+- `MediaController.cpp`: libVLC decoded PCM callbacks call DSP then `NativeAudioOutput::writeFloatSamples`; Qt output format remains stable after callback registration; fallback VLC equalizer remains separately labelled.
+- `AudioPcmRingBuffer.h`: bounded, mutex-protected sequential ring; overflow retains latest PCM and short reads return only queued bytes.
+- Tests: `AudioDspProcessorTests` verifies gain response, bypass, preamp clamp and 1.25 kHz spectrum mapping; `AudioPcmRingBufferTests` covers ordered partial reads/overflow/drain.
+- Automated evidence: both test targets passed as part of CTest 14/14 in #948. This does not establish audible hardware output.
+
+### Lyrics and LRCLIB
+
+- `LyricsParser.cpp` parses multi-timestamp LRC plus SRT/WebVTT cue text and stable-sorts timestamps.
+- `refreshSynchronizedLyrics` selects current cue using `upper_bound` and renders next cue separately.
+- LRCLIB API builder validates exact HTTPS host/port, manual redirect policy, 15 s timeout, 20 result limit, safe integer IDs, rejects instrumentals and caps accepted lyrics at 2 MiB.
+- Dedicated parser/client tests and CI feature contracts passed. Live service availability and real listening sync remain manual acceptance.
+
+### Video fit/aspect/crop
+
+- `VideoViewportTransform.h` clamps zoom and edge values, calculates viewport geometry and reduces display aspect ratios.
+- `applyVideoDisplayMode` chooses viewport ratio for Fill/Stretch and preserves configured aspect/crop for Fit/other modes.
+- `VideoViewportTransformTests` covers default geometry, 2x zoom, independent edge stretch, asymmetric translation, clamps, empty viewport, 16:9/4:3 and non-standard ratios. CTest passed.
+- This is mathematical/source coverage; it does not replace actual rendering comparison for all video source aspect ratios.
+
+### Fullscreen / mini-player
+
+- Fullscreen state saves/restores navigation and queue visibility, auto-hides controls/cursor after 5 seconds, reveals controls on input, supports double-click and Escape.
+- Mini-player is a separate Qt tool window with optional always-on-top, shared media surface, previous/next, ±10 s, play/pause/stop, volume and More actions.
+- Source hooks and feature contracts are present. Actual window activation/z-order, video surface continuity and display scaling still require Windows 11.
+
+### Playback tests without a user's physical hardware
+
+CI #948 log confirms synthetic HLS, alternate audio, HEVC Main, HEVC Main10, MP3, FLAC, WAV and MP4-H.264-AAC playback smoke passed. YouTube extraction smoke is best-effort and passed for its redacted probe. These are hosted-runner tests, not a user's real provider/stream or GPU hardware validation.
+
+## 4. Dependency/SBOM deliverables
+
+- `NATIVE-DEPENDENCY-SBOM-DRAFT.spdx.json`: SPDX 2.3 aggregate draft for application, Qt 6.8.3, VLC/libVLC 3.0.24, VLC plugin candidate set, FFmpeg, yt-dlp 2026.12.06, Deno 2.9.9 and Microsoft VC++ Redistributable.
+- `VLC-DLL-LICENSE-MAPPING-DRAFT.json`: 138 production plugin candidate records plus four root runtime DLL records. Unknown per-DLL licence/hash/source/dependency fields are explicitly `NOASSERTION`/null rather than guessed. Two CI-only fixtures and excluded files are separately identified.
+- `RELEASE-LEGAL-OBLIGATIONS-DRAFT.md`: Qt, libVLC/VLC plugin, FFmpeg/codec, yt-dlp GPLv3+, Deno, MSVC, patent, proprietary-boundary and signing obligations.
+
+All three files are **DRAFT — LEGAL REVIEW PENDING**. They are not a final hash-complete BOM and do not grant redistribution approval. The exact CI audit artifact is linked from run #948 (artifact ID `18377002165`); retrieve it during release freeze and reconcile per-file hashes/versions.
+
+## 5. Remaining blockers
+
+1. **Windows 11 visual parity:** run the 38-check script `scripts/Invoke-Windows11Acceptance.ps1` on the target PC and capture screenshots/observations for every UI area. The hosted CI cannot see the user's desktop.
+2. **Physical audio:** test system-default, Bluetooth and USB endpoints, known test tones, IPTV audio/alternate renditions, video sync, output switching, clipping, latency and long-session stability.
+3. **GPU/video:** validate actual GT 710 driver/HEVC Main/Main10 decode path, software fallback, aspect modes, brightness, captions and fullscreen/mini-player continuity.
+4. **Real services/providers:** test actual IPTV credentials/streams, XMLTV provider data, LRCLIB live requests and YouTube DASH/captions.
+5. **Legal clearance:** obtain exact binary-per-file source/licence/notice mapping, Qt relink/source compliance, VLC/FFmpeg/yt-dlp GPL obligations, MSVC REDIST verification and codec patent review for distribution countries.
+6. **Authenticode:** configure a valid trusted CA certificate and secret values; CI signing was skipped.
+7. **Public delivery:** do not enable `ALLOW_NATIVE_TEST_ARTIFACTS` or distribute binaries until the legal and release gates are signed off.
+
+## 6. CI run reference
+
+[Native Windows CI #948](https://github.com/avinashnewdev/Infinity-Player/actions/runs/53077654462) — run ID `53077654462`, job ID `164359730407`, commit `f7116a1b7c05bf8486e438fe4cb49f55182fd5f0`.
