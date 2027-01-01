@@ -92,7 +92,7 @@ FOLLOW-UP IMPLEMENTATION BATCH — SOURCE NOT YET MERGED / FULL FEATURE CI PENDI
 - Adds saved Left / Centre / Right balance in Music Settings, applies it in decoded PCM even when EQ is bypassed, clamps to -1..+1 and leaves mono input unchanged. The 10-band fallback disables the control.
 - Adds DSP regression cases for centre identity, left/right extremes, clamping and mono pass-through; EQ remains twenty controls while the visual analyzer consumes 64 logarithmic bins from the 4096-sample FFT.
 - Changes the live analyzer from 20 bars to a smooth gradient waveform rendered from 64 spectrum bins.
-- Adds ten source-feature contract checks; 357 total contracts (346 previously CI-verified + 10 new, pending consolidated workflow).
+- Adds eleven source-feature contract checks; 357 total contracts (346 previously CI-verified + 11 new, pending consolidated workflow).
 - Source-pattern integration checks: 8/8 passed. A numerical FFT simulation placed a 1.25 kHz test tone in logarithmic bin 38 as expected.
 - Post-audit source refinement: native FFT visual bins now use the original HTML's 20 Hz–18 kHz logarithmic range and asymmetric attack/release smoothing; the QPainter waveform uses the matching bottom baseline, 76% height response, tinted multi-stop fill and 4 px gradient stroke. The test expectation uses the same 18 kHz range.
 - No workflow was manually triggered. GitHub automatically started Native Windows CI #961 after the latest PR update; at the time of this report it was still in progress. Its build, CTest, CodeQL and 356-contract result must be read from the run rather than assumed. The 39-case Windows 11 acceptance and physical device checks remain manual.
