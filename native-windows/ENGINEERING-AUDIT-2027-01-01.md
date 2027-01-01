@@ -1,14 +1,14 @@
 # Infinity Player native Windows — engineering audit
 
 **Audit date:** 2027-01-01  
-**Branch reviewed:** `feature/native-stereo-balance` at `6ed88de45a269badb3eafd76c0dde77c86a047a2` (PR #66; not yet merged)  
+**Branch reviewed:** `native-windows` after PR #66 merge `4876911e6288ea6c4a824d502c8e27ef08b6b895` (source head `e12d9827c69efe1b5b10fd4b69c9a28219a90e9b`)  
 **Feature baseline:** `f7116a1b7c05bf8486e438fe4cb49f55182fd5f0` (PR #64 merge)  
 **Reference UI:** original `index.html` at `0fb9e6cfbe94491c392e46f007af3f71610d33a7`  
-**Overall release state:** PR #66 passed its full Windows CI #968 (Release build, CTest 14/14, CodeQL, 361 contracts and packaging/playback smoke checks). Visual/device acceptance, per-file legal clearance and trusted Authenticode signing remain blocked.
+**Overall release state:** PR #66 is merged into `native-windows` as `4876911e6288ea6c4a824d502c8e27ef08b6b895`; its feature head passed CI #968 (Release build, CTest 14/14, CodeQL, 361 contracts and packaging/playback smoke checks). Visual/device acceptance, per-file legal clearance and trusted Authenticode signing remain blocked.
 
 ## 1. CI and build evidence
 
-GitHub Actions Native Windows CI #968 completed successfully for PR #66 head `6ed88de45a269badb3eafd76c0dde77c86a047a2` (run `53106244709`, job `164449968293`). It includes the stereo-balance/64-bin feature branch, latest artwork fallback checks and all updated source contracts. Baseline CI #948 and documentation CI #951 remain historical validation references.
+GitHub Actions Native Windows CI #968 completed successfully for PR #66 feature head `6ed88de45a269badb3eafd76c0dde77c86a047a2` (run `53106244709`, job `164449968293`). PR #66 subsequently merged into `native-windows` as `4876911e6288ea6c4a824d502c8e27ef08b6b895`. CI #968 included the stereo-balance/64-bin path, artwork fallback checks and all 361 source contracts. Baseline CI #948 and documentation CI #951 remain historical validation references.
 
 Observed successful job steps:
 - Qt 6.8.3 installation including Qt Multimedia; pinned VLC 3.0.24 SDK/runtime download and SHA-256 verification.
