@@ -22,6 +22,17 @@ $QtPlugins = Join-Path $QtRoot "plugins"
 $DestinationPlugins = Join-Path (Split-Path $Exe) "plugins"
 if (-not (Test-Path $WindeployQt)) { throw "windeployqt was not found: $WindeployQt" }
 if (-not (Test-Path (Join-Path $QtPlugins "platforms\qwindows.dll"))) { throw "Qt Windows platform plugin is missing from the selected Qt installation." }
+$LegacyQtPluginDirectories = @("generic", "iconengines", "imageformats", "multimedia", "networkinformation", "platforms", "styles", "tls")
+$ApplicationDirectory = Split-Path $Exe
+foreach ($pluginDirectory in $LegacyQtPluginDirectories) {
+ $legacyPath = Join-Path $ApplicationDirectory $pluginDirectory
+ if (Test-Path -LiteralPath $legacyPath -PathType Container) {
+  Remove-Item -LiteralPath $legacyPath -Recurse -Force
+ }
+}
+if (Test-Path -LiteralPath $DestinationPlugins -PathType Container) {
+ Remove-Item -LiteralPath $DestinationPlugins -Recurse -Force
+}
 New-Item -ItemType Directory -Force -Path $DestinationPlugins | Out-Null
 # Let windeployqt select the runtime plugins required by the Release executable.
 # Do not copy the complete Qt SDK plugins tree: it includes debug/tooling plugins
