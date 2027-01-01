@@ -18,6 +18,7 @@ public:
     ~MediaController() override;
     bool isReady() const noexcept { return m_player != nullptr; }
     QString diagnosticsLogPath() const { return m_logPath; }
+    QString initializationError() const { return m_initializationError; }
     QString embeddedArtworkUrl();
     QVector<QPair<QString, QString>> audioOutputDevices() const;
     bool setAudioOutputDevice(const QString &deviceId);
@@ -91,5 +92,6 @@ private:
     bool m_preservePitch = true;
     int m_networkCachingMs = 4000;
     QString m_logPath;
+    QString m_initializationError;
     QMutex m_logMutex;
 };
