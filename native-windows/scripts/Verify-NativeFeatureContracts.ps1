@@ -400,6 +400,8 @@ $checks = @(
 
   @{ Name="Online artwork validates final CDN response credentials port and fragment as well as its hostname"; Pattern='(?s)const QUrl finalUrl.*trustedImage.*finalUrl\.userInfo\(\).*finalUrl\.port\(\).*finalUrl\.fragment\(\)'; Text=$main }
 
+  @{ Name="Spectrum gradient uses the widget bounds center instead of an undefined coordinate"; Pattern='QLinearGradient lineGradient\(area\.left\(\),area\.center\(\)\.y\(\),area\.right\(\),area\.center\(\)\.y\(\)\)'; Text=$main }
+
 )
 $failed = @()
 foreach ($check in $checks) {
