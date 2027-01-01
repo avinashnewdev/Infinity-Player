@@ -55,11 +55,13 @@ The source review compared the native implementation inventory and feature contr
 
 ### 20-band EQ and FFT
 
-- `AudioDspProcessor.h`: 20 centre frequencies from 20 Hz to 20 kHz, per-channel biquad peaking filters, gains clamped to ±20 dB, bounded preamp, bypass and 4096-sample windowed FFT mapped to 20 bands.
+- `AudioDspProcessor.h`: 20 centre frequencies from 20 Hz to 20 kHz, per-channel biquad peaking filters, gains clamped to ±20 dB, bounded preamp, bypass and a 4096-sample windowed FFT mapped to 64 logarithmic display bins over the original HTML's 20 Hz–18 kHz range. The visualizer smoothing now follows the reference's faster attack (0.68 new / 0.32 previous), slower release (0.84 previous) and 0.003 noise floor.
 - `MediaController.cpp`: libVLC decoded PCM callbacks call DSP then `NativeAudioOutput::writeFloatSamples`; Qt output format remains stable after callback registration; fallback VLC equalizer remains separately labelled.
 - `AudioPcmRingBuffer.h`: bounded, mutex-protected sequential ring; overflow retains latest PCM and short reads return only queued bytes.
 - Tests: `AudioDspProcessorTests` now also checks stereo-balance centre identity, left/right extremes, clamping, mono passthrough and the logarithmic 64-bin 1.25 kHz mapping; `AudioPcmRingBufferTests` covers ordered partial reads/overflow/drain.
 - Automated evidence: original DSP/ring targets passed as part of CTest 14/14 in #948. The newly extended DSP tests have not yet run in a full Windows build; source contracts currently total 351. This does not establish audible hardware output.
+
+The latest source-only refinement is recorded in PR #66: the QPainter analyzer now uses the HTML canvas's bottom waveform baseline, 76% plot-height response, multi-stop tinted fill, 4 px gradient stroke and 0.92 line opacity. These are source-level comparisons, not captured pixel-diff results. Commits `c87ce427cdd931e64eecad3e4d8fc9af166975b9`, `00d458e840a6e1d9742d0ed816dd9efda35a4ab2` and `c3191ac049e2792f361ebf2e70e670f38375c595` contain the DSP, widget and test refinements respectively. No GitHub Actions workflow was run for these changes; their C++ compilation and CTest validation are still pending.
 
 ### Lyrics and LRCLIB
 
